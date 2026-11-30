@@ -1,4 +1,4 @@
-# Fastfoody UI/UX Design System & Visual Specification
+# Pizza Pablo (پیتزا پابلو) UI/UX Design System & Visual Specification
 
 > **Version:** 1.0.0  
 > **Status:** Authoritative / Implementation-Ready  
@@ -13,7 +13,7 @@
 ## 1. Design Philosophy & Visual Identity
 
 ### 1.1. Core Identity: Bold Culinary Energy Meets Modern Clarity
-The Fastfoody digital experience pairs crisp, spacious **white-dominant clarity** with bold, appetizing **crimson red** and **obsidian black** brand dominance, accented by **flame orange** and **amber yellow**. It rejects cluttered, neon-lit fast-food clichés in favor of confident typography, structured contrast, and vibrant food photography.
+The **Pizza Pablo (پیتزا پابلو)** digital experience pairs crisp, spacious **white-dominant clarity** with bold, appetizing **crimson red** and **obsidian black** brand dominance, accented by **flame orange** and **amber yellow**. It rejects cluttered, neon-lit fast-food clichés in favor of confident typography, structured contrast, and vibrant food photography.
 
 - **White-Dominant Clarity (65–75%):** Spacious, uncrowded `#FFFFFF` canvases with generous whitespace that elevate food photography.
 - **Dominant Brand Red & Black (15–25%):** Deep Crimson Red (`#C81E1E`) and Charcoal Obsidian Black (`#141414`) drive primary actions, dark hero/footer containers, and authoritative visual hierarchy.
@@ -39,7 +39,7 @@ The Fastfoody digital experience pairs crisp, spacious **white-dominant clarity*
    - Customer review cards and carousel presentation.
    - Editorial blog article layout.
    - Multi-column obsidian black footer with newsletter subscription and social links.
-2. **Adapted for Fastfoody (`initiation.md` Directives):**
+2. **Adapted for Pizza Pablo (`initiation.md` Directives):**
    - **Color Shift:** Dominant **Crimson Red (`#C81E1E`)** and **Obsidian Black (`#141414`)** establish bold appetite appeal on crisp white surfaces, supported by **Flame Orange (`#EA580C`)** and **Amber Yellow (`#F59E0B`)** for ratings, badges, and energetic highlights.
    - **Navigation Architecture:** Replaced the full-width edge-to-edge navbar with a modern **Floating Island Navigation** container (dock style) on desktop, and a streamlined top bar paired with a floating cart pill on mobile.
    - **Typography & Localization:** Replaced English Latin display serifs with **IRANYekanX / IRANYekan** — a clean, geometric modern Persian & Latin typeface — supporting native RTL alignment, Persian numerals (`۰-۹`), and Tomans (`تومان`) currency formatting.
@@ -220,7 +220,7 @@ All margins, paddings, and component dimensions derive strictly from an incremen
 - **Shadow:** `var(--shadow-md)` (soft ambient elevation).
 - **Height & Padding:** Height `64px`, horizontal padding `24px` (`px-6`).
 - **Elements (RTL Order):**
-  1. *Right:* Brand Logo (Crimson red & black emblem + "فست‌فودی" in IRANYekanX Bold).
+  1. *Right:* Brand Logo (Crimson red & black emblem + "پیتزا پابلو" in IRANYekanX Bold).
   2. *Center:* Navigation items ("صفحه اصلی", "منوی غذا", "درباره ما", "رزرو میز", "تماس"). Neutral text `#141414`, hover color `#C81E1E` with subtle dot indicator.
   3. *Left:* Search trigger icon button + Cart button with amber yellow badge (`#F59E0B`) + Primary "سفارش آنلاین" pill button.
 
@@ -420,7 +420,7 @@ Food imagery is the cornerstone of the entire application:
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <title>فست‌فودی | طعم اصیل و باکیفیت</title>
+  <title>پیتزا پابلو | طعم اصیل و باکیفیت</title>
 </head>
 ```
 

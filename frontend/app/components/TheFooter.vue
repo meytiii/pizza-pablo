@@ -7,7 +7,7 @@ import { usePersian } from '~/composables/usePersian'
 const cmsStore = useCmsStore()
 const { formatTime, formatToman } = usePersian()
 
-const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'فست‌فودی')
+const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو')
 const tagline = computed(() => cmsStore.headerSection?.tagline || 'دست‌پخت اصیل و مواد اولیه تازه')
 const address = computed(
   () => cmsStore.footerSection?.address || 'تهران، خیابان ولیعصر، نرسیده به پارک وی، پلاک ۱۲۴'
@@ -15,7 +15,7 @@ const address = computed(
 const phone = computed(() => cmsStore.footerSection?.phone || '۰۲۱-۲۲۰۰۵۵۸۸')
 const workingHoursText = computed(() => cmsStore.footerSection?.working_hours_text || '')
 const copyrightText = computed(
-  () => cmsStore.footerSection?.copyright_text || 'تمامی حقوق برای آشپزخانه فست‌فودی محفوظ است.'
+  () => cmsStore.footerSection?.copyright_text || 'تمامی حقوق برای آشپزخانه پیتزا پابلو محفوظ است.'
 )
 const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
 </script>

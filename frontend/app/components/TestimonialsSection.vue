@@ -42,7 +42,7 @@ const reviews = [
       
       <div class="mb-12 text-center max-w-2xl mx-auto space-y-3">
         <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-black)]">
-          آنچه مشتریان درباره طعم‌های فست‌فودی می‌گویند
+          آنچه مشتریان درباره طعم‌های پیتزا پابلو می‌گویند
         </h2>
         <p class="text-xs sm:text-sm text-[var(--color-text-secondary)]">
           بیش از ۳٬۵۰۰ مشتری وفادار هر هفته تازگی و طعم ارگانیک غذاهای ما را تجربه می‌کنند.

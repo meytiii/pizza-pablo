@@ -87,7 +87,7 @@ onMounted(async () => {
 })
 
 useHead({
-  title: 'سفارش‌های من | فست‌فودی',
+  title: 'سفارش‌های من | پیتزا پابلو',
 })
 </script>
 

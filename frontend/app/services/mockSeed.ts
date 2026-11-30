@@ -506,7 +506,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
     {
       id: 1,
       phone: '09123456789',
-      full_name: 'مدیر رستوران فست‌فودی',
+      full_name: 'مدیر رستوران پیتزا پابلو',
       is_blocked: false,
       is_active: true,
       is_staff: true,
@@ -629,7 +629,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
         {
           text: 'ترجیح می‌دهد سس هات‌هانی در ظرف جداگانه ارسال شود.',
           author_phone: '09123456789',
-          author_name: 'مدیر رستوران فست‌فودی',
+          author_name: 'مدیر رستوران پیتزا پابلو',
           created_at: isoOffsetMinutes(-1200),
         },
       ],
@@ -758,7 +758,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
         {
           text: 'ترجیح می‌دهد سس هات‌هانی در ظرف جداگانه ارسال شود.',
           author_phone: '09123456789',
-          author_name: 'مدیر رستوران فست‌فودی',
+          author_name: 'مدیر رستوران پیتزا پابلو',
           created_at: isoOffsetMinutes(-1200),
         },
       ],
@@ -929,22 +929,22 @@ export function getInitialMockDatabase(): MockDatabaseState {
 
   const siteSections: SiteSectionsMap = {
     hero: {
-      title: 'فست‌فودی؛ ضیافت طعم‌های دست‌ساز',
+      title: 'پیتزا پابلو؛ ضیافت طعم‌های دست‌ساز',
       subtitle:
-        'در فست‌فودی، پیتزای تنوری ناپلی و برگرهای دست‌ساز با خمیر تخمیر طبیعی ۴۸ ساعته، پنیر تازه و سس‌های روز بدون مواد افزودنی آماده می‌شوند. طعمی خالص از دل آتش و نان تازه.',
+        'در پیتزا پابلو، پیتزای تنوری ناپلی و برگرهای دست‌ساز با خمیر تخمیر طبیعی ۴۸ ساعته، پنیر تازه و سس‌های روز بدون مواد افزودنی آماده می‌شوند. طعمی خالص از دل آتش و نان تازه.',
       cta_text: 'مشاهده منو',
       cta_link: '/menu',
       background_image_url: '/img/homepage.webp',
     },
     header: {
       logo_url: '/svg/chef.svg',
-      restaurant_name: 'فست‌فودی',
+      restaurant_name: 'پیتزا پابلو',
       tagline: 'طعم اصیل و ارگانیک',
       phone: '۰۲۱-۲۲۰۰۵۵۸۸',
       social_links: [],
     },
     footer: {
-      copyright_text: 'تمامی حقوق برای آشپزخانه فست‌فودی محفوظ است.',
+      copyright_text: 'تمامی حقوق برای آشپزخانه پیتزا پابلو محفوظ است.',
       address: 'تهران، خیابان ولیعصر، نرسیده به پارک وی، پلاک ۱۲۴',
       phone: '۰۲۱-۲۲۰۰۵۵۸۸',
       working_hours_text: 'همه‌روزه مطابق ساعت کاری اعلام‌شده با ارسال گرم درون و برون محدوده',
@@ -965,8 +965,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       is_active: true,
     },
     about_us: {
-      title: 'درباره آشپزخانه فست‌فودی',
-      body: 'ما در فست‌فودی آشپزی روزانه را جایگزین مواد آماده و صنعتی کرده‌ایم. خمیر پیتزای ناپلی به مدت ۴۸ ساعت در دمای کنترل‌شده استراحت می‌کند، گوشت راسته گوساله هر صبح چرخ می‌شود و تمامی سس‌ها و دیپ‌ها در آشپزخانه خود مجموعه تهیه می‌شوند.',
+      title: 'درباره آشپزخانه پیتزا پابلو',
+      body: 'ما در پیتزا پابلو آشپزی روزانه را جایگزین مواد آماده و صنعتی کرده‌ایم. خمیر پیتزای ناپلی به مدت ۴۸ ساعت در دمای کنترل‌شده استراحت می‌کند، گوشت راسته گوساله هر صبح چرخ می‌شود و تمامی سس‌ها و دیپ‌ها در آشپزخانه خود مجموعه تهیه می‌شوند.',
       image_url: '/img/homepage.webp',
     },
   }
@@ -975,8 +975,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
     {
       id: 1,
       kind: 'logo',
-      title: 'لوگوی اصلی فست‌فودی',
-      alt_text: 'لوگوی آشپزخانه فست‌فودی',
+      title: 'لوگوی اصلی پیتزا پابلو',
+      alt_text: 'لوگوی آشپزخانه پیتزا پابلو',
       file: '/svg/chef.svg',
       webp_file: null,
       created_at: nowIso,
@@ -985,7 +985,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
       id: 2,
       kind: 'banner',
       title: 'بنر صفحه اصلی',
-      alt_text: 'میز غذاهای دست‌ساز فست‌فودی',
+      alt_text: 'میز غذاهای دست‌ساز پیتزا پابلو',
       file: '/img/homepage.webp',
       webp_file: '/img/homepage.webp',
       created_at: nowIso,

@@ -105,7 +105,7 @@ onMounted(async () => {
               <ChefHat class="h-6 w-6" />
             </div>
             <div>
-              <p class="text-base font-extrabold text-white">پنل مدیریت فست‌فودی</p>
+              <p class="text-base font-extrabold text-white">پنل مدیریت پیتزا پابلو</p>
               <p class="text-xs text-white/70">
                 {{ backofficeStore.staff?.full_name || 'مدیر رستوران' }}
                 <span dir="ltr" class="me-1.5 font-semibold text-[#F59E0B]">({{ toPersianDigits(backofficeStore.staff?.phone) }})</span>

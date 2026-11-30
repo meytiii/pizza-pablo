@@ -2,7 +2,7 @@
 import MenuPage from '../menu.vue'
 
 useHead({
-  title: 'محصولات و غذاها | فست‌فودی',
+  title: 'محصولات و غذاها | پیتزا پابلو',
 })
 </script>
 

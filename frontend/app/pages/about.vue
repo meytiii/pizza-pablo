@@ -23,7 +23,7 @@ onMounted(() => {
 })
 
 useHead({
-  title: 'درباره ما | فست‌فودی',
+  title: 'درباره ما | پیتزا پابلو',
 })
 </script>
 
@@ -33,14 +33,14 @@ useHead({
       <section class="grid items-center gap-8 rounded-3xl border border-[#E5E5E5] bg-white p-6 shadow-sm sm:p-10 lg:grid-cols-12">
         <div class="space-y-5 lg:col-span-6">
           <h1 class="text-3xl font-extrabold text-[#141414] sm:text-4xl">
-            {{ cmsStore.aboutUsSection?.title || 'داستان آشپزخانه فست‌فودی' }}
+            {{ cmsStore.aboutUsSection?.title || 'داستان آشپزخانه پیتزا پابلو' }}
           </h1>
           <div class="space-y-4 text-base leading-8 text-[#525252]">
             <p v-for="(paragraph, idx) in aboutParagraphs" :key="idx">
               {{ paragraph }}
             </p>
             <p v-if="aboutParagraphs.length === 0">
-              آشپزخانه فست‌فودی با تمرکز بر مواد اولیه تازه، پخت روزانه نان و سس‌های دست‌ساز آماده پذیرایی از سفارش‌های شماست.
+              آشپزخانه پیتزا پابلو با تمرکز بر مواد اولیه تازه، پخت روزانه نان و سس‌های دست‌ساز آماده پذیرایی از سفارش‌های شماست.
             </p>
           </div>
           <div class="pt-2">
@@ -58,7 +58,7 @@ useHead({
             <img
               v-if="cmsStore.aboutUsSection?.image_url"
               :src="cmsStore.aboutUsSection.image_url"
-              :alt="cmsStore.aboutUsSection.title || 'درباره فست‌فودی'"
+              :alt="cmsStore.aboutUsSection.title || 'درباره پیتزا پابلو'"
               class="aspect-4/3 w-full object-cover"
             />
             <div v-else class="flex aspect-4/3 items-center justify-center">

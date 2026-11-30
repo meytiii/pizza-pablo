@@ -56,7 +56,7 @@ const isSuccess = () => {
 }
 
 useHead({
-  title: 'نتیجه پرداخت | فست‌فودی',
+  title: 'نتیجه پرداخت | پیتزا پابلو',
 })
 </script>
 

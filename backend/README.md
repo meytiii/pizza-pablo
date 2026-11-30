@@ -1,6 +1,6 @@
-# Comprehensive Project Documentation — FastFood Backend
+# Comprehensive Project Documentation — Pizza Pablo (پیتزا پابلو) Backend
 
-This document is a complete guide from zero to one hundred: why each module exists, how it works, and at the end a complete checklist to verify backend functionality.
+This document is a complete guide from zero to one hundred for the **پیتزا پابلو (Pizza Pablo)** backend: why each module exists, how it works, and at the end a complete checklist to verify backend functionality.
 
 How to use it: if you are new to the project, read section 1 in order. If you want to test quickly, go to section 10 (final checklist). If you find a bug, section 9 (Troubleshooting) answers most problems.
 

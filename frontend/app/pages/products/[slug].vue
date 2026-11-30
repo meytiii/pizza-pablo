@@ -89,7 +89,7 @@ const handleAddToCart = () => {
 }
 
 useHead(() => ({
-  title: product.value ? `${product.value.name} | فست‌فودی` : 'جزئیات محصول | فست‌فودی',
+  title: product.value ? `${product.value.name} | پیتزا پابلو` : 'جزئیات محصول | پیتزا پابلو',
 }))
 </script>
 

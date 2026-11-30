@@ -21,7 +21,7 @@ const links = [
   { label: 'درباره ما', href: '/about' },
 ]
 
-const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'فست‌فودی')
+const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو')
 const footerAddress = computed(
   () => cmsStore.footerSection?.address || 'تهران، خیابان ولیعصر، نرسیده به پارک وی، پلاک ۱۲۴'
 )
@@ -113,7 +113,7 @@ const handleLogout = async () => {
             </div>
             <div class="text-xs">
               <p class="font-bold text-[var(--color-text-primary)]">
-                {{ authStore.user?.full_name || 'کاربر فست‌فودی' }}
+                {{ authStore.user?.full_name || 'کاربر پیتزا پابلو' }}
               </p>
               <p class="text-[var(--color-text-secondary)]">
                 <bdi>{{ toPersianDigits(authStore.user?.phone) }}</bdi>

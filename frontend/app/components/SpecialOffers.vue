@@ -23,7 +23,7 @@ const specials = computed(() => menuStore.specialOffers.slice(0, 4))
             پیشنهادهای تخفیف‌دار و <span class="text-[var(--color-brand-red-light)]">ویژه</span>
           </h2>
           <p class="mt-2 text-xs sm:text-sm text-white/75 max-w-xl">
-            انتخاب‌های منتخب منوی روز با تخفیف ویژه و آماده‌سازی تازه در آشپزخانه فست‌فودی.
+            انتخاب‌های منتخب منوی روز با تخفیف ویژه و آماده‌سازی تازه در آشپزخانه پیتزا پابلو.
           </p>
         </div>
 

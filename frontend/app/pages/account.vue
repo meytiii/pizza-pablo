@@ -163,7 +163,7 @@ onMounted(async () => {
 })
 
 useHead({
-  title: 'حساب کاربری و نشانی‌ها | فست‌فودی',
+  title: 'حساب کاربری و نشانی‌ها | پیتزا پابلو',
 })
 </script>
 
@@ -222,7 +222,7 @@ useHead({
               </div>
               <div>
                 <h2 class="text-lg font-bold text-[#141414]">
-                  {{ authStore.user?.full_name || 'مشتری فست‌فودی' }}
+                  {{ authStore.user?.full_name || 'مشتری پیتزا پابلو' }}
                 </h2>
                 <p dir="ltr" class="mt-0.5 text-sm font-semibold text-[#525252]">
                   {{ toPersianDigits(authStore.user?.phone) }}

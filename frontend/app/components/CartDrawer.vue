@@ -140,7 +140,7 @@ const goToCheckout = () => {
             سبد خرید شما هنوز خالی است
           </h3>
           <p class="mt-1.5 max-w-[260px] text-xs text-[var(--color-text-secondary)]">
-            غذاهای تازه و دست‌ساز فست‌فودی را مرور کنید و سفارش خود را ثبت نمایید.
+            غذاهای تازه و دست‌ساز پیتزا پابلو را مرور کنید و سفارش خود را ثبت نمایید.
           </p>
           <GooeyButton
             variant="primary"

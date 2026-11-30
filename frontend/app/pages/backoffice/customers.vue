@@ -115,7 +115,7 @@ onMounted(() => {
 })
 
 useHead({
-  title: 'مشتریان (CRM) | پنل مدیریت فست‌فودی',
+  title: 'مشتریان (CRM) | پنل مدیریت پیتزا پابلو',
 })
 </script>
 
@@ -214,7 +214,7 @@ useHead({
             <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4">
               <div>
                 <h2 class="text-xl font-extrabold text-[#141414]">
-                  {{ selectedCustomer.full_name || 'مشتری فست‌فودی' }}
+                  {{ selectedCustomer.full_name || 'مشتری پیتزا پابلو' }}
                 </h2>
                 <p dir="ltr" class="mt-0.5 text-sm font-semibold text-[#525252]">
                   {{ toPersianDigits(selectedCustomer.phone) }}

@@ -70,7 +70,7 @@ const submitFullSearch = async () => {
   >
     <div class="flex items-center justify-between mb-3">
       <h1 id="search-modal-title" class="text-sm font-bold text-[var(--color-brand-black)]">
-        جستجو در منوی فست‌فودی
+        جستجو در منوی پیتزا پابلو
       </h1>
       <button
         type="button"

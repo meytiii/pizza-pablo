@@ -231,7 +231,7 @@ onUnmounted(() => {
 })
 
 useHead({
-  title: 'POS زنده آشپزخانه | پنل مدیریت فست‌فودی',
+  title: 'POS زنده آشپزخانه | پنل مدیریت پیتزا پابلو',
 })
 </script>
 
@@ -521,7 +521,7 @@ useHead({
 
       <section v-if="receiptToPrint" class="print-only-receipt hidden p-4 text-xs leading-6">
         <div class="border-b border-dashed border-black pb-2 text-center">
-          <p class="text-base font-extrabold">فست‌فودی | فیش آشپزخانه</p>
+          <p class="text-base font-extrabold">پیتزا پابلو | فیش آشپزخانه</p>
           <p class="text-lg font-extrabold">
             شماره نوبت: #{{ toPersianDigits(receiptToPrint.daily_number ?? receiptToPrint.id) }}
           </p>

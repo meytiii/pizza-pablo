@@ -28,7 +28,7 @@ const cmsStore = useCmsStore()
 const { toPersianDigits, formatToman, toEnglishDigits } = usePersian()
 
 useHead({
-  title: 'تکمیل و پرداخت سفارش | فست‌فودی',
+  title: 'تکمیل و پرداخت سفارش | پیتزا پابلو',
 })
 
 const deliveryType = ref<DeliveryType>('DELIVERY')

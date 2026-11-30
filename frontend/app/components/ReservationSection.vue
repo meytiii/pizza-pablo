@@ -59,7 +59,7 @@ const handleReservation = async () => {
         
         <div class="space-y-6 lg:col-span-5">
           <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-black)] leading-tight">
-            میز خود را در محیط آرام و صمیمی فست‌فودی رزرو کنید
+            میز خود را در محیط آرام و صمیمی پیتزا پابلو رزرو کنید
           </h2>
 
           <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
@@ -117,7 +117,7 @@ const handleReservation = async () => {
                 درخواست رزرو شما ثبت گردید
               </h3>
               <p class="max-w-md text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
-                از انتخاب فست‌فودی سپاسگزاریم. مشخصات رزرو شما بررسی و پیامک تایید نهایی به شماره <strong>{{ form.phone }}</strong> ارسال خواهد شد.
+                از انتخاب پیتزا پابلو سپاسگزاریم. مشخصات رزرو شما بررسی و پیامک تایید نهایی به شماره <strong>{{ form.phone }}</strong> ارسال خواهد شد.
               </p>
               <button
                 type="button"

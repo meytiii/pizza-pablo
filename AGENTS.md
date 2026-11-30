@@ -1,6 +1,6 @@
-# Fastfoody Agent Directives & Active Skills
+# Pizza Pablo (پیتزا پابلو) — Agent Directives & Active Skills
 
-This document establishes universal operating guidelines, skills suite configuration, and mandatory development standards across the `fastfoody` repository.
+This document establishes universal operating guidelines, skills suite configuration, and mandatory development standards for **پیتزا پابلو (Pizza Pablo)** across the `fastfoody` repository.
 
 ---
 

@@ -1,6 +1,6 @@
-# Fastfoody Agent Directives & Active Skills
+# Pizza Pablo (پیتزا پابلو) — Agent Directives & Active Skills
 
-This document configures the project-level agent skills and mandatory development directives for Google Antigravity and Antigravity IDE across the `fastfoody` repository.
+This document configures the project-level agent skills and mandatory development directives for Google Antigravity and Antigravity IDE for **پیتزا پابلو (Pizza Pablo)** across the `fastfoody` repository.
 
 ---
 

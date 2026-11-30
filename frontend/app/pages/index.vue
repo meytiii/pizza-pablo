@@ -10,12 +10,12 @@ const cmsStore = useCmsStore()
 const { formatTime } = usePersian()
 
 const heroTitle = computed(
-  () => cmsStore.heroSection?.title || 'فست‌فودی؛ ضیافت طعم‌های دست‌ساز'
+  () => cmsStore.heroSection?.title || 'پیتزا پابلو؛ ضیافت طعم‌های دست‌ساز'
 )
 const heroSubtitle = computed(
   () =>
     cmsStore.heroSection?.subtitle ||
-    'در فست‌فودی، پیتزای تنوری ناپلی و برگرهای دست‌ساز با خمیر تخمیر طبیعی ۴۸ ساعته، پنیر تازه و سس‌های روز بدون مواد افزودنی آماده می‌شوند.'
+    'در پیتزا پابلو، پیتزای تنوری ناپلی و برگرهای دست‌ساز با خمیر تخمیر طبیعی ۴۸ ساعته، پنیر تازه و سس‌های روز بدون مواد افزودنی آماده می‌شوند.'
 )
 const ctaText = computed(() => cmsStore.heroSection?.cta_text || 'مشاهده منو')
 const ctaLink = computed(() => cmsStore.heroSection?.cta_link || '/menu')
@@ -24,11 +24,11 @@ const heroBgImage = computed(
 )
 
 useHead({
-  title: 'فست‌فودی | رستوران و کافه غذاهای دست‌ساز',
+  title: 'پیتزا پابلو | رستوران و کافه غذاهای دست‌ساز',
   meta: [
     {
       name: 'description',
-      content: 'پیتزای ناپلی تنوری، برگرهای دست‌ساز و سالادهای تازه با مواد اولیه روز در رستوران فست‌فودی',
+      content: 'پیتزای ناپلی تنوری، برگرهای دست‌ساز و سالادهای تازه با مواد اولیه روز در رستوران پیتزا پابلو',
     },
   ],
 })
@@ -38,11 +38,11 @@ useHead({
   <main class="w-full px-0 pt-0 pb-0">
     <section
       class="relative w-full min-h-[calc(100svh-3.5rem)] md:min-h-[calc(100svh-4rem)] overflow-hidden bg-[#141414] flex items-center"
-      aria-label="بنر معرفی فست‌فودی"
+      aria-label="بنر معرفی پیتزا پابلو"
     >
       <img
         :src="heroBgImage"
-        alt="میز غذاهای دست‌ساز فست‌فودی"
+        alt="میز غذاهای دست‌ساز پیتزا پابلو"
         width="1920"
         height="1080"
         fetchpriority="high"

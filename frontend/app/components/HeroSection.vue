@@ -24,7 +24,7 @@ const scrollToReservation = () => {
   <section
     id="hero"
     class="relative overflow-hidden pt-4 pb-12 lg:pt-8 lg:pb-20"
-    aria-label="بخش معرفی فست‌فودی"
+    aria-label="بخش معرفی پیتزا پابلو"
   >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       
@@ -45,7 +45,7 @@ const scrollToReservation = () => {
             <p
               class="max-w-xl text-sm sm:text-base leading-relaxed text-[var(--color-text-secondary)]"
             >
-              در فست‌فودی، فست‌فود را به یک ضیافت سالم و اشتهاآور تبدیل کرده‌ایم. گوشت تازه گوساله، خمیر تخمیر طبیعی ناپلی و سبزیجات روز با سس‌های دست‌ساز بدون نگه‌دارنده.
+              در پیتزا پابلو، فست‌فود را به یک ضیافت سالم و اشتهاآور تبدیل کرده‌ایم. گوشت تازه گوساله، خمیر تخمیر طبیعی ناپلی و سبزیجات روز با سس‌های دست‌ساز بدون نگه‌دارنده.
             </p>
           </div>
 
@@ -107,7 +107,7 @@ const scrollToReservation = () => {
             
             <img
               src="/img/placeholder.webp"
-              alt="Fastfoody Signature Platter"
+              alt="Pizza Pablo Signature Platter"
               class="fine-hover-rotate h-[280px] w-[280px] sm:h-[350px] sm:w-[350px] rounded-full object-cover shadow-md transition-transform duration-250 ease-[var(--ease-out)]"
             />
 

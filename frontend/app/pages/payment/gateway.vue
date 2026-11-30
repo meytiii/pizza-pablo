@@ -40,7 +40,7 @@ const simulateGatewayAction = async (status: 'OK' | 'NOK') => {
 }
 
 useHead({
-  title: 'درگاه پرداخت آزمایشی زرین‌پال | فست‌فودی',
+  title: 'درگاه پرداخت آزمایشی زرین‌پال | پیتزا پابلو',
 })
 </script>
 
@@ -70,7 +70,7 @@ useHead({
       <div class="rounded-2xl bg-[var(--color-surface-soft)] p-4 space-y-2 text-xs">
         <div class="flex items-center justify-between">
           <span class="text-[var(--color-text-secondary)]">پذیرنده:</span>
-          <strong class="text-[var(--color-brand-red)]">فست‌فودی</strong>
+          <strong class="text-[var(--color-brand-red)]">پیتزا پابلو</strong>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-[var(--color-text-secondary)]">شماره سفارش:</span>

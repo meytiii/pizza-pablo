@@ -62,7 +62,7 @@ onMounted(async () => {
 })
 
 useHead({
-  title: 'ورود مدیر | پنل مدیریت فست‌فودی',
+  title: 'ورود مدیر | پنل مدیریت پیتزا پابلو',
 })
 </script>
 
@@ -76,7 +76,7 @@ useHead({
           </div>
           <div>
             <h1 class="text-xl font-extrabold text-[#141414]">ورود به پنل مدیریت</h1>
-            <p class="text-xs text-[#525252]">ویژه مدیران و آشپزخانه فست‌فودی</p>
+            <p class="text-xs text-[#525252]">ویژه مدیران و آشپزخانه پیتزا پابلو</p>
           </div>
         </div>
         <NuxtLink

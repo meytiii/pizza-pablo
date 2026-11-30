@@ -27,17 +27,18 @@ interface NavLinkItem {
   id: string
   icon?: any
   svg?: string
+  keepColor?: boolean
 }
 
 const navLinks: NavLinkItem[] = [
   { label: 'صفحه اصلی', href: '/', id: 'home', svg: '/svg/home.svg' },
   { label: 'منوی غذا', href: '/menu', id: 'menu', svg: '/svg/knife_fork.svg' },
-  { label: 'گردونه شانس', href: '/lucky-wheel', id: 'lucky-wheel', svg: '/svg/lucky_wheel.svg' },
+  { label: 'گردونه شانس', href: '/lucky-wheel', id: 'lucky-wheel', svg: '/svg/lucky_wheel.svg', keepColor: true },
   { label: 'سفارش‌ها', href: '/orders', id: 'orders', icon: ReceiptText },
   { label: 'درباره ما', href: '/about', id: 'about', icon: ChefHat },
 ]
 
-const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'فست‌فودی')
+const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو')
 const brandTagline = computed(() => cmsStore.headerSection?.tagline || 'طعم اصیل و ارگانیک')
 const brandLogo = computed(() => cmsStore.headerSection?.logo_url || '/svg/chef.svg')
 
@@ -141,7 +142,7 @@ onUnmounted(() => {
         href="/"
         @click.prevent="goToTop"
         class="group flex items-center gap-3 transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer shrink-0"
-        aria-label="صفحه اصلی فست‌فودی"
+        aria-label="صفحه اصلی پیتزا پابلو"
       >
         <div
           class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white shadow-sm transition-colors group-hover:bg-[var(--color-brand-red-light)]"
@@ -208,8 +209,11 @@ onUnmounted(() => {
             width="18"
             height="18"
             aria-hidden="true"
-            class="w-[18px] h-[18px] shrink-0 transition-[transform,opacity] duration-200 ease-[var(--ease-out)] object-contain filter brightness-0 invert"
-            :class="activeHref === link.href ? 'scale-105 opacity-100' : 'opacity-80 group-hover:opacity-100'"
+            class="w-[18px] h-[18px] shrink-0 transition-[transform,opacity] duration-200 ease-[var(--ease-out)] object-contain"
+            :class="[
+              link.keepColor ? '' : 'filter brightness-0 invert',
+              activeHref === link.href ? 'scale-105 opacity-100' : 'opacity-80 group-hover:opacity-100',
+            ]"
           />
           <component
             :is="link.icon"

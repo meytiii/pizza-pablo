@@ -35,37 +35,28 @@ useHead({
 </script>
 
 <template>
-  <main class="w-full px-3 sm:px-6 lg:px-8 pt-1 pb-6">
+  <main class="w-full px-0 pt-0 pb-0">
     <section
-      class="relative w-full min-h-[calc(100svh-5.5rem)] rounded-3xl sm:rounded-[2.5rem] overflow-hidden bg-[var(--color-brand-black)] border border-[var(--color-brand-black-light)]/40 shadow-[var(--shadow-lg)] flex items-center"
+      class="relative w-full min-h-[calc(100svh-3.5rem)] md:min-h-[calc(100svh-4rem)] overflow-hidden bg-[#141414] flex items-center"
       aria-label="بنر معرفی فست‌فودی"
     >
       <img
         :src="heroBgImage"
         alt="میز غذاهای دست‌ساز فست‌فودی"
-        width="1600"
-        height="900"
+        width="1920"
+        height="1080"
         fetchpriority="high"
         decoding="async"
-        class="absolute inset-0 h-full w-full object-cover object-[80%_center] lg:object-right pointer-events-none"
+        class="absolute inset-0 h-full w-full object-cover object-right lg:object-center pointer-events-none"
       />
 
       <div
-        class="absolute inset-0 pointer-events-none overflow-hidden opacity-30 mix-blend-screen"
-        aria-hidden="true"
-      >
-        <div
-          class="absolute -inset-[10px] filter blur-[14px] will-change-transform [--aurora:repeating-linear-gradient(100deg,rgba(200,30,30,0.38)_10%,rgba(234,88,12,0.28)_20%,rgba(245,158,11,0.25)_30%)] [--white-gradient:repeating-linear-gradient(100deg,rgba(255,255,255,0.08)_0%,transparent_12%)] [background-image:var(--white-gradient),var(--aurora)] [background-size:250%,_150%] animate-aurora"
-        />
-      </div>
-
-      <div
-        class="absolute inset-0 bg-gradient-to-t from-[#141414]/95 via-[#991B1B]/45 to-transparent lg:hidden pointer-events-none"
+        class="absolute inset-0 bg-gradient-to-t from-[#141414]/90 via-[#141414]/45 to-transparent lg:hidden pointer-events-none"
         aria-hidden="true"
       />
 
       <div
-        class="absolute inset-0 hidden lg:block bg-gradient-to-l from-[#141414]/92 via-[#991B1B]/45 to-transparent pointer-events-none"
+        class="absolute inset-0 hidden lg:block bg-gradient-to-r from-[#141414]/65 via-[#141414]/15 to-transparent pointer-events-none"
         aria-hidden="true"
       />
 
@@ -75,9 +66,12 @@ useHead({
         </div>
       </ClientOnly>
 
-      <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-0 flex items-center justify-start" style="direction: ltr;">
+      <div
+        class="relative z-10 w-full px-6 sm:px-10 lg:px-12 xl:px-16 py-10 lg:py-0 flex items-center justify-start"
+        style="direction: ltr;"
+      >
         <div
-          class="w-full max-w-lg lg:max-w-[440px] xl:max-w-[480px] text-start rounded-3xl p-6 sm:p-8 bg-[#141414]/90 backdrop-blur-md border border-[#C81E1E]/40 shadow-[var(--shadow-lg)]"
+          class="w-full max-w-md lg:max-w-[380px] xl:max-w-[450px] text-start"
           style="direction: rtl;"
         >
           <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">

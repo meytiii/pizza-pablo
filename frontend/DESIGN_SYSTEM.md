@@ -127,11 +127,11 @@ To prevent heavy, dirty shadows, all elevations utilize ultra-diffused multi-sto
 ## 3. Typography System
 
 ### 3.1. Font Families & Loading
-1. **Unified Website Font (Persian & Latin):** `IRANYekanX` / `IRANYekan`
-   - Stack: `'IRANYekanX', 'IRANYekan', 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
+1. **Unified Website Font (Persian & Latin):** `IRANYekan` / `IRANYekanX`
+   - Stack: `'IRANYekan', 'IRANYekanX', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
    - Scope: Applied globally across all UI surfaces (`html`, `body`, form controls, buttons, headings, body copy, prices, and Latin/English strings) via `--font-sans`, `--font-persian`, and `--font-latin`.
    - Characteristics: Clean, geometric, contemporary legibility with balanced Persian and Latin glyph proportions, optimized for digital displays and menus.
-   - Self-Hosting: Place licensed `IRANYekanX` / `IRANYekan` `.woff2` files in `frontend/public/fonts/` and declare `@font-face` rules with `font-display: swap`; `Vazirmatn` remains loaded as the webfont fallback.
+   - Self-Hosting: Hosted locally in `frontend/public/fonts/` (`IRANYekan-Thin.ttf` `100`, `IRANYekan-Light.ttf` `300`, `IRANYekan-Regular.ttf` `400`, `IRANYekan-Medium.ttf` `500`, `IRANYekan-Bold.ttf` `700`, `IRANYekan-ExtraBold.ttf` `800`, `IRANYekan-Black.ttf` `900`, `IRANYekan-ExtraBlack.ttf` `950`) and loaded via `@font-face` with `font-display: swap`.
 2. **Numerals:** Localized Persian numerals (`۰-۹`) must be rendered for customer-facing prices, preparation times, calorie counts, and phone numbers via `font-feature-settings: "ss01"` or explicit Persian number formatting utilities.
 
 ### 3.2. Typographic Hierarchy Scale
@@ -520,8 +520,8 @@ Never use hardcoded directional CSS properties. Always use CSS logical propertie
   --shadow-dropdown: 0 8px 24px rgba(20, 20, 20, 0.12);
 
   /* Typography */
-  --font-family-persian: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
-  --font-family-latin: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
+  --font-family-persian: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
+  --font-family-latin: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
 
   /* Animation & Physics */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -584,9 +584,9 @@ The complete frontend implementation stack is:
   --color-border-subtle: #E5E5E5;
 
   /* Typography */
-  --font-sans: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
-  --font-persian: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
-  --font-latin: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
+  --font-sans: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
+  --font-persian: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
+  --font-latin: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
 
   /* Custom Elevation Shadows */
   --shadow-ambient-sm: 0 1px 3px rgba(20, 20, 20, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);

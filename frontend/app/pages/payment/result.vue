@@ -61,7 +61,7 @@ useHead({
 </script>
 
 <template>
-  <main class="min-h-screen bg-[var(--color-surface-cream)]/50 py-12 px-4">
+  <main class="min-h-screen bg-[var(--color-surface-soft)]/50 py-12 px-4">
     <div class="mx-auto max-w-lg rounded-3xl border border-[var(--color-border-subtle)] bg-white p-8 shadow-[var(--shadow-lg)] space-y-6 text-center">
       <div v-if="loading" class="py-10 text-xs text-[var(--color-text-secondary)]">
         در حال استعلام نتیجه تراکنش...
@@ -77,7 +77,7 @@ useHead({
         <p class="text-xs text-[var(--color-text-secondary)]">{{ error }}</p>
         <NuxtLink
           to="/orders"
-          class="touch-target inline-flex items-center justify-center rounded-full bg-[var(--color-brand-forest)] px-6 py-3 text-xs font-bold text-white"
+          class="touch-target inline-flex items-center justify-center rounded-full bg-[var(--color-brand-red)] px-6 py-3 text-xs font-bold text-white"
         >
           مشاهده سفارش‌های من
         </NuxtLink>
@@ -87,17 +87,17 @@ useHead({
         <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--color-success-bg)] text-[var(--color-brand-success)]">
           <CheckCircle2 :size="44" aria-hidden="true" />
         </div>
-        <h1 class="text-2xl font-extrabold text-[var(--color-brand-forest)]">
+        <h1 class="text-2xl font-extrabold text-[var(--color-brand-black)]">
           پرداخت با موفقیت انجام شد
         </h1>
         <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
           سفارش شما ثبت و به آشپزخانه ارسال شد.
         </p>
 
-        <div class="rounded-2xl bg-[var(--color-surface-cream)] p-4 text-xs space-y-2 text-start">
+        <div class="rounded-2xl bg-[var(--color-surface-soft)] p-4 text-xs space-y-2 text-start">
           <div v-if="order?.daily_number" class="flex items-center justify-between">
             <span class="text-[var(--color-text-secondary)]">شماره نوبت روزانه:</span>
-            <strong class="text-base font-extrabold text-[var(--color-brand-forest)]">
+            <strong class="text-base font-extrabold text-[var(--color-brand-red)]">
               <bdi>#{{ toPersianDigits(order.daily_number) }}</bdi>
             </strong>
           </div>
@@ -129,7 +129,7 @@ useHead({
 
           <NuxtLink
             to="/menu"
-            class="touch-target inline-flex items-center justify-center rounded-full border border-[var(--color-border-subtle)] bg-white px-6 py-3 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-cream)]"
+            class="touch-target inline-flex items-center justify-center rounded-full border border-[var(--color-border-subtle)] bg-white px-6 py-3 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-soft)]"
           >
             بازگشت به منو
           </NuxtLink>
@@ -163,7 +163,7 @@ useHead({
           <NuxtLink
             v-if="order"
             :to="`/orders/${order.id}`"
-            class="touch-target inline-flex items-center justify-center rounded-full border border-[var(--color-border-subtle)] bg-white px-6 py-3 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-cream)]"
+            class="touch-target inline-flex items-center justify-center rounded-full border border-[var(--color-border-subtle)] bg-white px-6 py-3 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-soft)]"
           >
             مشاهده جزئیات سفارش
           </NuxtLink>

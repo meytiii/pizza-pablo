@@ -53,7 +53,7 @@ const handleLogout = async () => {
   >
     <div
       v-if="uiStore.isMobileMenuOpen"
-      class="fixed inset-0 z-50 bg-[rgba(18,37,29,0.5)] backdrop-blur-xs md:hidden"
+      class="fixed inset-0 z-50 bg-[rgba(20,20,20,0.5)] backdrop-blur-xs md:hidden"
       @click="uiStore.closeMobileMenu"
     />
   </Transition>
@@ -81,7 +81,7 @@ const handleLogout = async () => {
           class="flex items-center gap-2.5 cursor-pointer"
           :aria-label="brandName"
         >
-          <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-brand-forest)] text-white">
+          <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white">
             <img
               src="/svg/chef.svg"
               :alt="brandName"
@@ -90,7 +90,7 @@ const handleLogout = async () => {
               class="h-5 w-5 filter invert brightness-0"
             />
           </div>
-          <span class="text-base font-bold text-[var(--color-brand-forest)]">
+          <span class="text-base font-bold text-[var(--color-brand-black)]">
             {{ brandName }}
           </span>
         </a>
@@ -98,7 +98,7 @@ const handleLogout = async () => {
         <button
           type="button"
           @click="uiStore.closeMobileMenu"
-          class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-cream)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
+          class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
           aria-label="بستن منو"
         >
           <X :size="20" aria-hidden="true" />
@@ -106,9 +106,9 @@ const handleLogout = async () => {
       </div>
 
       <nav class="flex-1 overflow-y-auto px-4 py-5 space-y-5" aria-label="منوی موبایل">
-        <div v-if="authStore.isAuthenticated" class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] p-3.5 flex items-center justify-between">
+        <div v-if="authStore.isAuthenticated" class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-3.5 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-brand-forest)] text-white">
+            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white">
               <User :size="16" aria-hidden="true" />
             </div>
             <div class="text-xs">
@@ -134,7 +134,7 @@ const handleLogout = async () => {
           v-else
           type="button"
           @click="() => { uiStore.closeMobileMenu(); authStore.openAuthModal() }"
-          class="touch-target flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--color-brand-forest)] bg-[var(--color-surface-cream)] px-4 py-3 text-sm font-bold text-[var(--color-brand-forest)]"
+          class="touch-target flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--color-brand-red)] bg-[var(--color-brand-red-soft)] px-4 py-3 text-sm font-bold text-[var(--color-brand-red)]"
         >
           <User :size="16" aria-hidden="true" />
           <span>ورود / ثبت‌نام با شماره موبایل</span>
@@ -145,7 +145,7 @@ const handleLogout = async () => {
             <a
               :href="item.href"
               @click.prevent="navigateToSection(item.href)"
-              class="flex items-center rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-cream)] hover:text-[var(--color-brand-forest)]"
+              class="flex items-center rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
             >
               {{ item.label }}
             </a>
@@ -154,7 +154,7 @@ const handleLogout = async () => {
             <a
               href="/backoffice"
               @click.prevent="navigateToSection('/backoffice')"
-              class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-cream)] hover:text-[var(--color-brand-forest)]"
+              class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
             >
               <ShieldCheck :size="16" aria-hidden="true" />
               <span>پنل مدیریت و آشپزخانه</span>
@@ -162,17 +162,17 @@ const handleLogout = async () => {
           </li>
         </ul>
 
-        <div class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] p-4 text-xs text-[var(--color-text-secondary)] space-y-3">
+        <div class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-4 text-xs text-[var(--color-text-secondary)] space-y-3">
           <div class="flex items-start gap-2.5">
-            <MapPin :size="16" aria-hidden="true" class="mt-0.5 text-[var(--color-brand-forest)] shrink-0" />
+            <MapPin :size="16" aria-hidden="true" class="mt-0.5 text-[var(--color-brand-red)] shrink-0" />
             <span>{{ footerAddress }}</span>
           </div>
           <div class="flex items-center gap-2.5">
-            <Clock :size="16" aria-hidden="true" class="text-[var(--color-brand-forest)] shrink-0" />
+            <Clock :size="16" aria-hidden="true" class="text-[var(--color-brand-red)] shrink-0" />
             <span>همه‌روزه از <bdi>{{ workingHours }}</bdi></span>
           </div>
           <div class="flex items-center gap-2.5">
-            <Phone :size="16" aria-hidden="true" class="text-[var(--color-brand-forest)] shrink-0" />
+            <Phone :size="16" aria-hidden="true" class="text-[var(--color-brand-red)] shrink-0" />
             <bdi class="font-bold text-[var(--color-text-primary)]">{{ footerPhone }}</bdi>
           </div>
         </div>

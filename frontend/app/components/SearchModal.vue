@@ -69,13 +69,13 @@ const submitFullSearch = async () => {
     class="modal-top-layer fixed inset-0 mx-auto mt-12 sm:mt-20 z-50 w-[94%] max-w-xl rounded-3xl border border-[var(--color-border-subtle)] bg-white p-5 shadow-[var(--shadow-lg)]"
   >
     <div class="flex items-center justify-between mb-3">
-      <h1 id="search-modal-title" class="text-sm font-bold text-[var(--color-brand-forest)]">
+      <h1 id="search-modal-title" class="text-sm font-bold text-[var(--color-brand-black)]">
         جستجو در منوی فست‌فودی
       </h1>
       <button
         type="button"
         @click="requestClose"
-        class="touch-target flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-cream)]"
+        class="touch-target flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)]"
         aria-label="بستن جستجو"
       >
         <X :size="18" aria-hidden="true" />
@@ -97,11 +97,11 @@ const submitFullSearch = async () => {
           autocapitalize="none"
           spellcheck="false"
           placeholder="جستجوی برگر، پیتزا، همبرگر، چیکن..."
-          class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/70 ps-11 pe-24 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-forest)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(24,58,45,0.12)]"
+          class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/70 ps-11 pe-24 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
         />
         <button
           type="submit"
-          class="touch-target absolute end-1 rounded-xl bg-[var(--color-brand-forest)] px-3.5 text-xs font-bold text-white hover:bg-[var(--color-brand-forest-light)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
+          class="touch-target absolute end-1 rounded-xl bg-[var(--color-brand-red)] px-3.5 text-xs font-bold text-white hover:bg-[var(--color-brand-red-deep)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
         >
           جستجو
         </button>
@@ -110,14 +110,14 @@ const submitFullSearch = async () => {
 
     <div
       v-if="menuStore.didYouMean"
-      class="mt-3 flex items-center gap-2 rounded-xl border border-[var(--color-accent-gold)]/40 bg-[var(--color-accent-gold-soft)] px-3.5 py-2 text-xs text-[var(--color-text-primary)]"
+      class="mt-3 flex items-center gap-2 rounded-xl border border-[var(--color-accent-yellow)]/40 bg-[var(--color-accent-yellow-soft)] px-3.5 py-2 text-xs text-[var(--color-text-primary)]"
     >
-      <Sparkles :size="14" aria-hidden="true" class="text-[var(--color-accent-gold-text)] shrink-0" />
+      <Sparkles :size="14" aria-hidden="true" class="text-[var(--color-accent-yellow-text)] shrink-0" />
       <span>آیا منظورتان</span>
       <button
         type="button"
         @click="applyCorrection(menuStore.didYouMean)"
-        class="touch-target px-1 font-bold text-[var(--color-brand-forest)] underline"
+        class="touch-target px-1 font-bold text-[var(--color-brand-red)] underline"
       >
         «{{ menuStore.didYouMean }}»
       </button>
@@ -139,7 +139,7 @@ const submitFullSearch = async () => {
         <button
           type="button"
           @click="submitFullSearch"
-          class="touch-target px-3 text-xs font-bold text-[var(--color-brand-forest)] hover:underline"
+          class="touch-target px-3 text-xs font-bold text-[var(--color-brand-red)] hover:underline"
         >
           مشاهده همه فیلترها در صفحه منو
         </button>
@@ -150,7 +150,7 @@ const submitFullSearch = async () => {
         :key="dish.id"
         type="button"
         @click="handleSelectSuggestion(dish)"
-        class="touch-target flex w-full items-center justify-between rounded-xl p-2.5 transition-colors hover:bg-[var(--color-surface-cream)] text-start"
+        class="touch-target flex w-full items-center justify-between rounded-xl p-2.5 transition-colors hover:bg-[var(--color-surface-soft)] text-start"
       >
         <div class="flex items-center gap-3 min-w-0">
           <img
@@ -165,12 +165,12 @@ const submitFullSearch = async () => {
               {{ dish.name }}
             </h2>
             <div class="flex flex-wrap items-center gap-2 text-[11px] text-[var(--color-text-secondary)] mt-0.5">
-              <span class="font-bold text-[var(--color-brand-forest)]">
+              <span class="font-bold text-[var(--color-brand-red)]">
                 {{ formatToman(dish.price) }}
               </span>
               <span
                 v-if="dish.discount_percent > 0"
-                class="rounded-full bg-[var(--color-accent-gold-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-accent-gold-text)]"
+                class="rounded-full bg-[var(--color-accent-orange-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-accent-orange-text)]"
               >
                 {{ toPersianDigits(dish.discount_percent) }}٪ تخفیف
               </span>

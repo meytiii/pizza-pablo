@@ -37,7 +37,7 @@ useHead({
 <template>
   <main class="w-full px-3 sm:px-6 lg:px-8 pt-1 pb-6">
     <section
-      class="relative w-full min-h-[calc(100svh-5.5rem)] rounded-3xl sm:rounded-[2.5rem] overflow-hidden bg-[var(--color-brand-forest)] border border-[var(--color-brand-forest-light)]/30 shadow-[var(--shadow-lg)] flex items-center"
+      class="relative w-full min-h-[calc(100svh-5.5rem)] rounded-3xl sm:rounded-[2.5rem] overflow-hidden bg-[var(--color-brand-black)] border border-[var(--color-brand-black-light)]/40 shadow-[var(--shadow-lg)] flex items-center"
       aria-label="بنر معرفی فست‌فودی"
     >
       <img
@@ -55,17 +55,17 @@ useHead({
         aria-hidden="true"
       >
         <div
-          class="absolute -inset-[10px] filter blur-[14px] will-change-transform [--aurora:repeating-linear-gradient(100deg,rgba(214,168,75,0.35)_10%,rgba(34,78,61,0.25)_20%,rgba(244,239,227,0.3)_30%)] [--white-gradient:repeating-linear-gradient(100deg,rgba(255,255,255,0.08)_0%,transparent_12%)] [background-image:var(--white-gradient),var(--aurora)] [background-size:250%,_150%] animate-aurora"
+          class="absolute -inset-[10px] filter blur-[14px] will-change-transform [--aurora:repeating-linear-gradient(100deg,rgba(200,30,30,0.38)_10%,rgba(234,88,12,0.28)_20%,rgba(245,158,11,0.25)_30%)] [--white-gradient:repeating-linear-gradient(100deg,rgba(255,255,255,0.08)_0%,transparent_12%)] [background-image:var(--white-gradient),var(--aurora)] [background-size:250%,_150%] animate-aurora"
         />
       </div>
 
       <div
-        class="absolute inset-0 bg-gradient-to-t from-[var(--color-brand-forest-deep)]/95 via-[var(--color-brand-forest-deep)]/45 to-transparent lg:hidden pointer-events-none"
+        class="absolute inset-0 bg-gradient-to-t from-[var(--color-brand-black-deep)]/95 via-[var(--color-brand-black-deep)]/45 to-transparent lg:hidden pointer-events-none"
         aria-hidden="true"
       />
 
       <div
-        class="absolute inset-0 hidden lg:block bg-gradient-to-l from-[var(--color-brand-forest-deep)]/85 via-[var(--color-brand-forest)]/35 to-transparent pointer-events-none"
+        class="absolute inset-0 hidden lg:block bg-gradient-to-l from-[var(--color-brand-black-deep)]/85 via-[var(--color-brand-black)]/40 to-transparent pointer-events-none"
         aria-hidden="true"
       />
 
@@ -77,14 +77,14 @@ useHead({
 
       <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-0 flex items-center justify-start" style="direction: ltr;">
         <div
-          class="w-full max-w-lg lg:max-w-[420px] xl:max-w-[460px] text-start rounded-3xl p-6 sm:p-8 lg:p-0 bg-[#12251D]/88 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border border-white/10 lg:border-0 shadow-[var(--shadow-lg)] lg:shadow-none"
+          class="w-full max-w-lg lg:max-w-[420px] xl:max-w-[460px] text-start rounded-3xl p-6 sm:p-8 lg:p-0 bg-[#0B0B0B]/88 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border border-white/10 lg:border-0 shadow-[var(--shadow-lg)] lg:shadow-none"
           style="direction: rtl;"
         >
           <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">
             {{ heroTitle }}
           </h1>
 
-          <p class="mt-4 text-xs sm:text-sm lg:text-base text-[#F4EFE3]/95 leading-relaxed max-w-md">
+          <p class="mt-4 text-xs sm:text-sm lg:text-base text-[#FAF8F5]/95 leading-relaxed max-w-md">
             {{ heroSubtitle }}
           </p>
 
@@ -92,7 +92,7 @@ useHead({
             v-if="cmsStore.restaurantStatus"
             class="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-white/90"
           >
-            <Clock :size="14" aria-hidden="true" class="text-[var(--color-accent-gold)] shrink-0" />
+            <Clock :size="14" aria-hidden="true" class="text-[var(--color-accent-yellow)] shrink-0" />
             <span v-if="cmsStore.isOpen">
               پذیرش سفارش فعال تا <bdi>{{ formatTime(cmsStore.restaurantStatus.close_time) }}</bdi>
             </span>
@@ -103,9 +103,9 @@ useHead({
 
           <div class="mt-6 sm:mt-7 flex flex-wrap items-center gap-3 pt-1">
             <GooeyButton
-              variant="gold"
+              variant="primary"
               size="lg"
-              class="hero-btn-enter-1 shadow-[0_4px_16px_rgba(214,168,75,0.28)]"
+              class="hero-btn-enter-1 shadow-[0_4px_16px_rgba(200,30,30,0.32)]"
               :aria-label="ctaText"
               @click="navigateTo(ctaLink)"
             >

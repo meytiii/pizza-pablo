@@ -11,10 +11,10 @@ This document configures the project-level agent skills and mandatory developmen
 - **Design Philosophy:** Scandinavian minimalism, warm, inviting, premium, and approachable.
 - **Color Palette:**
   - White dominant (65–75%): `#FFFFFF`
-  - Warm Ivory (accents & alternate sections): `#F4EFE3`
-  - Forest Green (primary brand, 15–25%): `#183A2D`
-  - Muted Gold (accents, 5–10%): `#D6A84B`
-  - Main Text: `#292B27` | Supporting Text: `#777A73` | Borders: `#E8E5DC`
+  - Warm Ivory (accents & alternate sections): `#FAF8F5`
+  - Forest Green (primary brand, 15–25%): `#C81E1E`
+  - Muted Gold (accents, 5–10%): `#F59E0B`
+  - Main Text: `#141414` | Supporting Text: `#777A73` | Borders: `#E5E5E5`
 - **Typography & Localization:** Native RTL support, clean modern Persian typography (IRANYekanX / IRANYekan), Persian digits for customer-facing numbers.
 - **Strict Anti-Patterns:** No glassmorphism, no neon glows, no excessive gradients, no heavy drop shadows, no generic 3-card AI templates.
 

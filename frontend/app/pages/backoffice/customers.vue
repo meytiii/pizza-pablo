@@ -128,7 +128,7 @@ useHead({
     >
       <div class="grid gap-6 lg:grid-cols-12">
         <section class="space-y-4 lg:col-span-5">
-          <form class="flex flex-wrap gap-2 rounded-2xl border border-[#E8E5DC] bg-white p-3" @submit.prevent="fetchCustomers">
+          <form class="flex flex-wrap gap-2 rounded-2xl border border-[#E5E5E5] bg-white p-3" @submit.prevent="fetchCustomers">
             <div class="relative min-w-44 flex-1">
               <label for="crm-search" class="visually-hidden">جستجوی مشتری</label>
               <input
@@ -136,16 +136,16 @@ useHead({
                 v-model="searchQuery"
                 type="search"
                 placeholder="جستجو با موبایل یا نام..."
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] py-2 ps-3 pe-9 text-sm"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-2 ps-3 pe-9 text-sm"
               />
-              <Search class="pointer-events-none absolute top-2.5 end-3 h-4 w-4 text-[#5A5D56]" />
+              <Search class="pointer-events-none absolute top-2.5 end-3 h-4 w-4 text-[#525252]" />
             </div>
             <div>
               <label for="crm-blocked-filter" class="visually-hidden">فیلتر وضعیت</label>
               <select
                 id="crm-blocked-filter"
                 v-model="blockedFilter"
-                class="rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3 py-2 text-sm"
+                class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-sm"
                 @change="fetchCustomers"
               >
                 <option value="">همه</option>
@@ -155,17 +155,17 @@ useHead({
             </div>
             <button
               type="submit"
-              class="touch-target rounded-xl bg-[#183A2D] px-4 py-2 text-xs font-bold text-white"
+              class="touch-target rounded-xl bg-[#C81E1E] px-4 py-2 text-xs font-bold text-white"
             >
               جستجو
             </button>
           </form>
 
           <div v-if="loading" class="space-y-2">
-            <div v-for="i in 4" :key="i" class="h-16 animate-pulse rounded-2xl bg-[#E8E5DC]" />
+            <div v-for="i in 4" :key="i" class="h-16 animate-pulse rounded-2xl bg-[#E5E5E5]" />
           </div>
 
-          <div v-else-if="customers.length === 0" class="rounded-2xl border border-[#E8E5DC] bg-white p-8 text-center text-sm text-[#5A5D56]">
+          <div v-else-if="customers.length === 0" class="rounded-2xl border border-[#E5E5E5] bg-white p-8 text-center text-sm text-[#525252]">
             مشتری مطابق جستجو یافت نشد.
           </div>
 
@@ -177,20 +177,20 @@ useHead({
               class="touch-target flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-start transition-colors"
               :class="
                 selectedCustomer?.id === cust.id
-                  ? 'border-[#183A2D] bg-[#F4EFE3]'
-                  : 'border-[#E8E5DC] bg-white hover:bg-[#FAF7F2]'
+                  ? 'border-[#C81E1E] bg-[#FAF8F5]'
+                  : 'border-[#E5E5E5] bg-white hover:bg-[#F3F1ED]'
               "
               @click="selectCustomer(cust.id)"
             >
               <div>
-                <p class="font-bold text-[#292B27]">{{ cust.full_name || 'بدون نام' }}</p>
-                <p dir="ltr" class="mt-0.5 text-xs font-semibold text-[#5A5D56]">
+                <p class="font-bold text-[#141414]">{{ cust.full_name || 'بدون نام' }}</p>
+                <p dir="ltr" class="mt-0.5 text-xs font-semibold text-[#525252]">
                   {{ toPersianDigits(cust.phone) }}
                 </p>
               </div>
               <span
                 class="rounded-full px-3 py-1 text-xs font-bold"
-                :class="cust.is_blocked ? 'bg-[#FDE8E8] text-[#A61B1B]' : 'bg-[#EDF7ED] text-[#1E5E22]'"
+                :class="cust.is_blocked ? 'bg-[#FEF2F2] text-[#C81E1E]' : 'bg-[#EDF7ED] text-[#1E5E22]'"
               >
                 {{ cust.is_blocked ? 'مسدود' : 'عادی' }}
               </span>
@@ -199,27 +199,27 @@ useHead({
         </section>
 
         <section class="lg:col-span-7">
-          <div v-if="loadingDetail" class="h-80 animate-pulse rounded-3xl bg-[#E8E5DC]" />
+          <div v-if="loadingDetail" class="h-80 animate-pulse rounded-3xl bg-[#E5E5E5]" />
 
           <div
             v-else-if="!selectedCustomer"
-            class="flex min-h-72 flex-col items-center justify-center rounded-3xl border border-[#E8E5DC] bg-white p-10 text-center"
+            class="flex min-h-72 flex-col items-center justify-center rounded-3xl border border-[#E5E5E5] bg-white p-10 text-center"
           >
-            <User class="mb-3 h-10 w-10 text-[#5A5D56]" />
-            <p class="text-base font-bold text-[#292B27]">یک مشتری را از فهرست انتخاب کنید</p>
-            <p class="mt-1 text-xs text-[#5A5D56]">پرونده کامل شامل آمار خرید، نشانی‌ها و یادداشت‌ها اینجا نمایش داده می‌شود.</p>
+            <User class="mb-3 h-10 w-10 text-[#525252]" />
+            <p class="text-base font-bold text-[#141414]">یک مشتری را از فهرست انتخاب کنید</p>
+            <p class="mt-1 text-xs text-[#525252]">پرونده کامل شامل آمار خرید، نشانی‌ها و یادداشت‌ها اینجا نمایش داده می‌شود.</p>
           </div>
 
-          <div v-else class="space-y-6 rounded-3xl border border-[#E8E5DC] bg-white p-6 shadow-sm">
-            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#E8E5DC] pb-4">
+          <div v-else class="space-y-6 rounded-3xl border border-[#E5E5E5] bg-white p-6 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E5E5] pb-4">
               <div>
-                <h2 class="text-xl font-extrabold text-[#292B27]">
+                <h2 class="text-xl font-extrabold text-[#141414]">
                   {{ selectedCustomer.full_name || 'مشتری فست‌فودی' }}
                 </h2>
-                <p dir="ltr" class="mt-0.5 text-sm font-semibold text-[#5A5D56]">
+                <p dir="ltr" class="mt-0.5 text-sm font-semibold text-[#525252]">
                   {{ toPersianDigits(selectedCustomer.phone) }}
                 </p>
-                <p class="mt-1 text-xs text-[#72756E]">
+                <p class="mt-1 text-xs text-[#737373]">
                   عضویت: {{ formatDateTime(selectedCustomer.date_joined) }}
                 </p>
               </div>
@@ -231,7 +231,7 @@ useHead({
                 :class="
                   selectedCustomer.is_blocked
                     ? 'bg-[#EDF7ED] text-[#1E5E22] hover:bg-[#1E5E22] hover:text-white'
-                    : 'bg-[#FDE8E8] text-[#A61B1B] hover:bg-[#A61B1B] hover:text-white'
+                    : 'bg-[#FEF2F2] text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white'
                 "
                 @click="toggleBlockCustomer"
               >
@@ -242,24 +242,24 @@ useHead({
             </div>
 
             <div class="grid gap-3 sm:grid-cols-3">
-              <div class="rounded-2xl bg-[#FAF7F2] p-4">
-                <p class="text-xs text-[#5A5D56]">تعداد سفارش‌ها</p>
-                <p class="mt-1 text-lg font-extrabold text-[#292B27]">
+              <div class="rounded-2xl bg-[#F3F1ED] p-4">
+                <p class="text-xs text-[#525252]">تعداد سفارش‌ها</p>
+                <p class="mt-1 text-lg font-extrabold text-[#141414]">
                   {{ toPersianDigits(selectedCustomer.orders_count) }}
-                  <span class="text-xs font-normal text-[#5A5D56]">
+                  <span class="text-xs font-normal text-[#525252]">
                     ({{ toPersianDigits(selectedCustomer.completed_orders_count) }} تکمیل‌شده)
                   </span>
                 </p>
               </div>
-              <div class="rounded-2xl bg-[#FAF7F2] p-4">
-                <p class="text-xs text-[#5A5D56]">مجموع خرید (LTV)</p>
-                <p class="mt-1 text-lg font-extrabold text-[#183A2D]">
+              <div class="rounded-2xl bg-[#F3F1ED] p-4">
+                <p class="text-xs text-[#525252]">مجموع خرید (LTV)</p>
+                <p class="mt-1 text-lg font-extrabold text-[#C81E1E]">
                   {{ formatToman(selectedCustomer.lifetime_value) }}
                 </p>
               </div>
-              <div class="rounded-2xl bg-[#FAF7F2] p-4">
-                <p class="text-xs text-[#5A5D56]">آخرین سفارش</p>
-                <p class="mt-1 text-xs font-bold text-[#292B27]">
+              <div class="rounded-2xl bg-[#F3F1ED] p-4">
+                <p class="text-xs text-[#525252]">آخرین سفارش</p>
+                <p class="mt-1 text-xs font-bold text-[#141414]">
                   {{ selectedCustomer.last_order_at ? formatDateTime(selectedCustomer.last_order_at) : 'ثبت نشده' }}
                 </p>
               </div>
@@ -267,52 +267,52 @@ useHead({
 
             <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveCustomerName">
               <div class="flex-1">
-                <label for="cust-edit-name" class="mb-1 block text-xs font-semibold text-[#5A5D56]">
+                <label for="cust-edit-name" class="mb-1 block text-xs font-semibold text-[#525252]">
                   ویرایش نام و نام خانوادگی
                 </label>
                 <input
                   id="cust-edit-name"
                   v-model="editableName"
                   type="text"
-                  class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5 text-sm"
+                  class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5 text-sm"
                 />
               </div>
               <button
                 type="submit"
                 :disabled="savingCustomer"
-                class="touch-target rounded-full bg-[#183A2D] px-5 py-2.5 text-xs font-bold text-white"
+                class="touch-target rounded-full bg-[#C81E1E] px-5 py-2.5 text-xs font-bold text-white"
               >
                 ذخیره نام
               </button>
             </form>
 
             <div>
-              <h3 class="mb-2 text-sm font-bold text-[#292B27]">نشانی‌های ثبت‌شده</h3>
-              <p v-if="selectedCustomer.addresses.length === 0" class="text-xs text-[#5A5D56]">
+              <h3 class="mb-2 text-sm font-bold text-[#141414]">نشانی‌های ثبت‌شده</h3>
+              <p v-if="selectedCustomer.addresses.length === 0" class="text-xs text-[#525252]">
                 نشانی ثبت نشده است.
               </p>
               <ul v-else class="space-y-2">
                 <li
                   v-for="addr in selectedCustomer.addresses"
                   :key="addr.id"
-                  class="flex items-start gap-2 rounded-2xl border border-[#E8E5DC] bg-[#FAF7F2] p-3 text-xs"
+                  class="flex items-start gap-2 rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED] p-3 text-xs"
                 >
-                  <MapPin class="mt-0.5 h-4 w-4 shrink-0 text-[#183A2D]" />
+                  <MapPin class="mt-0.5 h-4 w-4 shrink-0 text-[#C81E1E]" />
                   <div>
-                    <p class="font-bold text-[#292B27]">
+                    <p class="font-bold text-[#141414]">
                       {{ addr.title || 'نشانی' }}
-                      <span v-if="addr.is_out_of_zone" class="me-1 rounded-full bg-[#FFF4E5] px-2 py-0.5 text-[#9A4300]">
+                      <span v-if="addr.is_out_of_zone" class="me-1 rounded-full bg-[#FFF7ED] px-2 py-0.5 text-[#C2410C]">
                         خارج از محدوده
                       </span>
                     </p>
-                    <p class="mt-0.5 text-[#5A5D56]">{{ addr.address_text }}</p>
+                    <p class="mt-0.5 text-[#525252]">{{ addr.address_text }}</p>
                   </div>
                 </li>
               </ul>
             </div>
 
-            <div class="border-t border-[#E8E5DC] pt-4">
-              <h3 class="mb-3 text-sm font-bold text-[#292B27]">یادداشت‌های داخلی کارکنان</h3>
+            <div class="border-t border-[#E5E5E5] pt-4">
+              <h3 class="mb-3 text-sm font-bold text-[#141414]">یادداشت‌های داخلی کارکنان</h3>
               <form class="mb-4 flex flex-col gap-2 sm:flex-row" @submit.prevent="addNote">
                 <label for="cust-note-input" class="visually-hidden">متن یادداشت جدید</label>
                 <input
@@ -320,12 +320,12 @@ useHead({
                   v-model="newNoteText"
                   type="text"
                   placeholder="یادداشت جدید درباره مشتری..."
-                  class="flex-1 rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5 text-sm"
+                  class="flex-1 rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5 text-sm"
                 />
                 <button
                   type="submit"
                   :disabled="savingNote || !newNoteText.trim()"
-                  class="touch-target rounded-full bg-[#183A2D] px-5 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+                  class="touch-target rounded-full bg-[#C81E1E] px-5 py-2.5 text-xs font-bold text-white disabled:opacity-50"
                 >
                   ثبت یادداشت
                 </button>
@@ -335,18 +335,18 @@ useHead({
                 <li
                   v-for="note in selectedCustomer.notes"
                   :key="note.id"
-                  class="flex items-start justify-between gap-3 rounded-2xl border border-[#E8E5DC] bg-[#FAF7F2] p-3 text-xs"
+                  class="flex items-start justify-between gap-3 rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED] p-3 text-xs"
                 >
                   <div>
-                    <p class="font-semibold text-[#292B27]">{{ note.text }}</p>
-                    <p class="mt-1 text-[#72756E]">
+                    <p class="font-semibold text-[#141414]">{{ note.text }}</p>
+                    <p class="mt-1 text-[#737373]">
                       ثبت‌شده در {{ formatDateTime(note.created_at) }}
                       <span v-if="note.author_phone" dir="ltr">({{ toPersianDigits(note.author_phone) }})</span>
                     </p>
                   </div>
                   <button
                     type="button"
-                    class="touch-target rounded-lg p-1.5 text-[#A61B1B] hover:bg-[#FDE8E8]"
+                    class="touch-target rounded-lg p-1.5 text-[#C81E1E] hover:bg-[#FEF2F2]"
                     aria-label="حذف یادداشت"
                     @click="removeNote(note.id)"
                   >

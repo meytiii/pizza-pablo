@@ -27,7 +27,7 @@ export default defineNuxtConfig({
           name: 'description',
           content: 'تجربه طعم‌های اصیل و سالم؛ برگر، پیتزا ناپلی، پاستا و سالادهای ارگانیک دست‌ساز با ارسال گرم در فست‌فودی',
         },
-        { name: 'theme-color', content: '#183A2D' },
+        { name: 'theme-color', content: '#C81E1E' },
       ],
       link: [
         { rel: 'icon', type: 'image/png', href: '/favicon.png' },

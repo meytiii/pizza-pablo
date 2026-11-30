@@ -67,36 +67,36 @@ useHead({
 </script>
 
 <template>
-  <main class="flex min-h-screen items-center justify-center bg-[#FAF7F2] px-4 py-12">
-    <div class="w-full max-w-md rounded-3xl border border-[#E8E5DC] bg-white p-6 shadow-md sm:p-8">
+  <main class="flex min-h-screen items-center justify-center bg-[#F3F1ED] px-4 py-12">
+    <div class="w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-6 shadow-md sm:p-8">
       <div class="mb-6 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#183A2D] text-white">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#C81E1E] text-white">
             <ChefHat class="h-6 w-6" />
           </div>
           <div>
-            <h1 class="text-xl font-extrabold text-[#292B27]">ورود به پنل مدیریت</h1>
-            <p class="text-xs text-[#5A5D56]">ویژه مدیران و آشپزخانه فست‌فودی</p>
+            <h1 class="text-xl font-extrabold text-[#141414]">ورود به پنل مدیریت</h1>
+            <p class="text-xs text-[#525252]">ویژه مدیران و آشپزخانه فست‌فودی</p>
           </div>
         </div>
         <NuxtLink
           to="/"
-          class="touch-target inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[#5A5D56] hover:bg-[#F4EFE3] hover:text-[#292B27]"
+          class="touch-target inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[#525252] hover:bg-[#FAF8F5] hover:text-[#141414]"
         >
           <ArrowRight class="h-3.5 w-3.5" />
           <span>فروشگاه</span>
         </NuxtLink>
       </div>
 
-      <div class="mb-5 rounded-2xl border border-[#E8E5DC] bg-[#F8F3E8] p-4 text-xs text-[#292B27]">
-        <p class="font-bold text-[#8A651C]">اطلاعات آزمایشی مدیر در محیط تست:</p>
+      <div class="mb-5 rounded-2xl border border-[#E5E5E5] bg-[#FFFBEB] p-4 text-xs text-[#141414]">
+        <p class="font-bold text-[#B45309]">اطلاعات آزمایشی مدیر در محیط تست:</p>
         <p class="mt-1">
           موبایل: <span dir="ltr" class="font-mono font-bold">09123456789</span> | رمز عبور:
           <span dir="ltr" class="font-mono font-bold">Test@1234</span>
         </p>
         <button
           type="button"
-          class="touch-target mt-2.5 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#183A2D] shadow-xs hover:bg-[#F4EFE3] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
+          class="touch-target mt-2.5 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#C81E1E] shadow-xs hover:bg-[#FAF8F5] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
           @click="fillDemoCredentials"
         >
           تکمیل خودکار اطلاعات آزمایشی
@@ -107,14 +107,14 @@ useHead({
         v-if="errorMessage"
         role="alert"
         aria-live="polite"
-        class="mb-4 rounded-xl border border-[#A61B1B]/25 bg-[#FDE8E8] p-3 text-sm font-medium text-[#A61B1B]"
+        class="mb-4 rounded-xl border border-[#C81E1E]/25 bg-[#FEF2F2] p-3 text-sm font-medium text-[#C81E1E]"
       >
         {{ errorMessage }}
       </div>
 
       <form class="space-y-4" novalidate @submit.prevent="handleSubmit">
         <div>
-          <label for="staff-phone" class="mb-1.5 block text-sm font-semibold text-[#292B27]">
+          <label for="staff-phone" class="mb-1.5 block text-sm font-semibold text-[#141414]">
             شماره موبایل مدیر
           </label>
           <input
@@ -127,17 +127,17 @@ useHead({
             inputmode="tel"
             required
             placeholder="09123456789"
-            class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-4 py-3 text-sm text-[#292B27] focus:border-[#183A2D] focus:bg-white focus:outline-none"
+            class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none"
             :aria-invalid="Boolean(phoneError)"
             @blur="touched.phone = true"
           />
-          <p v-if="phoneError" class="mt-1 text-xs font-medium text-[#A61B1B]">
+          <p v-if="phoneError" class="mt-1 text-xs font-medium text-[#C81E1E]">
             {{ phoneError }}
           </p>
         </div>
 
         <div>
-          <label for="staff-password" class="mb-1.5 block text-sm font-semibold text-[#292B27]">
+          <label for="staff-password" class="mb-1.5 block text-sm font-semibold text-[#141414]">
             رمز عبور
           </label>
           <div class="relative" dir="ltr">
@@ -148,13 +148,13 @@ useHead({
               :type="showPassword ? 'text' : 'password'"
               autocomplete="current-password"
               required
-              class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] py-3 ps-4 pe-12 text-sm text-[#292B27] focus:border-[#183A2D] focus:bg-white focus:outline-none"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-3 ps-4 pe-12 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none"
               :aria-invalid="Boolean(passwordError)"
               @blur="touched.password = true"
             />
             <button
               type="button"
-              class="touch-target absolute inset-y-0 end-1 flex items-center justify-center rounded-lg px-2 text-[#5A5D56] hover:text-[#292B27]"
+              class="touch-target absolute inset-y-0 end-1 flex items-center justify-center rounded-lg px-2 text-[#525252] hover:text-[#141414]"
               :aria-label="showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'"
               :aria-pressed="showPassword"
               @click="showPassword = !showPassword"
@@ -163,7 +163,7 @@ useHead({
               <Eye v-else class="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-          <p v-if="passwordError" class="mt-1 text-xs font-medium text-[#A61B1B]">
+          <p v-if="passwordError" class="mt-1 text-xs font-medium text-[#C81E1E]">
             {{ passwordError }}
           </p>
         </div>
@@ -171,7 +171,7 @@ useHead({
         <button
           type="submit"
           :disabled="submitting"
-          class="touch-target w-full rounded-full bg-[#183A2D] py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#12251D] disabled:opacity-60"
+          class="touch-target w-full rounded-full bg-[#C81E1E] py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#991B1B] disabled:opacity-60"
         >
           {{ submitting ? 'در حال ورود...' : 'ورود به پنل مدیریت' }}
         </button>

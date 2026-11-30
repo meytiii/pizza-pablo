@@ -94,12 +94,12 @@ useHead(() => ({
 </script>
 
 <template>
-  <main class="min-h-screen py-8 sm:py-14 bg-[var(--color-surface-cream)]/40">
+  <main class="min-h-screen py-8 sm:py-14 bg-[var(--color-surface-soft)]/40">
     <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-6">
       <div class="flex items-center justify-between gap-4">
         <NuxtLink
           to="/menu"
-          class="touch-target inline-flex items-center gap-2 text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-brand-forest)]"
+          class="touch-target inline-flex items-center gap-2 text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-brand-red)]"
         >
           <ArrowRight :size="15" aria-hidden="true" class="icon-directional" />
           <span>بازگشت به منو</span>
@@ -108,7 +108,7 @@ useHead(() => ({
         <NuxtLink
           v-if="product"
           :to="`/menu?category=${product.category.slug}`"
-          class="touch-target inline-flex items-center rounded-full border border-[var(--color-border-subtle)] bg-white px-3.5 py-1.5 text-xs font-bold text-[var(--color-brand-forest)] hover:border-[var(--color-brand-forest)]"
+          class="touch-target inline-flex items-center rounded-full border border-[var(--color-border-subtle)] bg-white px-3.5 py-1.5 text-xs font-bold text-[var(--color-brand-red)] hover:border-[var(--color-brand-red)]"
         >
           دسته: {{ product.category.name }}
         </NuxtLink>
@@ -129,7 +129,7 @@ useHead(() => ({
         </h1>
         <NuxtLink
           to="/menu"
-          class="touch-target inline-flex items-center justify-center rounded-full bg-[var(--color-brand-forest)] px-6 py-2.5 text-xs font-bold text-white"
+          class="touch-target inline-flex items-center justify-center rounded-full bg-[var(--color-brand-red)] px-6 py-2.5 text-xs font-bold text-white"
         >
           بازگشت به منوی غذاها
         </NuxtLink>
@@ -140,7 +140,7 @@ useHead(() => ({
         class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 sm:p-10 shadow-[var(--shadow-md)] space-y-8"
       >
         <div class="grid grid-cols-1 gap-8 md:grid-cols-12 items-start">
-          <div class="md:col-span-5 flex items-center justify-center rounded-2xl bg-[var(--color-surface-cream)] p-6 border border-[var(--color-border-subtle)]">
+          <div class="md:col-span-5 flex items-center justify-center rounded-2xl bg-[var(--color-surface-soft)] p-6 border border-[var(--color-border-subtle)]">
             <img
               :src="product.image_url || '/img/placeholder.webp'"
               :alt="product.name"
@@ -160,19 +160,19 @@ useHead(() => ({
               </span>
               <span
                 v-if="product.is_discounted"
-                class="rounded-full bg-[var(--color-accent-gold-soft)] px-3 py-1 text-xs font-bold text-[var(--color-accent-gold-text)]"
+                class="rounded-full bg-[var(--color-accent-orange-soft)] px-3 py-1 text-xs font-bold text-[var(--color-accent-orange-text)]"
               >
                 {{ toPersianDigits(product.discount_percent) }}٪ تخفیف
               </span>
               <span
                 v-if="product.is_main_dish"
-                class="rounded-full bg-[var(--color-surface-cream)] px-3 py-1 text-xs font-semibold text-[var(--color-brand-forest)]"
+                class="rounded-full bg-[var(--color-surface-soft)] px-3 py-1 text-xs font-semibold text-[var(--color-brand-black)]"
               >
                 غذای اصلی
               </span>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-forest)]">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]">
               {{ product.name }}
             </h1>
 
@@ -182,13 +182,13 @@ useHead(() => ({
 
             <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--color-text-secondary)]">
               <span class="inline-flex items-center gap-1.5 font-semibold text-[var(--color-text-primary)]">
-                <Clock :size="15" aria-hidden="true" class="text-[var(--color-brand-forest)]" />
+                <Clock :size="15" aria-hidden="true" class="text-[var(--color-accent-orange)]" />
                 <span>زمان آماده‌سازی: {{ toPersianDigits(product.prep_time_minutes) }} دقیقه</span>
               </span>
             </div>
 
             <div class="flex items-baseline gap-3 pt-1">
-              <span class="text-2xl font-extrabold text-[var(--color-brand-forest)]">
+              <span class="text-2xl font-extrabold text-[var(--color-brand-red)]">
                 {{ formatToman(product.price) }}
               </span>
               <span
@@ -207,7 +207,7 @@ useHead(() => ({
                 <div
                   v-for="addon in product.addons"
                   :key="addon.addon_id"
-                  class="flex items-center justify-between gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/60 p-3"
+                  class="flex items-center justify-between gap-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 p-3"
                 >
                   <div class="min-w-0">
                     <p class="text-xs font-bold text-[var(--color-text-primary)] truncate">
@@ -222,7 +222,7 @@ useHead(() => ({
                       type="button"
                       :disabled="(addonQuantities[addon.addon_id] ?? 0) <= 0"
                       @click="setAddonQty(addon, -1)"
-                      class="touch-target flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--color-surface-cream)] disabled:opacity-40"
+                      class="touch-target flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--color-surface-soft)] disabled:opacity-40"
                       :aria-label="`کاهش ${addon.name}`"
                     >
                       <Minus :size="14" aria-hidden="true" />
@@ -234,7 +234,7 @@ useHead(() => ({
                       type="button"
                       :disabled="(addonQuantities[addon.addon_id] ?? 0) >= addon.max_quantity"
                       @click="setAddonQty(addon, 1)"
-                      class="touch-target flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--color-surface-cream)] disabled:opacity-40"
+                      class="touch-target flex h-8 w-8 items-center justify-center rounded-full hover:bg-[var(--color-surface-soft)] disabled:opacity-40"
                       :aria-label="`افزایش ${addon.name}`"
                     >
                       <Plus :size="14" aria-hidden="true" />
@@ -245,7 +245,7 @@ useHead(() => ({
             </div>
 
             <div class="flex flex-col sm:flex-row items-center gap-4 pt-4 border-t border-[var(--color-border-subtle)]">
-              <div class="flex items-center gap-3 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] px-3 py-1.5">
+              <div class="flex items-center gap-3 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] px-3 py-1.5">
                 <button
                   type="button"
                   :disabled="!isAvailable || quantity <= 1"
@@ -277,7 +277,7 @@ useHead(() => ({
                 @click="handleAddToCart"
               >
                 <span>{{ isAvailable ? 'افزودن به سبد خرید' : 'این محصول ناموجود است' }}</span>
-                <span v-if="isAvailable" class="text-sm font-extrabold text-[var(--color-accent-gold-soft)]">
+                <span v-if="isAvailable" class="text-sm font-extrabold text-[var(--color-accent-yellow-soft)]">
                   {{ formatToman(totalPrice) }}
                 </span>
               </GooeyButton>

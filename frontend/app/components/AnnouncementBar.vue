@@ -47,18 +47,18 @@ const showAnnouncement = computed(() => {
 
     <div
       v-if="showAnnouncement"
-      class="border-b border-[var(--color-brand-forest-light)]/30 bg-[var(--color-brand-forest-deep)] px-4 py-2 text-xs text-white"
+      class="border-b border-[var(--color-brand-black-light)]/50 bg-[var(--color-brand-black)] px-4 py-2 text-xs text-white"
     >
       <div class="mx-auto flex max-w-7xl items-center justify-between gap-3">
         <div class="flex flex-1 items-center justify-center gap-2 text-center">
-          <Megaphone :size="14" aria-hidden="true" class="shrink-0 text-[var(--color-accent-gold)]" />
+          <Megaphone :size="14" aria-hidden="true" class="shrink-0 text-[var(--color-accent-yellow)]" />
           <p class="font-medium text-white/95">
             {{ cmsStore.announcement.text }}
           </p>
           <NuxtLink
             v-if="cmsStore.announcement.link"
             :to="cmsStore.announcement.link"
-            class="touch-target inline-flex items-center gap-1 px-2 font-bold text-[var(--color-accent-gold)] hover:underline shrink-0"
+            class="touch-target inline-flex items-center gap-1 px-2 font-bold text-[var(--color-accent-yellow)] hover:underline shrink-0"
           >
             <span>مشاهده</span>
             <ArrowLeft :size="13" aria-hidden="true" class="icon-directional" />

@@ -249,8 +249,8 @@ useHead({
             class="touch-target inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-colors"
             :class="
               soundEnabled
-                ? 'border-[#183A2D] bg-[#183A2D] text-white'
-                : 'border-[#E8E5DC] bg-white text-[#292B27] hover:bg-[#F4EFE3]'
+                ? 'border-[#C81E1E] bg-[#C81E1E] text-white'
+                : 'border-[#E5E5E5] bg-white text-[#141414] hover:bg-[#FAF8F5]'
             "
             :aria-pressed="soundEnabled"
             @click="toggleSound"
@@ -262,7 +262,7 @@ useHead({
 
           <button
             type="button"
-            class="touch-target inline-flex items-center gap-2 rounded-full border border-[#E8E5DC] bg-white px-4 py-2 text-xs font-semibold text-[#292B27] hover:bg-[#F4EFE3]"
+            class="touch-target inline-flex items-center gap-2 rounded-full border border-[#E5E5E5] bg-white px-4 py-2 text-xs font-semibold text-[#141414] hover:bg-[#FAF8F5]"
             :aria-pressed="autoRefresh"
             @click="autoRefresh = !autoRefresh"
           >
@@ -271,7 +271,7 @@ useHead({
 
           <button
             type="button"
-            class="touch-target inline-flex items-center gap-2 rounded-full bg-[#183A2D] px-4 py-2 text-xs font-bold text-white hover:bg-[#12251D]"
+            class="touch-target inline-flex items-center gap-2 rounded-full bg-[#C81E1E] px-4 py-2 text-xs font-bold text-white hover:bg-[#991B1B]"
             @click="fetchLiveOrders()"
           >
             <RefreshCw class="h-4 w-4" />
@@ -282,49 +282,49 @@ useHead({
 
       <div class="no-print space-y-6">
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="rounded-2xl border border-[#E8E5DC] bg-white p-4">
-            <p class="text-xs font-semibold text-[#5A5D56]">کل سفارش‌های فعال</p>
-            <p class="mt-1 text-2xl font-extrabold text-[#292B27]">{{ toPersianDigits(liveOrders.length) }}</p>
+          <div class="rounded-2xl border border-[#E5E5E5] bg-white p-4">
+            <p class="text-xs font-semibold text-[#525252]">کل سفارش‌های فعال</p>
+            <p class="mt-1 text-2xl font-extrabold text-[#141414]">{{ toPersianDigits(liveOrders.length) }}</p>
           </div>
-          <div class="rounded-2xl border border-[#E8E5DC] bg-white p-4">
-            <p class="text-xs font-semibold text-[#5A5D56]">فیش چاپ‌نشده</p>
-            <p class="mt-1 text-2xl font-extrabold" :class="unprintedCount > 0 ? 'text-[#A61B1B]' : 'text-[#1E5E22]'">
+          <div class="rounded-2xl border border-[#E5E5E5] bg-white p-4">
+            <p class="text-xs font-semibold text-[#525252]">فیش چاپ‌نشده</p>
+            <p class="mt-1 text-2xl font-extrabold" :class="unprintedCount > 0 ? 'text-[#C81E1E]' : 'text-[#1E5E22]'">
               {{ toPersianDigits(unprintedCount) }}
             </p>
           </div>
-          <div class="rounded-2xl border border-[#E8E5DC] bg-white p-4">
-            <p class="text-xs font-semibold text-[#5A5D56]">در حال آماده‌سازی</p>
-            <p class="mt-1 text-2xl font-extrabold text-[#9A4300]">{{ toPersianDigits(processingCount) }}</p>
+          <div class="rounded-2xl border border-[#E5E5E5] bg-white p-4">
+            <p class="text-xs font-semibold text-[#525252]">در حال آماده‌سازی</p>
+            <p class="mt-1 text-2xl font-extrabold text-[#C2410C]">{{ toPersianDigits(processingCount) }}</p>
           </div>
-          <div class="rounded-2xl border border-[#E8E5DC] bg-white p-4">
-            <p class="text-xs font-semibold text-[#5A5D56]">آماده تحویل</p>
+          <div class="rounded-2xl border border-[#E5E5E5] bg-white p-4">
+            <p class="text-xs font-semibold text-[#525252]">آماده تحویل</p>
             <p class="mt-1 text-2xl font-extrabold text-[#1E5E22]">{{ toPersianDigits(readyCount) }}</p>
           </div>
         </div>
 
-        <p v-if="lastUpdatedAt" class="text-xs text-[#72756E]">
+        <p v-if="lastUpdatedAt" class="text-xs text-[#737373]">
           آخرین همگام‌سازی: {{ formatTime(lastUpdatedAt) }}
         </p>
 
         <div
           v-if="errorMessage"
           role="alert"
-          class="rounded-2xl border border-[#A61B1B]/25 bg-[#FDE8E8] p-4 text-sm font-medium text-[#A61B1B]"
+          class="rounded-2xl border border-[#C81E1E]/25 bg-[#FEF2F2] p-4 text-sm font-medium text-[#C81E1E]"
         >
           {{ errorMessage }}
         </div>
 
         <div v-if="loading" class="grid gap-5 md:grid-cols-2">
-          <div v-for="i in 2" :key="i" class="h-72 animate-pulse rounded-3xl bg-[#E8E5DC]" />
+          <div v-for="i in 2" :key="i" class="h-72 animate-pulse rounded-3xl bg-[#E5E5E5]" />
         </div>
 
         <div
           v-else-if="liveOrders.length === 0"
-          class="rounded-3xl border border-[#E8E5DC] bg-white p-12 text-center shadow-sm"
+          class="rounded-3xl border border-[#E5E5E5] bg-white p-12 text-center shadow-sm"
         >
           <CheckCircle2 class="mx-auto mb-3 h-10 w-10 text-[#1E5E22]" />
-          <h2 class="text-lg font-bold text-[#292B27]">سفارش فعالی در آشپزخانه نیست</h2>
-          <p class="mt-1 text-sm text-[#5A5D56]">به‌محض ثبت و پرداخت سفارش جدید، فیش آن اینجا نمایش داده می‌شود.</p>
+          <h2 class="text-lg font-bold text-[#141414]">سفارش فعالی در آشپزخانه نیست</h2>
+          <p class="mt-1 text-sm text-[#525252]">به‌محض ثبت و پرداخت سفارش جدید، فیش آن اینجا نمایش داده می‌شود.</p>
         </div>
 
         <div v-else class="grid gap-5 lg:grid-cols-2">
@@ -334,23 +334,23 @@ useHead({
             class="flex flex-col justify-between rounded-3xl border bg-white p-5 shadow-sm sm:p-6"
             :class="
               !order.is_printed
-                ? 'border-[#D6A84B] ring-2 ring-[#D6A84B]/30'
+                ? 'border-[#F59E0B] ring-2 ring-[#F59E0B]/30'
                 : isOverdue(order)
-                  ? 'border-[#A61B1B]/40'
-                  : 'border-[#E8E5DC]'
+                  ? 'border-[#C81E1E]/40'
+                  : 'border-[#E5E5E5]'
             "
           >
             <div class="space-y-4">
-              <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#E8E5DC] pb-4">
+              <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E5E5] pb-4">
                 <div class="flex items-center gap-3">
-                  <span class="flex h-12 min-w-12 items-center justify-center rounded-2xl bg-[#183A2D] px-3 text-lg font-extrabold text-white">
+                  <span class="flex h-12 min-w-12 items-center justify-center rounded-2xl bg-[#C81E1E] px-3 text-lg font-extrabold text-white">
                     #{{ toPersianDigits(order.daily_number ?? order.id) }}
                   </span>
                   <div>
-                    <p class="text-sm font-bold text-[#292B27]">
+                    <p class="text-sm font-bold text-[#141414]">
                       {{ order.delivery_type === 'DELIVERY' ? 'ارسال با پیک' : 'تحویل حضوری' }}
                     </p>
-                    <p dir="ltr" class="text-xs font-semibold text-[#5A5D56]">
+                    <p dir="ltr" class="text-xs font-semibold text-[#525252]">
                       {{ toPersianDigits(order.customer_phone) }}
                     </p>
                   </div>
@@ -362,26 +362,26 @@ useHead({
                     :class="
                       order.status === 'READY'
                         ? 'bg-[#EDF7ED] text-[#1E5E22]'
-                        : 'bg-[#FFF4E5] text-[#9A4300]'
+                        : 'bg-[#FFF7ED] text-[#C2410C]'
                     "
                   >
                     {{ order.status === 'READY' ? 'آماده تحویل' : 'در حال پخت' }}
                   </span>
                   <span
                     v-if="order.cancellation_requested"
-                    class="rounded-full bg-[#A61B1B] px-3 py-1 text-xs font-bold text-white"
+                    class="rounded-full bg-[#C81E1E] px-3 py-1 text-xs font-bold text-white"
                   >
                     درخواست لغو مشتری
                   </span>
                   <span
                     v-if="!order.is_printed"
-                    class="rounded-full bg-[#FDE8E8] px-3 py-1 text-xs font-bold text-[#A61B1B]"
+                    class="rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-bold text-[#C81E1E]"
                   >
                     چاپ‌نشده
                   </span>
                   <span
                     v-if="isOverdue(order)"
-                    class="rounded-full bg-[#FDE8E8] px-3 py-1 text-xs font-bold text-[#A61B1B]"
+                    class="rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-bold text-[#C81E1E]"
                   >
                     تأخیر زمانی
                   </span>
@@ -391,13 +391,13 @@ useHead({
               <div
                 v-if="order.cancellation_requested"
                 role="alert"
-                class="rounded-xl border border-[#A61B1B]/40 bg-[#FDE8E8] px-3.5 py-2.5 text-xs text-[#A61B1B] space-y-0.5"
+                class="rounded-xl border border-[#C81E1E]/40 bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#C81E1E] space-y-0.5"
               >
                 <p class="font-bold">درخواست لغو توسط مشتری ثبت شده است</p>
                 <p v-if="order.cancellation_request_reason">علت: {{ order.cancellation_request_reason }}</p>
               </div>
 
-              <div class="flex flex-wrap items-center gap-4 text-xs text-[#5A5D56]">
+              <div class="flex flex-wrap items-center gap-4 text-xs text-[#525252]">
                 <span class="inline-flex items-center gap-1 font-semibold">
                   <Clock class="h-3.5 w-3.5" />
                   موعد تحویل: {{ formatTime(order.expected_ready_at) }}
@@ -406,20 +406,20 @@ useHead({
                   <Timer class="h-3.5 w-3.5" />
                   زمان پخت: {{ toPersianDigits(order.prep_time_minutes) }} دقیقه
                 </span>
-                <span class="font-bold text-[#292B27]">{{ formatToman(order.total_amount) }}</span>
+                <span class="font-bold text-[#141414]">{{ formatToman(order.total_amount) }}</span>
               </div>
 
               <p
                 v-if="order.delivery_type === 'DELIVERY' && order.delivery_address_snapshot"
-                class="flex items-start gap-2 rounded-xl bg-[#FAF7F2] px-3.5 py-2.5 text-xs leading-5 text-[#292B27]"
+                class="flex items-start gap-2 rounded-xl bg-[#F3F1ED] px-3.5 py-2.5 text-xs leading-5 text-[#141414]"
               >
-                <MapPin class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#183A2D]" />
+                <MapPin class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C81E1E]" />
                 <span>{{ order.delivery_address_snapshot }}</span>
               </p>
 
               <div
                 v-if="order.notes_to_kitchen"
-                class="rounded-xl border border-[#D6A84B]/40 bg-[#F8F3E8] px-3.5 py-2.5 text-xs font-semibold text-[#8A651C]"
+                class="rounded-xl border border-[#F59E0B]/40 bg-[#FFFBEB] px-3.5 py-2.5 text-xs font-semibold text-[#B45309]"
               >
                 توضیح مشتری برای آشپزخانه: {{ order.notes_to_kitchen }}
               </div>
@@ -434,13 +434,13 @@ useHead({
                 </p>
               </div>
 
-              <ul class="space-y-2 rounded-2xl border border-[#E8E5DC] bg-[#FAF7F2] p-3.5">
+              <ul class="space-y-2 rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED] p-3.5">
                 <li v-for="item in order.items" :key="item.id" class="text-sm">
-                  <div class="flex items-center justify-between gap-2 font-bold text-[#292B27]">
+                  <div class="flex items-center justify-between gap-2 font-bold text-[#141414]">
                     <span>{{ toPersianDigits(item.quantity) }}x {{ item.product_name_snapshot }}</span>
-                    <span class="text-xs font-semibold text-[#5A5D56]">{{ formatToman(item.line_total) }}</span>
+                    <span class="text-xs font-semibold text-[#525252]">{{ formatToman(item.line_total) }}</span>
                   </div>
-                  <ul v-if="item.addons.length > 0" class="mt-1 space-y-0.5 pe-4 text-xs text-[#5A5D56]">
+                  <ul v-if="item.addons.length > 0" class="mt-1 space-y-0.5 pe-4 text-xs text-[#525252]">
                     <li v-for="addon in item.addons" :key="addon.addon_id">
                       + {{ toPersianDigits(addon.quantity) }}x {{ addon.addon_name_snapshot }}
                     </li>
@@ -449,9 +449,9 @@ useHead({
               </ul>
             </div>
 
-            <div class="mt-5 space-y-3 border-t border-[#E8E5DC] pt-4">
+            <div class="mt-5 space-y-3 border-t border-[#E5E5E5] pt-4">
               <div class="flex flex-wrap items-center gap-2">
-                <label :for="`prep-${order.id}`" class="text-xs font-semibold text-[#5A5D56]">
+                <label :for="`prep-${order.id}`" class="text-xs font-semibold text-[#525252]">
                   تغییر زمان (دقیقه):
                 </label>
                 <input
@@ -461,12 +461,12 @@ useHead({
                   min="1"
                   max="180"
                   dir="ltr"
-                  class="w-20 rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3 py-1.5 text-center text-sm font-bold"
+                  class="w-20 rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-1.5 text-center text-sm font-bold"
                 />
                 <button
                   type="button"
                   :disabled="busyOrderIds[order.id]"
-                  class="touch-target rounded-xl border border-[#E8E5DC] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#292B27] hover:bg-[#F4EFE3]"
+                  class="touch-target rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#141414] hover:bg-[#FAF8F5]"
                   @click="handleUpdatePrepTime(order)"
                 >
                   ثبت زمان
@@ -477,7 +477,7 @@ useHead({
                 <button
                   type="button"
                   :disabled="busyOrderIds[order.id]"
-                  class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#E8E5DC] bg-[#FAF7F2] px-4 py-2 text-xs font-bold text-[#292B27] hover:bg-[#F4EFE3]"
+                  class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-2 text-xs font-bold text-[#141414] hover:bg-[#FAF8F5]"
                   @click="handlePrint(order)"
                 >
                   <Printer class="h-3.5 w-3.5" />
@@ -488,7 +488,7 @@ useHead({
                   v-if="order.status === 'PROCESSING'"
                   type="button"
                   :disabled="busyOrderIds[order.id]"
-                  class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#183A2D] px-4 py-2 text-xs font-bold text-white hover:bg-[#12251D]"
+                  class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#C81E1E] px-4 py-2 text-xs font-bold text-white hover:bg-[#991B1B]"
                   @click="handleMarkReady(order)"
                 >
                   <span>آماده تحویل</span>
@@ -507,7 +507,7 @@ useHead({
                 <button
                   type="button"
                   :disabled="busyOrderIds[order.id]"
-                  class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#FDE8E8] px-4 py-2 text-xs font-bold text-[#A61B1B] hover:bg-[#A61B1B] hover:text-white"
+                  class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#FEF2F2] px-4 py-2 text-xs font-bold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white"
                   @click="openCancelDialog(order)"
                 >
                   <XCircle class="h-3.5 w-3.5" />
@@ -556,19 +556,19 @@ useHead({
       ref="cancelDialogRef"
       closedby="any"
       aria-labelledby="cancel-dialog-title"
-      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E8E5DC] bg-white p-0 text-[#292B27] shadow-[var(--shadow-lg)]"
+      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
     >
       <div class="p-6 sm:p-7">
-        <h2 id="cancel-dialog-title" class="text-lg font-extrabold text-[#292B27]">
+        <h2 id="cancel-dialog-title" class="text-lg font-extrabold text-[#141414]">
           لغو سفارش #{{ toPersianDigits(orderToCancel?.daily_number ?? orderToCancel?.id) }}
         </h2>
-        <p class="mt-2 text-xs leading-6 text-[#5A5D56]">
+        <p class="mt-2 text-xs leading-6 text-[#525252]">
           با لغو سفارش پرداخت‌شده، وضعیت پرداخت به «در انتظار عودت وجه» منتقل می‌شود.
         </p>
 
         <form class="mt-4 space-y-4" @submit.prevent="confirmCancelOrder">
           <div>
-            <label for="pos-cancel-reason" class="mb-1.5 block text-sm font-semibold text-[#292B27]">
+            <label for="pos-cancel-reason" class="mb-1.5 block text-sm font-semibold text-[#141414]">
               دلیل لغو سفارش
             </label>
             <textarea
@@ -576,13 +576,13 @@ useHead({
               v-model="cancelReason"
               rows="3"
               placeholder="مثلاً اتمام مواد اولیه یا درخواست مشتری"
-              class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-4 py-3 text-sm focus:border-[#183A2D] focus:bg-white focus:outline-none"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm focus:border-[#C81E1E] focus:bg-white focus:outline-none"
             />
           </div>
           <div class="flex justify-end gap-2">
             <button
               type="button"
-              class="touch-target rounded-full border border-[#E8E5DC] bg-white px-5 py-2 text-sm font-semibold text-[#292B27]"
+              class="touch-target rounded-full border border-[#E5E5E5] bg-white px-5 py-2 text-sm font-semibold text-[#141414]"
               @click="closeCancelDialog"
             >
               انصراف
@@ -590,7 +590,7 @@ useHead({
             <button
               type="submit"
               :disabled="canceling"
-              class="touch-target rounded-full bg-[#A61B1B] px-6 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+              class="touch-target rounded-full bg-[#C81E1E] px-6 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
             >
               {{ canceling ? 'در حال لغو...' : 'تأیید لغو سفارش' }}
             </button>

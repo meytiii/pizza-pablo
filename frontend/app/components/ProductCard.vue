@@ -61,8 +61,8 @@ const handleQuickAdd = async (e: MouseEvent) => {
     class="group relative flex h-full flex-col justify-between rounded-2xl border border-[var(--color-border-subtle)] bg-white p-3 sm:p-4 shadow-[var(--shadow-sm)] transition-[transform,border-color,box-shadow] duration-200 ease-[var(--ease-out)]"
     :class="
       isAvailable
-        ? 'fine-hover-lift hover:border-[var(--color-brand-forest)] hover:shadow-[var(--shadow-md)]'
-        : 'opacity-80 bg-[var(--color-surface-cream)]/60'
+        ? 'fine-hover-lift hover:border-[var(--color-brand-red)] hover:shadow-[var(--shadow-md)]'
+        : 'opacity-80 bg-[var(--color-surface-soft)]/60'
     "
   >
     <div>
@@ -75,7 +75,7 @@ const handleQuickAdd = async (e: MouseEvent) => {
         </span>
         <span
           v-else-if="hasDiscount"
-          class="rounded-full bg-[var(--color-accent-gold-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-accent-gold-text)]"
+          class="rounded-full bg-[var(--color-accent-orange-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-accent-orange-text)]"
         >
           {{ toPersianDigits(product.discount_percent) }}٪ تخفیف
         </span>
@@ -90,11 +90,11 @@ const handleQuickAdd = async (e: MouseEvent) => {
       <button
         type="button"
         @click="handleCardClick"
-        class="w-full text-start focus-visible:outline-2 focus-visible:outline-[var(--color-brand-forest)] rounded-xl active:scale-[0.98] transition-transform duration-150 ease-[var(--ease-out)]"
+        class="w-full text-start focus-visible:outline-2 focus-visible:outline-[var(--color-brand-red)] rounded-xl active:scale-[0.98] transition-transform duration-150 ease-[var(--ease-out)]"
         :aria-label="`مشاهده جزئیات ${product.name}`"
       >
         <div
-          class="relative mb-3.5 flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--color-surface-cream)] p-2"
+          class="relative mb-3.5 flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--color-surface-soft)] p-2"
         >
           <img
             :src="product.image_url || '/img/placeholder.webp'"
@@ -109,13 +109,13 @@ const handleQuickAdd = async (e: MouseEvent) => {
           <div
             class="absolute bottom-2 end-2 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-text-primary)] shadow-xs"
           >
-            <Clock :size="12" aria-hidden="true" class="text-[var(--color-brand-forest)]" />
+            <Clock :size="12" aria-hidden="true" class="text-[var(--color-accent-orange)]" />
             <span>{{ toPersianDigits(product.prep_time_minutes) }} دقیقه</span>
           </div>
         </div>
 
         <h3
-          class="text-sm sm:text-base font-bold text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--color-brand-forest)] line-clamp-1"
+          class="text-sm sm:text-base font-bold text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--color-brand-red)] line-clamp-1"
         >
           {{ product.name }}
         </h3>
@@ -133,7 +133,7 @@ const handleQuickAdd = async (e: MouseEvent) => {
         >
           {{ formatToman(product.compare_at_price) }}
         </span>
-        <span class="text-sm sm:text-base font-bold text-[var(--color-brand-forest)] truncate">
+        <span class="text-sm sm:text-base font-bold text-[var(--color-brand-red)] truncate">
           {{ formatToman(product.price) }}
         </span>
       </div>

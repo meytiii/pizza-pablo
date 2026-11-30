@@ -25,8 +25,8 @@ const allProductCount = computed(() => {
         class="category-pill touch-target group relative flex min-w-0 items-center gap-2.5 sm:gap-3 rounded-2xl border px-3 py-2.5 sm:px-4"
         :class="
           menuStore.selectedCategory === 'all'
-            ? 'border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] text-white shadow-[var(--shadow-sm)]'
-            : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] text-[var(--color-text-primary)]'
+            ? 'border-[var(--color-brand-red)] bg-[var(--color-brand-red)] text-white shadow-[var(--shadow-sm)]'
+            : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] text-[var(--color-text-primary)]'
         "
       >
         <div
@@ -55,8 +55,8 @@ const allProductCount = computed(() => {
         class="category-pill touch-target group relative flex min-w-0 items-center gap-2.5 sm:gap-3 rounded-2xl border px-3 py-2.5 sm:px-4"
         :class="
           menuStore.selectedCategory === cat.slug
-            ? 'border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] text-white shadow-[var(--shadow-sm)]'
-            : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] text-[var(--color-text-primary)]'
+            ? 'border-[var(--color-brand-red)] bg-[var(--color-brand-red)] text-white shadow-[var(--shadow-sm)]'
+            : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] text-[var(--color-text-primary)]'
         "
       >
         <div
@@ -105,8 +105,8 @@ const allProductCount = computed(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .category-pill[aria-pressed="false"]:hover {
-    border-color: var(--color-brand-forest);
-    background-color: var(--color-surface-ivory);
+    border-color: var(--color-brand-red);
+    background-color: var(--color-surface-warm);
   }
   .category-pill[aria-pressed="false"]:hover > div:first-child {
     background-color: #FFFFFF;
@@ -122,7 +122,7 @@ const allProductCount = computed(() => {
   position: absolute;
   inset-inline: 16px;
   inset-block-end: 0;
-  border-block-end: 3px solid var(--color-accent-gold);
+  border-block-end: 3px solid var(--color-accent-yellow);
   border-radius: 9999px;
 }
 

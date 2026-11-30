@@ -76,7 +76,7 @@ const goToCheckout = () => {
   >
     <div
       v-if="cartStore.isOpen"
-      class="fixed inset-0 z-50 bg-[rgba(18,37,29,0.45)] backdrop-blur-xs"
+      class="fixed inset-0 z-50 bg-[rgba(20,20,20,0.45)] backdrop-blur-xs"
       @click="cartStore.closeCart"
     />
   </Transition>
@@ -97,7 +97,7 @@ const goToCheckout = () => {
     >
       <div class="flex h-18 items-center justify-between border-b border-[var(--color-border-subtle)] px-6">
         <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-cream)] p-2">
+          <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-soft)] p-2">
             <img src="/svg/cart.svg" alt="" width="24" height="24" aria-hidden="true" class="h-6 w-6 object-contain" />
           </div>
           <div>
@@ -113,7 +113,7 @@ const goToCheckout = () => {
         <button
           type="button"
           @click="cartStore.closeCart"
-          class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-cream)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
+          class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
           aria-label="بستن سبد خرید"
         >
           <X :size="20" aria-hidden="true" />
@@ -133,7 +133,7 @@ const goToCheckout = () => {
           v-if="cartStore.isEmpty"
           class="flex h-full flex-col items-center justify-center py-12 text-center"
         >
-          <div class="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-[var(--color-surface-cream)] p-4 shadow-2xs border border-[var(--color-border-subtle)]">
+          <div class="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-[var(--color-surface-soft)] p-4 shadow-2xs border border-[var(--color-border-subtle)]">
             <img src="/svg/cart.svg" alt="" width="56" height="56" aria-hidden="true" class="h-14 w-14 object-contain" />
           </div>
           <h3 class="text-base font-bold text-[var(--color-text-primary)]">
@@ -166,7 +166,7 @@ const goToCheckout = () => {
                 :alt="item.product.name"
                 width="64"
                 height="64"
-                class="h-16 w-16 rounded-xl object-cover bg-[var(--color-surface-cream)] shrink-0"
+                class="h-16 w-16 rounded-xl object-cover bg-[var(--color-surface-soft)] shrink-0"
               />
 
               <div class="flex-1 min-w-0">
@@ -191,11 +191,11 @@ const goToCheckout = () => {
                 </div>
 
                 <div class="mt-3 flex items-center justify-between">
-                  <span class="text-xs font-bold text-[var(--color-brand-forest)]">
+                  <span class="text-xs font-bold text-[var(--color-brand-red)]">
                     {{ formatToman(item.totalPrice) }}
                   </span>
 
-                  <div class="flex items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] px-1.5 py-0.5">
+                  <div class="flex items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] px-1.5 py-0.5">
                     <button
                       type="button"
                       @click="cartStore.updateQuantity(item.id, -1)"
@@ -229,7 +229,7 @@ const goToCheckout = () => {
               <div
                 v-for="upsell in upsellSuggestions"
                 :key="upsell.id"
-                class="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/60 p-2.5"
+                class="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 p-2.5"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
                   <img
@@ -243,7 +243,7 @@ const goToCheckout = () => {
                     <p class="text-xs font-bold text-[var(--color-text-primary)] truncate">
                       {{ upsell.name }}
                     </p>
-                    <p class="text-[11px] font-semibold text-[var(--color-brand-forest)]">
+                    <p class="text-[11px] font-semibold text-[var(--color-brand-red)]">
                       {{ formatToman(upsell.price) }}
                     </p>
                   </div>
@@ -251,7 +251,7 @@ const goToCheckout = () => {
                 <button
                   type="button"
                   @click="addUpsellItem(upsell)"
-                  class="touch-target inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-forest)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--color-brand-forest)] hover:bg-[var(--color-brand-forest)] hover:text-white transition-colors shrink-0"
+                  class="touch-target inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-red)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--color-brand-red)] hover:bg-[var(--color-brand-red)] hover:text-white transition-colors shrink-0"
                 >
                   <Plus :size="13" aria-hidden="true" />
                   <span>افزودن</span>
@@ -264,7 +264,7 @@ const goToCheckout = () => {
 
       <div
         v-if="!cartStore.isEmpty"
-        class="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/85 p-6 space-y-2.5"
+        class="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/85 p-6 space-y-2.5"
       >
         <div class="flex items-center justify-between text-xs text-[var(--color-text-secondary)]">
           <span>مجموع اقلام</span>

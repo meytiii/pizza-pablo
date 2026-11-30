@@ -210,7 +210,7 @@ useHead({
       <template #header-actions>
         <button
           type="button"
-          class="touch-target inline-flex items-center gap-2 rounded-full bg-[#183A2D] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#12251D]"
+          class="touch-target inline-flex items-center gap-2 rounded-full bg-[#C81E1E] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#991B1B]"
           @click="openCreateDialog"
         >
           <Plus class="h-4 w-4" />
@@ -220,34 +220,34 @@ useHead({
 
       <div class="space-y-6">
         <form
-          class="flex flex-wrap items-end gap-3 rounded-3xl border border-[#E8E5DC] bg-white p-5 shadow-sm"
+          class="flex flex-wrap items-end gap-3 rounded-3xl border border-[#E5E5E5] bg-white p-5 shadow-sm"
           @submit.prevent="loadPromoCodes"
         >
           <div class="flex-1 min-w-[200px]">
-            <label for="promo-search" class="mb-1 block text-xs font-semibold text-[#5A5D56]">
+            <label for="promo-search" class="mb-1 block text-xs font-semibold text-[#525252]">
               جستجوی کد
             </label>
             <div class="relative">
-              <Search class="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-[#5A5D56]" />
+              <Search class="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-[#525252]" />
               <input
                 id="promo-search"
                 v-model="searchQuery"
                 type="search"
                 dir="ltr"
                 placeholder="WELCOME20"
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] py-2.5 ps-9 pe-3 text-sm uppercase"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-2.5 ps-9 pe-3 text-sm uppercase"
               />
             </div>
           </div>
 
           <div>
-            <label for="promo-status-filter" class="mb-1 block text-xs font-semibold text-[#5A5D56]">
+            <label for="promo-status-filter" class="mb-1 block text-xs font-semibold text-[#525252]">
               وضعیت
             </label>
             <select
               id="promo-status-filter"
               v-model="activeFilter"
-              class="rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-4 py-2.5 text-sm"
+              class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-2.5 text-sm"
               @change="loadPromoCodes"
             >
               <option value="all">همه کدها</option>
@@ -258,31 +258,31 @@ useHead({
 
           <button
             type="submit"
-            class="touch-target rounded-full bg-[#183A2D] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#12251D]"
+            class="touch-target rounded-full bg-[#C81E1E] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#991B1B]"
           >
             جستجو
           </button>
         </form>
 
         <div v-if="loading" class="space-y-3">
-          <div v-for="n in 3" :key="n" class="h-16 animate-pulse rounded-2xl bg-[#E8E5DC]" />
+          <div v-for="n in 3" :key="n" class="h-16 animate-pulse rounded-2xl bg-[#E5E5E5]" />
         </div>
 
         <div
           v-else-if="promoCodes.length === 0"
-          class="rounded-3xl border border-[#E8E5DC] bg-white p-12 text-center"
+          class="rounded-3xl border border-[#E5E5E5] bg-white p-12 text-center"
         >
-          <Tag class="mx-auto mb-3 h-9 w-9 text-[#5A5D56]" />
-          <p class="font-bold text-[#292B27]">کد تخفیفی یافت نشد</p>
-          <p class="mt-1 text-xs text-[#5A5D56]">با دکمه «کد تخفیف جدید» اولین کد را ایجاد کنید.</p>
+          <Tag class="mx-auto mb-3 h-9 w-9 text-[#525252]" />
+          <p class="font-bold text-[#141414]">کد تخفیفی یافت نشد</p>
+          <p class="mt-1 text-xs text-[#525252]">با دکمه «کد تخفیف جدید» اولین کد را ایجاد کنید.</p>
         </div>
 
-        <div v-else class="rounded-3xl border border-[#E8E5DC] bg-white p-4 shadow-sm">
+        <div v-else class="rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm">
           <div class="table-wrapper">
             <table class="responsive-admin-table w-full border-collapse text-sm">
               <caption class="visually-hidden">فهرست کدهای تخفیف</caption>
               <thead>
-                <tr class="border-b border-[#E8E5DC] text-start text-xs font-bold text-[#5A5D56]">
+                <tr class="border-b border-[#E5E5E5] text-start text-xs font-bold text-[#525252]">
                   <th scope="col" class="px-3 py-3 text-start">کد تخفیف</th>
                   <th scope="col" class="px-3 py-3 text-start">مقدار تخفیف</th>
                   <th scope="col" class="px-3 py-3 text-start">شرایط و سقف</th>
@@ -292,21 +292,21 @@ useHead({
                   <th scope="col" class="px-3 py-3 text-start">عملیات</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[#E8E5DC]">
-                <tr v-for="promo in promoCodes" :key="promo.id" class="hover:bg-[#FAF7F2]">
+              <tbody class="divide-y divide-[#E5E5E5]">
+                <tr v-for="promo in promoCodes" :key="promo.id" class="hover:bg-[#F3F1ED]">
                   <td data-label="کد تخفیف" class="px-3 py-3">
-                    <span dir="ltr" class="inline-block rounded-lg bg-[#F4EFE3] px-2.5 py-1 font-mono text-xs font-extrabold text-[#183A2D]">
+                    <span dir="ltr" class="inline-block rounded-lg bg-[#FAF8F5] px-2.5 py-1 font-mono text-xs font-extrabold text-[#C81E1E]">
                       {{ promo.code }}
                     </span>
                     <span
                       v-if="promo.first_order_only"
-                      class="mt-1 block text-[11px] font-semibold text-[#8A651C]"
+                      class="mt-1 block text-[11px] font-semibold text-[#B45309]"
                     >
                       ویژه سفارش اول
                     </span>
                   </td>
                   <td data-label="مقدار تخفیف" class="px-3 py-3">
-                    <p class="font-bold text-[#292B27]">
+                    <p class="font-bold text-[#141414]">
                       {{
                         promo.discount_type === 'PERCENTAGE'
                           ? `${toPersianDigits(promo.discount_value)} درصد`
@@ -315,22 +315,22 @@ useHead({
                     </p>
                     <p
                       v-if="promo.discount_type === 'PERCENTAGE' && promo.max_discount_amount"
-                      class="text-xs text-[#5A5D56]"
+                      class="text-xs text-[#525252]"
                     >
                       سقف: {{ formatToman(promo.max_discount_amount) }}
                     </p>
                   </td>
-                  <td data-label="شرایط و سقف" class="px-3 py-3 text-xs text-[#5A5D56]">
+                  <td data-label="شرایط و سقف" class="px-3 py-3 text-xs text-[#525252]">
                     <p>حداقل سبد: {{ formatToman(promo.min_order_amount) }}</p>
                     <p>هر مشتری: {{ toPersianDigits(promo.max_uses_per_customer) }} بار</p>
                   </td>
-                  <td data-label="مصرف" class="px-3 py-3 text-xs font-bold text-[#292B27]">
+                  <td data-label="مصرف" class="px-3 py-3 text-xs font-bold text-[#141414]">
                     {{ toPersianDigits(promo.usage_count) }}
-                    <span class="font-normal text-[#5A5D56]">
+                    <span class="font-normal text-[#525252]">
                       / {{ promo.max_total_uses ? toPersianDigits(promo.max_total_uses) : 'نامحدود' }}
                     </span>
                   </td>
-                  <td data-label="بازه اعتبار" class="px-3 py-3 text-xs text-[#5A5D56]">
+                  <td data-label="بازه اعتبار" class="px-3 py-3 text-xs text-[#525252]">
                     <p v-if="promo.valid_from">از {{ formatDateTime(promo.valid_from) }}</p>
                     <p v-if="promo.valid_until">تا {{ formatDateTime(promo.valid_until) }}</p>
                     <p v-if="!promo.valid_from && !promo.valid_until">بدون محدودیت زمانی</p>
@@ -339,7 +339,7 @@ useHead({
                     <button
                       type="button"
                       class="touch-target rounded-full px-3 py-1 text-xs font-bold"
-                      :class="promo.is_active ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FDE8E8] text-[#A61B1B]'"
+                      :class="promo.is_active ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FEF2F2] text-[#C81E1E]'"
                       @click="togglePromoActive(promo)"
                     >
                       {{ promo.is_active ? 'فعال' : 'غیرفعال' }}
@@ -349,7 +349,7 @@ useHead({
                     <div class="flex flex-wrap gap-1.5">
                       <button
                         type="button"
-                        class="touch-target inline-flex items-center gap-1 rounded-full border border-[#E8E5DC] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#F4EFE3]"
+                        class="touch-target inline-flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#FAF8F5]"
                         @click="openEditDialog(promo)"
                       >
                         <Pencil class="h-3.5 w-3.5" />
@@ -357,7 +357,7 @@ useHead({
                       </button>
                       <button
                         type="button"
-                        class="touch-target inline-flex items-center gap-1 rounded-full bg-[#FDE8E8] px-3 py-1.5 text-xs font-semibold text-[#A61B1B] hover:bg-[#A61B1B] hover:text-white"
+                        class="touch-target inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white"
                         @click="openDeleteDialog(promo)"
                       >
                         <Trash2 class="h-3.5 w-3.5" />
@@ -377,7 +377,7 @@ useHead({
       ref="promoDialogRef"
       closedby="any"
       aria-labelledby="promo-dialog-title"
-      class="modal-top-layer m-auto w-full max-w-xl rounded-3xl border border-[#E8E5DC] bg-white p-0 text-[#292B27] shadow-[var(--shadow-lg)]"
+      class="modal-top-layer m-auto w-full max-w-xl rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
     >
       <div class="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
         <h2 id="promo-dialog-title" class="mb-5 text-xl font-extrabold">
@@ -395,7 +395,7 @@ useHead({
                 dir="ltr"
                 required
                 placeholder="WELCOME20"
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5 font-mono uppercase"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5 font-mono uppercase"
               />
             </div>
 
@@ -404,7 +404,7 @@ useHead({
               <select
                 id="pf-type"
                 v-model="promoForm.discount_type"
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
               >
                 <option value="PERCENTAGE">درصدی</option>
                 <option value="FIXED">مبلغ ثابت (تومان)</option>
@@ -425,7 +425,7 @@ useHead({
                 :max="promoForm.discount_type === 'PERCENTAGE' ? 100 : undefined"
                 dir="ltr"
                 required
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
               />
             </div>
 
@@ -438,7 +438,7 @@ useHead({
                 min="0"
                 dir="ltr"
                 placeholder="مثلاً 100000"
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
               />
             </div>
           </div>
@@ -452,7 +452,7 @@ useHead({
                 type="number"
                 min="0"
                 dir="ltr"
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
               />
             </div>
 
@@ -465,7 +465,7 @@ useHead({
                 min="1"
                 dir="ltr"
                 placeholder="نامحدود"
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
               />
             </div>
 
@@ -478,7 +478,7 @@ useHead({
                 min="1"
                 dir="ltr"
                 required
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
               />
             </div>
           </div>
@@ -491,7 +491,7 @@ useHead({
                 v-model="promoForm.valid_from_local"
                 type="datetime-local"
                 dir="ltr"
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
               />
             </div>
 
@@ -502,18 +502,18 @@ useHead({
                 v-model="promoForm.valid_until_local"
                 type="datetime-local"
                 dir="ltr"
-                class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
               />
             </div>
           </div>
 
           <div class="flex flex-wrap gap-5 pt-1">
             <label class="flex items-center gap-2 font-semibold">
-              <input v-model="promoForm.first_order_only" type="checkbox" class="h-4 w-4 accent-[#183A2D]" />
+              <input v-model="promoForm.first_order_only" type="checkbox" class="h-4 w-4 accent-[#C81E1E]" />
               <span>فقط برای اولین سفارش مشتری</span>
             </label>
             <label class="flex items-center gap-2 font-semibold">
-              <input v-model="promoForm.is_active" type="checkbox" class="h-4 w-4 accent-[#183A2D]" />
+              <input v-model="promoForm.is_active" type="checkbox" class="h-4 w-4 accent-[#C81E1E]" />
               <span>کد فعال است</span>
             </label>
           </div>
@@ -521,7 +521,7 @@ useHead({
           <div class="flex justify-end gap-2 pt-3">
             <button
               type="button"
-              class="touch-target rounded-full border border-[#E8E5DC] px-5 py-2.5 font-semibold"
+              class="touch-target rounded-full border border-[#E5E5E5] px-5 py-2.5 font-semibold"
               @click="closePromoDialog"
             >
               انصراف
@@ -529,7 +529,7 @@ useHead({
             <button
               type="submit"
               :disabled="saving"
-              class="touch-target rounded-full bg-[#183A2D] px-7 py-2.5 font-bold text-white disabled:opacity-60"
+              class="touch-target rounded-full bg-[#C81E1E] px-7 py-2.5 font-bold text-white disabled:opacity-60"
             >
               {{ saving ? 'در حال ذخیره...' : 'ذخیره کد تخفیف' }}
             </button>
@@ -542,19 +542,19 @@ useHead({
       ref="deleteDialogRef"
       closedby="any"
       aria-labelledby="delete-promo-title"
-      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E8E5DC] bg-white p-0 text-[#292B27] shadow-[var(--shadow-lg)]"
+      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
     >
       <div class="p-6 sm:p-7">
         <h2 id="delete-promo-title" class="text-lg font-extrabold">
           حذف کد تخفیف
         </h2>
-        <p class="mt-2 text-xs leading-6 text-[#5A5D56]">
+        <p class="mt-2 text-xs leading-6 text-[#525252]">
           آیا از حذف کد تخفیف <bdi dir="ltr" class="font-mono font-bold">{{ promoToDelete?.code }}</bdi> مطمئن هستید؟
         </p>
         <div class="mt-5 flex justify-end gap-2">
           <button
             type="button"
-            class="touch-target rounded-full border border-[#E8E5DC] bg-white px-5 py-2 text-xs font-semibold"
+            class="touch-target rounded-full border border-[#E5E5E5] bg-white px-5 py-2 text-xs font-semibold"
             @click="closeDeleteDialog"
           >
             انصراف
@@ -562,7 +562,7 @@ useHead({
           <button
             type="button"
             :disabled="deleting"
-            class="touch-target rounded-full bg-[#A61B1B] px-6 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+            class="touch-target rounded-full bg-[#C81E1E] px-6 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
             @click="confirmDeletePromo"
           >
             {{ deleting ? 'در حال حذف...' : 'تأیید حذف' }}
@@ -582,7 +582,7 @@ useHead({
   .responsive-admin-table tr {
     display: block;
     margin-bottom: 1rem;
-    border: 1px solid #E8E5DC;
+    border: 1px solid #E5E5E5;
     border-radius: 1rem;
     padding: 0.75rem 1rem;
   }
@@ -593,7 +593,7 @@ useHead({
     align-items: center;
     gap: 0.75rem;
     padding: 0.375rem 0;
-    border-bottom: 1px solid #F4EFE3;
+    border-bottom: 1px solid #FAF8F5;
   }
 
   .responsive-admin-table td:last-child {
@@ -604,7 +604,7 @@ useHead({
     content: attr(data-label);
     font-weight: 700;
     font-size: 0.75rem;
-    color: #5A5D56;
+    color: #525252;
   }
 }
 </style>

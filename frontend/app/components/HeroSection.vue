@@ -35,10 +35,10 @@ const scrollToReservation = () => {
         <div class="flex flex-col items-start lg:col-span-7 space-y-6">
           <div class="space-y-3">
             <h1
-              class="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-[1.25] text-[var(--color-brand-forest)] tracking-tight"
+              class="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-[1.25] text-[var(--color-brand-black)] tracking-tight"
             >
               طعم اصیل برگر و پیتزا،
-              <span class="block text-[var(--color-text-primary)] font-bold">
+              <span class="block text-[var(--color-brand-red)] font-bold">
                 دست‌پخت سرآشپز با مواد ارگانیک
               </span>
             </h1>
@@ -78,19 +78,19 @@ const scrollToReservation = () => {
             class="grid grid-cols-3 gap-4 pt-4 border-t border-[var(--color-border-subtle)] w-full max-w-lg"
           >
             <div>
-              <span class="block text-lg font-bold text-[var(--color-brand-forest)]">
+              <span class="block text-lg font-bold text-[var(--color-brand-red)]">
                 {{ toPersianDigits('۱۰۰') }}٪
               </span>
               <span class="text-xs text-[var(--color-text-secondary)]">مواد اولیه روز</span>
             </div>
             <div>
-              <span class="block text-lg font-bold text-[var(--color-brand-forest)]">
+              <span class="block text-lg font-bold text-[var(--color-brand-red)]">
                 {{ toPersianDigits('۲۵') }} دقیقه
               </span>
               <span class="text-xs text-[var(--color-text-secondary)]">میانگین تحویل گرم</span>
             </div>
             <div>
-              <span class="block text-lg font-bold text-[var(--color-brand-forest)]">
+              <span class="block text-lg font-bold text-[var(--color-brand-red)]">
                 {{ toPersianDigits('۴.۹') }} از ۵
               </span>
               <span class="text-xs text-[var(--color-text-secondary)]">رضایت مشتریان</span>
@@ -102,7 +102,7 @@ const scrollToReservation = () => {
         <div class="relative flex items-center justify-center lg:col-span-5">
           
           <div
-            class="relative flex h-[340px] w-[340px] sm:h-[420px] sm:w-[420px] items-center justify-center rounded-full bg-[var(--color-surface-ivory)] p-6 shadow-[var(--shadow-lg)]"
+            class="relative flex h-[340px] w-[340px] sm:h-[420px] sm:w-[420px] items-center justify-center rounded-full bg-[var(--color-surface-warm)] p-6 shadow-[var(--shadow-lg)]"
           >
             
             <img
@@ -116,7 +116,7 @@ const scrollToReservation = () => {
               class="absolute -bottom-2 sm:bottom-2 start-2 sm:start-4 flex items-center gap-3 rounded-2xl border border-[var(--color-border-subtle)] bg-white/95 p-3 shadow-[var(--shadow-md)] backdrop-blur-md"
             >
               <div
-                class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)]"
+                class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-orange-soft)] text-[var(--color-accent-orange)]"
               >
                 <Flame :size="20" />
               </div>
@@ -124,8 +124,8 @@ const scrollToReservation = () => {
                 <p class="text-xs font-bold text-[var(--color-text-primary)]">
                   پیشنهاد ویژه روز
                 </p>
-                <p class="text-[11px] font-semibold text-[var(--color-brand-forest)]">
-                  اسموکی فورست برگر
+                <p class="text-[11px] font-semibold text-[var(--color-brand-red)]">
+                  اسموکی برگر ویژه
                 </p>
               </div>
             </div>
@@ -134,7 +134,7 @@ const scrollToReservation = () => {
             <div
               class="absolute -top-2 sm:top-4 end-2 sm:end-4 flex items-center gap-2 rounded-full border border-[var(--color-border-subtle)] bg-white/95 px-3.5 py-1.5 shadow-[var(--shadow-sm)] backdrop-blur-md"
             >
-              <Star :size="14" class="fill-[var(--color-accent-gold)] text-[var(--color-accent-gold)]" />
+              <Star :size="14" class="fill-[var(--color-accent-yellow)] text-[var(--color-accent-yellow)]" />
               <span class="text-xs font-bold text-[var(--color-text-primary)]">
                 انتخاب محبوب هفته
               </span>

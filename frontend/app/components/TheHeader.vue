@@ -144,7 +144,7 @@ onUnmounted(() => {
         aria-label="صفحه اصلی فست‌فودی"
       >
         <div
-          class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-brand-forest)] text-white shadow-sm transition-colors group-hover:bg-[var(--color-brand-forest-light)]"
+          class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white shadow-sm transition-colors group-hover:bg-[var(--color-brand-red-deep)]"
         >
           <img
             :src="brandLogo"
@@ -155,7 +155,7 @@ onUnmounted(() => {
           />
         </div>
         <div class="flex flex-col">
-          <span class="text-base font-bold tracking-tight text-[var(--color-brand-forest)]">
+          <span class="text-base font-bold tracking-tight text-[var(--color-brand-black)]">
             {{ brandName }}
           </span>
           <span class="text-[11px] font-medium text-[var(--color-text-secondary)]">
@@ -181,9 +181,9 @@ onUnmounted(() => {
           }"
           aria-hidden="true"
         >
-          <div class="h-full w-full rounded-full bg-[var(--color-brand-forest)]/[0.08]" />
+          <div class="h-full w-full rounded-full bg-[var(--color-brand-red)]/[0.08]" />
           <div
-            class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-t-full bg-[var(--color-brand-forest)]"
+            class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-t-full bg-[var(--color-brand-red)]"
           />
         </div>
 
@@ -197,8 +197,8 @@ onUnmounted(() => {
           class="touch-target relative z-10 flex items-center gap-1.5 px-3 py-1.5 text-xs lg:text-sm font-semibold transition-[color,background-color,transform] duration-200 ease-[var(--ease-out)] active:scale-[0.97] rounded-full cursor-pointer select-none whitespace-nowrap group"
           :class="
             activeHref === link.href
-              ? 'text-[var(--color-brand-forest)]'
-              : 'text-[var(--color-text-secondary)] hover:text-[var(--color-brand-forest)] hover:bg-[var(--color-surface-cream)]/70'
+              ? 'text-[var(--color-brand-red)]'
+              : 'text-[var(--color-text-secondary)] hover:text-[var(--color-brand-red)] hover:bg-[var(--color-surface-soft)]/70'
           "
         >
           <img
@@ -218,7 +218,7 @@ onUnmounted(() => {
             :stroke-width="2"
             aria-hidden="true"
             class="shrink-0 transition-transform duration-200 ease-[var(--ease-out)]"
-            :class="activeHref === link.href ? 'scale-105 text-[var(--color-brand-forest)]' : 'opacity-70'"
+            :class="activeHref === link.href ? 'scale-105 text-[var(--color-brand-red)]' : 'opacity-70'"
           />
           <span>{{ link.label }}</span>
         </a>
@@ -228,7 +228,7 @@ onUnmounted(() => {
         <button
           type="button"
           @click="uiStore.toggleSearch"
-          class="touch-target flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-border-subtle)] text-[var(--color-text-primary)] transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-forest)] hover:bg-[var(--color-surface-cream)] active:scale-[0.97]"
+          class="touch-target flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-border-subtle)] text-[var(--color-text-primary)] transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-red)] hover:bg-[var(--color-surface-soft)] active:scale-[0.97]"
           aria-label="جستجوی غذاها"
         >
           <Search :size="18" :stroke-width="1.75" aria-hidden="true" />
@@ -237,7 +237,7 @@ onUnmounted(() => {
         <NuxtLink
           v-if="authStore.isAuthenticated"
           to="/account"
-          class="touch-target flex h-10 items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] px-3 text-xs font-bold text-[var(--color-brand-forest)] transition-[border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-forest)] active:scale-[0.97] whitespace-nowrap"
+          class="touch-target flex h-10 items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] px-3 text-xs font-bold text-[var(--color-brand-black)] transition-[border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-red)] active:scale-[0.97] whitespace-nowrap"
           aria-label="حساب کاربری و آدرس‌ها"
         >
           <User :size="15" aria-hidden="true" />
@@ -248,7 +248,7 @@ onUnmounted(() => {
           v-else
           type="button"
           @click="authStore.openAuthModal()"
-          class="touch-target flex h-10 items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-white px-3 text-xs font-bold text-[var(--color-text-primary)] transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-forest)] hover:bg-[var(--color-surface-cream)] active:scale-[0.97] whitespace-nowrap"
+          class="touch-target flex h-10 items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-white px-3 text-xs font-bold text-[var(--color-text-primary)] transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-red)] hover:bg-[var(--color-surface-soft)] active:scale-[0.97] whitespace-nowrap"
         >
           <User :size="15" aria-hidden="true" />
           <span>ورود</span>
@@ -257,7 +257,7 @@ onUnmounted(() => {
         <button
           type="button"
           @click="cartStore.toggleCart"
-          class="touch-target group relative flex h-10 items-center gap-2 rounded-full border border-[var(--color-border-subtle)] bg-white px-3.5 text-xs font-medium text-[var(--color-text-primary)] shadow-sm transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-forest)] hover:bg-[var(--color-surface-cream)] active:scale-[0.97] select-none whitespace-nowrap"
+          class="touch-target group relative flex h-10 items-center gap-2 rounded-full border border-[var(--color-border-subtle)] bg-white px-3.5 text-xs font-medium text-[var(--color-text-primary)] shadow-sm transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-red)] hover:bg-[var(--color-surface-soft)] active:scale-[0.97] select-none whitespace-nowrap"
           aria-label="مشاهده سبد خرید"
         >
           <div class="relative flex items-center justify-center">
@@ -272,7 +272,7 @@ onUnmounted(() => {
             <span
               v-if="cartStore.totalCount > 0"
               :key="cartStore.totalCount"
-              class="nav-cart-badge absolute -top-2.5 -end-2.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-brand-forest)] px-1 text-[11px] font-bold text-white shadow-xs"
+              class="nav-cart-badge absolute -top-2.5 -end-2.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-brand-red)] px-1 text-[11px] font-bold text-white shadow-xs"
               aria-live="polite"
             >
               {{ toPersianDigits(cartStore.totalCount) }}
@@ -313,7 +313,7 @@ onUnmounted(() => {
     <button
       type="button"
       @click="uiStore.toggleMobileMenu"
-      class="touch-target flex h-11 items-center gap-1.5 rounded-full px-2 text-[var(--color-text-primary)] active:bg-[var(--color-surface-cream)]"
+      class="touch-target flex h-11 items-center gap-1.5 rounded-full px-2 text-[var(--color-text-primary)] active:bg-[var(--color-surface-soft)]"
       aria-label="باز کردن منوی موبایل"
     >
       <MenuIcon :size="20" :stroke-width="1.75" aria-hidden="true" />
@@ -327,7 +327,7 @@ onUnmounted(() => {
       :aria-label="brandName"
     >
       <div
-        class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-brand-forest)] text-white"
+        class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white"
       >
         <img
           :src="brandLogo"
@@ -337,7 +337,7 @@ onUnmounted(() => {
           class="h-5 w-5 filter invert brightness-0 object-contain"
         />
       </div>
-      <span class="text-base font-bold text-[var(--color-brand-forest)]">
+      <span class="text-base font-bold text-[var(--color-brand-black)]">
         {{ brandName }}
       </span>
     </a>
@@ -346,7 +346,7 @@ onUnmounted(() => {
       <button
         type="button"
         @click="uiStore.toggleSearch"
-        class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-primary)] active:bg-[var(--color-surface-cream)]"
+        class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-primary)] active:bg-[var(--color-surface-soft)]"
         aria-label="جستجو"
       >
         <Search :size="20" :stroke-width="1.75" aria-hidden="true" />
@@ -355,7 +355,7 @@ onUnmounted(() => {
       <button
         type="button"
         @click="authStore.isAuthenticated ? navigateTo('/account') : authStore.openAuthModal()"
-        class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-primary)] active:bg-[var(--color-surface-cream)]"
+        class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-primary)] active:bg-[var(--color-surface-soft)]"
         :aria-label="authStore.isAuthenticated ? 'حساب کاربری' : 'ورود'"
       >
         <User :size="20" :stroke-width="1.75" aria-hidden="true" />

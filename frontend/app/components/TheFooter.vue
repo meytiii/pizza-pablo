@@ -22,14 +22,14 @@ const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
 
 <template>
   <footer
-    class="no-print bg-[var(--color-brand-forest-deep)] text-white/85 pt-14 pb-10"
+    class="no-print bg-[var(--color-brand-black-deep)] text-white/85 pt-14 pb-10"
     role="contentinfo"
   >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 pb-10 border-b border-white/10">
         <div class="space-y-4 lg:col-span-5">
           <div class="flex items-center gap-3">
-            <div class="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-brand-forest)] text-white shadow-xs">
+            <div class="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white shadow-xs">
               <img
                 src="/svg/chef.svg"
                 :alt="brandName"
@@ -42,7 +42,7 @@ const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
               <span class="text-xl font-bold tracking-tight text-white">
                 {{ brandName }}
               </span>
-              <p class="text-[11px] text-[var(--color-accent-gold)]">
+              <p class="text-[11px] text-[var(--color-accent-yellow)]">
                 {{ tagline }}
               </p>
             </div>
@@ -50,11 +50,11 @@ const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
 
           <div class="space-y-2.5 pt-2 text-xs">
             <div class="flex items-start gap-2.5">
-              <MapPin :size="16" aria-hidden="true" class="mt-0.5 text-[var(--color-accent-gold)] shrink-0" />
+              <MapPin :size="16" aria-hidden="true" class="mt-0.5 text-[var(--color-accent-orange)] shrink-0" />
               <span>{{ address }}</span>
             </div>
             <div class="flex items-center gap-2.5">
-              <Phone :size="16" aria-hidden="true" class="text-[var(--color-accent-gold)] shrink-0" />
+              <Phone :size="16" aria-hidden="true" class="text-[var(--color-accent-orange)] shrink-0" />
               <bdi class="text-white font-semibold">{{ phone }}</bdi>
             </div>
           </div>
@@ -103,7 +103,7 @@ const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
             <div class="rounded-xl bg-white/5 p-3.5 border border-white/10 space-y-1.5">
               <div class="flex items-center justify-between text-white font-semibold">
                 <span class="inline-flex items-center gap-1.5">
-                  <Clock :size="14" aria-hidden="true" class="text-[var(--color-accent-gold)]" />
+                  <Clock :size="14" aria-hidden="true" class="text-[var(--color-accent-yellow)]" />
                   <span>ساعت کاری روزانه:</span>
                 </span>
                 <bdi v-if="cmsStore.restaurantStatus">

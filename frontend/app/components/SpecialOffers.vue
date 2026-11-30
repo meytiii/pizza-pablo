@@ -13,13 +13,13 @@ const specials = computed(() => menuStore.specialOffers.slice(0, 4))
   <section
     v-if="specials.length > 0"
     id="specials"
-    class="bg-[var(--color-surface-ivory)] py-12 sm:py-16"
+    class="bg-[var(--color-surface-warm)] py-12 sm:py-16"
     aria-label="پیشنهادهای ویژه منو"
   >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="mb-8 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-forest)]">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]">
             پیشنهادهای تخفیف‌دار و ویژه
           </h2>
           <p class="mt-2 text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-xl">
@@ -29,7 +29,7 @@ const specials = computed(() => menuStore.specialOffers.slice(0, 4))
 
         <a
           href="#menu"
-          class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[var(--color-brand-forest)] hover:underline"
+          class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[var(--color-brand-red)] hover:underline"
         >
           <span>مشاهده همه موارد منو</span>
           <ArrowLeft :size="16" aria-hidden="true" class="icon-directional" />

@@ -103,7 +103,7 @@ useHead({
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-forest)]">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]">
               منوی کامل غذاها و نوشیدنی‌ها
             </h1>
             <p class="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)]">
@@ -113,13 +113,13 @@ useHead({
 
           <div class="text-xs sm:text-sm font-medium text-[var(--color-text-secondary)]">
             نمایش <strong>{{ toPersianDigits(menuStore.totalCount) }}</strong> محصول در
-            <span class="text-[var(--color-brand-forest)] font-bold">«{{ activeCategoryTitle }}»</span>
+            <span class="text-[var(--color-brand-red)] font-bold">«{{ activeCategoryTitle }}»</span>
           </div>
         </div>
 
         <CategoryNav />
 
-        <div class="rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] p-4 sm:p-5 space-y-4">
+        <div class="rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-4 sm:p-5 space-y-4">
           <div role="search">
             <form @submit.prevent="menuStore.searchProducts()" class="flex flex-col md:flex-row gap-3">
               <div class="relative flex-1">
@@ -132,7 +132,7 @@ useHead({
                   name="q"
                   enterkeyhint="search"
                   placeholder="جستجو بر اساس نام غذا، دسته‌بندی یا توضیح..."
-                  class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-4 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-forest)] focus:outline-none focus:ring-3 focus:ring-[rgba(24,58,45,0.12)]"
+                  class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-4 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
                 />
               </div>
 
@@ -144,7 +144,7 @@ useHead({
                   <select
                     id="menu-sort-select"
                     v-model="menuStore.sortBy"
-                    class="h-12 rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs font-semibold text-[var(--color-text-primary)] focus:border-[var(--color-brand-forest)] focus:outline-none"
+                    class="h-12 rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs font-semibold text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:outline-none"
                   >
                     <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">
                       {{ opt.label }}
@@ -156,7 +156,7 @@ useHead({
                   type="button"
                   @click="showFilters = !showFilters"
                   :aria-expanded="showFilters"
-                  class="touch-target inline-flex h-12 items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-white px-4 text-xs font-bold text-[var(--color-text-primary)] hover:border-[var(--color-brand-forest)]"
+                  class="touch-target inline-flex h-12 items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-white px-4 text-xs font-bold text-[var(--color-text-primary)] hover:border-[var(--color-brand-red)]"
                 >
                   <SlidersHorizontal :size="15" aria-hidden="true" />
                   <span>فیلترهای پیشرفته</span>
@@ -170,7 +170,7 @@ useHead({
               <input
                 v-model="menuStore.onlyInStock"
                 type="checkbox"
-                class="h-4 w-4 accent-[var(--color-brand-forest)]"
+                class="h-4 w-4 accent-[var(--color-brand-red)]"
               />
               <span>فقط غذاهای موجود</span>
             </label>
@@ -179,7 +179,7 @@ useHead({
               <input
                 v-model="menuStore.onlyDiscounted"
                 type="checkbox"
-                class="h-4 w-4 accent-[var(--color-brand-forest)]"
+                class="h-4 w-4 accent-[var(--color-brand-red)]"
               />
               <span>فقط تخفیف‌دارها</span>
             </label>
@@ -188,7 +188,7 @@ useHead({
               <input
                 v-model="menuStore.onlyMainDish"
                 type="checkbox"
-                class="h-4 w-4 accent-[var(--color-brand-forest)]"
+                class="h-4 w-4 accent-[var(--color-brand-red)]"
               />
               <span>فقط غذاهای اصلی</span>
             </label>
@@ -196,7 +196,7 @@ useHead({
             <button
               type="button"
               @click="handleReset"
-              class="ms-auto inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-brand-forest)] hover:underline"
+              class="ms-auto inline-flex items-center gap-1.5 text-xs font-bold text-[var(--color-brand-red)] hover:underline"
             >
               <RotateCcw :size="13" aria-hidden="true" />
               <span>بازنشانی فیلترها</span>
@@ -258,7 +258,7 @@ useHead({
           <div
             v-for="n in 8"
             :key="n"
-            class="h-80 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] animate-pulse"
+            class="h-80 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] animate-pulse"
           />
         </div>
 
@@ -317,7 +317,7 @@ useHead({
 
         <div
           v-else
-          class="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/50 py-16 text-center px-4"
+          class="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 py-16 text-center px-4"
         >
           <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white text-[var(--color-text-secondary)] shadow-xs">
             <Search :size="28" aria-hidden="true" />
@@ -336,7 +336,7 @@ useHead({
             <button
               type="button"
               @click="menuStore.searchQuery = menuStore.listDidYouMean || ''"
-              class="touch-target rounded-full border border-[var(--color-brand-forest)]/30 bg-white px-3 py-1.5 font-bold text-[var(--color-brand-forest)] hover:bg-[var(--color-brand-forest)] hover:text-white transition-colors"
+              class="touch-target rounded-full border border-[var(--color-brand-red)]/30 bg-white px-3 py-1.5 font-bold text-[var(--color-brand-red)] hover:bg-[var(--color-brand-red)] hover:text-white transition-colors"
             >
               {{ menuStore.listDidYouMean }}
             </button>

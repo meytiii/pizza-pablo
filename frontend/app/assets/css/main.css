@@ -1,34 +1,44 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-forest: #183A2D;
-  --color-brand-forest-deep: #12251D;
-  --color-brand-forest-light: #224E3D;
+  --color-brand-red: #C81E1E;
+  --color-brand-red-deep: #991B1B;
+  --color-brand-red-light: #DC2626;
+  --color-brand-red-soft: #FEF2F2;
 
-  --color-accent-gold: #D6A84B;
-  --color-accent-gold-hover: #C4963A;
-  --color-accent-gold-text: #8A651C;
-  --color-accent-gold-soft: #F8F3E8;
+  --color-brand-black: #141414;
+  --color-brand-black-deep: #0B0B0B;
+  --color-brand-black-light: #262626;
+
+  --color-accent-orange: #EA580C;
+  --color-accent-orange-hover: #C2410C;
+  --color-accent-orange-text: #C2410C;
+  --color-accent-orange-soft: #FFF7ED;
+
+  --color-accent-yellow: #F59E0B;
+  --color-accent-yellow-hover: #D97706;
+  --color-accent-yellow-text: #B45309;
+  --color-accent-yellow-soft: #FFFBEB;
 
   --color-surface-white: #FFFFFF;
-  --color-surface-ivory: #F4EFE3;
-  --color-surface-cream: #FAF7F2;
+  --color-surface-warm: #FAF8F5;
+  --color-surface-soft: #F3F1ED;
 
-  --color-text-primary: #292B27;
-  --color-text-secondary: #5A5D56;
-  --color-text-muted: #72756E;
+  --color-text-primary: #141414;
+  --color-text-secondary: #525252;
+  --color-text-muted: #737373;
   --color-text-inverse: #FFFFFF;
 
-  --color-border-subtle: #E8E5DC;
-  --color-border-focus: #183A2D;
+  --color-border-subtle: #E5E5E5;
+  --color-border-focus: #C81E1E;
 
   --color-success: #2E7D32;
   --color-brand-success: #1E5E22;
   --color-success-bg: #EDF7ED;
-  --color-warning: #9A4300;
-  --color-warning-bg: #FFF4E5;
-  --color-danger: #A61B1B;
-  --color-danger-bg: #FDE8E8;
+  --color-warning: #EA580C;
+  --color-warning-bg: #FFF7ED;
+  --color-danger: #C81E1E;
+  --color-danger-bg: #FEF2F2;
   --color-info: #026AA7;
   --color-info-bg: #E1F5FE;
 
@@ -36,11 +46,11 @@
   --font-persian: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-latin: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  --shadow-sm: 0 1px 3px rgba(24, 58, 45, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-  --shadow-md: 0 4px 16px rgba(24, 58, 45, 0.06), 0 2px 6px rgba(0, 0, 0, 0.03);
-  --shadow-lg: 0 12px 32px rgba(24, 58, 45, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
-  --shadow-dropdown: 0 8px 24px rgba(24, 58, 45, 0.10);
-  --shadow-pill: 0 8px 24px rgba(24, 58, 45, 0.20);
+  --shadow-sm: 0 1px 3px rgba(20, 20, 20, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 16px rgba(20, 20, 20, 0.07), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 12px 32px rgba(20, 20, 20, 0.10), 0 4px 12px rgba(0, 0, 0, 0.05);
+  --shadow-dropdown: 0 8px 24px rgba(20, 20, 20, 0.12);
+  --shadow-pill: 0 8px 24px rgba(200, 30, 30, 0.24);
 
   --animate-aurora: aurora 60s linear infinite;
 
@@ -55,28 +65,36 @@
 }
 
 :root {
-  --color-brand-forest: #183A2D;
-  --color-brand-forest-deep: #12251D;
-  --color-brand-forest-light: #224E3D;
-  --color-accent-gold: #D6A84B;
-  --color-accent-gold-hover: #C4963A;
-  --color-accent-gold-text: #8A651C;
-  --color-accent-gold-soft: #F8F3E8;
+  --color-brand-red: #C81E1E;
+  --color-brand-red-deep: #991B1B;
+  --color-brand-red-light: #DC2626;
+  --color-brand-red-soft: #FEF2F2;
+  --color-brand-black: #141414;
+  --color-brand-black-deep: #0B0B0B;
+  --color-brand-black-light: #262626;
+  --color-accent-orange: #EA580C;
+  --color-accent-orange-hover: #C2410C;
+  --color-accent-orange-text: #C2410C;
+  --color-accent-orange-soft: #FFF7ED;
+  --color-accent-yellow: #F59E0B;
+  --color-accent-yellow-hover: #D97706;
+  --color-accent-yellow-text: #B45309;
+  --color-accent-yellow-soft: #FFFBEB;
   --color-surface-white: #FFFFFF;
-  --color-surface-ivory: #F4EFE3;
-  --color-surface-cream: #FAF7F2;
-  --color-text-primary: #292B27;
-  --color-text-secondary: #5A5D56;
-  --color-text-muted: #72756E;
-  --color-border-subtle: #E8E5DC;
-  --color-border-focus: #183A2D;
+  --color-surface-warm: #FAF8F5;
+  --color-surface-soft: #F3F1ED;
+  --color-text-primary: #141414;
+  --color-text-secondary: #525252;
+  --color-text-muted: #737373;
+  --color-border-subtle: #E5E5E5;
+  --color-border-focus: #C81E1E;
   --color-success: #2E7D32;
   --color-brand-success: #1E5E22;
   --color-success-bg: #EDF7ED;
-  --color-warning: #9A4300;
-  --color-warning-bg: #FFF4E5;
-  --color-danger: #A61B1B;
-  --color-danger-bg: #FDE8E8;
+  --color-warning: #EA580C;
+  --color-warning-bg: #FFF7ED;
+  --color-danger: #C81E1E;
+  --color-danger-bg: #FEF2F2;
   --color-info: #026AA7;
   --color-info-bg: #E1F5FE;
 
@@ -87,17 +105,17 @@
   --white: #ffffff;
   --transparent: transparent;
 
-  --aurora-brand-1: #183A2D;
-  --aurora-brand-2: #D6A84B;
-  --aurora-brand-3: #224E3D;
-  --aurora-brand-4: #F4EFE3;
-  --aurora-brand-5: #FAF7F2;
+  --aurora-brand-1: #C81E1E;
+  --aurora-brand-2: #EA580C;
+  --aurora-brand-3: #F59E0B;
+  --aurora-brand-4: #141414;
+  --aurora-brand-5: #FAF8F5;
 }
 
 html {
   font-family: var(--font-persian);
   direction: rtl;
-  color: #292B27;
+  color: #141414;
   background-color: #FFFFFF;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
@@ -165,7 +183,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #183A2D;
+  outline: 2px solid #C81E1E;
   outline-offset: 2px;
 }
 
@@ -272,7 +290,7 @@ dialog[open]:not([data-closing])::backdrop {
 }
 
 ::-webkit-scrollbar-track {
-  background: #FAF7F2;
+  background: #F3F1ED;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -327,7 +345,7 @@ dialog[open]:not([data-closing])::backdrop {
 }
 
 .gooey-button:focus-visible {
-  outline: 2px solid var(--color-brand-forest, #183A2D);
+  outline: 2px solid var(--color-brand-red, #C81E1E);
   outline-offset: 2px;
 }
 
@@ -358,60 +376,60 @@ dialog[open]:not([data-closing])::backdrop {
 }
 
 .gooey-button--primary {
-  background-color: var(--color-brand-forest, #183A2D);
+  background-color: var(--color-brand-red, #C81E1E);
   color: #FFFFFF;
-  box-shadow: 0 4px 14px rgba(24, 58, 45, 0.18);
+  box-shadow: 0 4px 14px rgba(200, 30, 30, 0.18);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gooey-button--primary:hover {
-    background-color: var(--color-brand-forest-light, #224E3D);
-    box-shadow: 0 8px 24px rgba(24, 58, 45, 0.30);
+    background-color: var(--color-brand-red-deep, #991B1B);
+    box-shadow: 0 8px 24px rgba(200, 30, 30, 0.30);
   }
 }
 
 .gooey-button--gold {
-  background-color: var(--color-accent-gold, #D6A84B);
-  color: var(--color-brand-forest-deep, #12251D);
-  box-shadow: 0 4px 14px rgba(214, 168, 75, 0.25);
+  background-color: var(--color-accent-yellow, #F59E0B);
+  color: var(--color-brand-black, #141414);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gooey-button--gold:hover {
-    background-color: var(--color-accent-gold-hover, #C4963A);
-    box-shadow: 0 10px 26px rgba(214, 168, 75, 0.42);
+    background-color: var(--color-accent-yellow-hover, #D97706);
+    box-shadow: 0 10px 26px rgba(245, 158, 11, 0.42);
   }
 }
 
 .gooey-button--secondary {
-  background-color: var(--color-surface-cream, #FAF7F2);
-  color: var(--color-text-primary, #292B27);
-  box-shadow: inset 0 0 0 1px var(--color-border-subtle, #E8E5DC), 0 2px 8px rgba(24, 58, 45, 0.04);
+  background-color: var(--color-surface-soft, #F3F1ED);
+  color: var(--color-text-primary, #141414);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle, #E5E5E5), 0 2px 8px rgba(200, 30, 30, 0.04);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gooey-button--secondary:hover {
-    background-color: var(--color-surface-ivory, #F4EFE3);
-    box-shadow: inset 0 0 0 1px var(--color-brand-forest, #183A2D), 0 6px 18px rgba(24, 58, 45, 0.08);
+    background-color: var(--color-surface-warm, #FAF8F5);
+    box-shadow: inset 0 0 0 1px var(--color-brand-red, #C81E1E), 0 6px 18px rgba(200, 30, 30, 0.08);
   }
 }
 
 .gooey-button--outline {
   background-color: #FFFFFF;
-  color: var(--color-brand-forest, #183A2D);
-  box-shadow: inset 0 0 0 1.5px var(--color-brand-forest, #183A2D);
+  color: var(--color-brand-red, #C81E1E);
+  box-shadow: inset 0 0 0 1.5px var(--color-brand-red, #C81E1E);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gooey-button--outline:hover {
-    background-color: var(--color-brand-forest, #183A2D);
+    background-color: var(--color-brand-red, #C81E1E);
     color: #FFFFFF;
-    box-shadow: 0 6px 20px rgba(24, 58, 45, 0.20);
+    box-shadow: 0 6px 20px rgba(200, 30, 30, 0.20);
   }
 }
 
 .gooey-button:not([class*="gooey-button--"]) {
-  background-color: var(--color-brand-forest, #183A2D);
+  background-color: var(--color-brand-red, #C81E1E);
   color: #FFFFFF;
 }
 

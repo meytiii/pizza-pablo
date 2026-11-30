@@ -45,11 +45,11 @@ useHead({
 </script>
 
 <template>
-  <main class="min-h-screen bg-[var(--color-surface-ivory)] flex items-center justify-center p-4">
+  <main class="min-h-screen bg-[var(--color-surface-warm)] flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 sm:p-8 shadow-[var(--shadow-lg)] space-y-6">
       <div class="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-4">
         <div class="flex items-center gap-2.5">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-gold-soft)] text-[var(--color-accent-gold-text)]">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-yellow-soft)] text-[var(--color-accent-yellow-text)]">
             <ShieldCheck :size="22" aria-hidden="true" />
           </div>
           <div>
@@ -67,10 +67,10 @@ useHead({
         {{ errorMsg }}
       </div>
 
-      <div class="rounded-2xl bg-[var(--color-surface-cream)] p-4 space-y-2 text-xs">
+      <div class="rounded-2xl bg-[var(--color-surface-soft)] p-4 space-y-2 text-xs">
         <div class="flex items-center justify-between">
           <span class="text-[var(--color-text-secondary)]">پذیرنده:</span>
-          <strong class="text-[var(--color-brand-forest)]">فست‌فودی</strong>
+          <strong class="text-[var(--color-brand-red)]">فست‌فودی</strong>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-[var(--color-text-secondary)]">شماره سفارش:</span>
@@ -82,7 +82,7 @@ useHead({
         </div>
         <div v-if="amount !== null" class="flex items-center justify-between pt-2 border-t border-[var(--color-border-subtle)] text-sm">
           <span class="font-bold text-[var(--color-text-primary)]">مبلغ قابل پرداخت:</span>
-          <strong class="font-extrabold text-[var(--color-brand-forest)]">{{ formatToman(amount) }}</strong>
+          <strong class="font-extrabold text-[var(--color-brand-red)]">{{ formatToman(amount) }}</strong>
         </div>
       </div>
 

@@ -66,6 +66,8 @@ class Order(BaseModel):
     packaging_fee = models.PositiveIntegerField(default=0)
     promo_code_snapshot = models.CharField(max_length=50, blank=True)
     discount_amount = models.PositiveIntegerField(default=0)
+    reward_title_snapshot = models.CharField(max_length=150, blank=True)
+    reward_discount_amount = models.PositiveIntegerField(default=0)
     total_amount = models.PositiveIntegerField(default=0)
 
     prep_time_minutes = models.PositiveSmallIntegerField(default=0)
@@ -194,6 +196,9 @@ class OrderItem(BaseModel):
     quantity = models.PositiveSmallIntegerField()
     addons_total = models.PositiveIntegerField(default=0)
     line_total = models.PositiveIntegerField()
+    #: True for a free item injected by a ``FREE_PRODUCT`` reward; the thermal
+    #: receipt prints it at 0 toman and the kitchen sees it is a gift.
+    is_reward_item = models.BooleanField(default=False)
 
     class Meta(BaseModel.Meta):
         ordering = ("id",)

@@ -6,6 +6,7 @@ from .views import (
     OrderDetailView,
     OrderListCreateView,
     OrderReorderView,
+    PreviewRewardView,
     OrderRequestCancellationView,
     OrderTrackingStreamView,
     ValidatePromoView,
@@ -17,6 +18,11 @@ urlpatterns = [
         "validate-promo/",
         ValidatePromoView.as_view(),
         name="storefront-orders-validate-promo",
+    ),
+    path(
+        "preview-reward/",
+        PreviewRewardView.as_view(),
+        name="storefront-orders-preview-reward",
     ),
     path("<int:pk>/", OrderDetailView.as_view(), name="storefront-order-detail"),
     path(

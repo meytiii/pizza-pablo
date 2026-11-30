@@ -40,6 +40,7 @@ _EDITABLE_SETTINGS_FIELDS: frozenset[str] = frozenset(
         "packaging_fee",
         "prep_time_buffer_minutes",
         "support_phone",
+        "subscription_min_orders",
     }
 )
 

@@ -6,7 +6,10 @@ from typing import Any
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.accounts.services import create_customer_notification
+from apps.accounts.services import (
+    create_customer_notification,
+    maybe_issue_subscription_code,
+)
 from apps.orders.models import Order
 from apps.orders.services import mark_order_paid, revalidate_order_for_payment
 from apps.orders.sse import publish_order_event
@@ -184,6 +187,9 @@ def verify_payment(*, authority: str, status: str) -> Payment:
         ),
         order=order,
     )
+    # A paid order may push the customer over the VIP threshold. This is
+    # idempotent: customers who already hold a code are left untouched.
+    maybe_issue_subscription_code(customer=order.customer)
     # Publish only after the payment/order transaction commits.
     transaction.on_commit(
         lambda: publish_order_event(order, "order.created_or_paid")

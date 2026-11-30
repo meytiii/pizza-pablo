@@ -30,6 +30,9 @@ class RestaurantSettings(models.Model):
     packaging_fee = models.PositiveIntegerField(default=0)
     prep_time_buffer_minutes = models.PositiveSmallIntegerField(default=5)
     support_phone = models.CharField(max_length=20, blank=True, default="")
+    #: Paid-order threshold for automatic VIP subscription issuance.
+    #: ``0`` disables automatic issuance entirely (manual issuance still works).
+    subscription_min_orders = models.PositiveIntegerField(default=5)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

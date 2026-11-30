@@ -9,7 +9,14 @@ from django.db.models import Max, Prefetch
 from django.utils import timezone
 from redis.exceptions import RedisError
 
-from apps.accounts.models import Customer, CustomerAddress
+from apps.accounts.models import (
+    Customer,
+    CustomerAddress,
+    CustomerReward,
+    CustomerRewardUsage,
+    RewardTemplate,
+)
+from apps.accounts.selectors import get_customer_reward
 from apps.accounts.services import (
     create_customer_notification,
     set_default_address,
@@ -66,13 +73,15 @@ def _ensure_restaurant_is_open() -> None:
         raise RestaurantClosedError()
 
 
-def _build_order_items(
-    order: Order,
+def _price_order_items(
     raw_items: list[dict[str, Any]],
-) -> int:
+) -> tuple[int, dict[int, int], list[dict[str, Any]]]:
     """
-    Validate items & addons, create OrderItem/OrderItemAddOn rows, and
-    return the computed subtotal.
+    Validate a cart and price it without writing any rows.
+
+    Returns ``(subtotal, line totals by product, priced lines)``. Checkout and
+    the read-only reward preview share this function, so they can never
+    disagree about prices or add-on rules.
 
     Each `addons[i].quantity` is the per-line total number of add-on units.
     Bounds are `0 <= quantity <= ProductAddOn.max_quantity` (per line).
@@ -123,6 +132,8 @@ def _build_order_items(
         product_addon_links[product_id] = {link.addon_id: link for link in links}
 
     subtotal = 0
+    product_totals: dict[int, int] = {}
+    priced_lines: list[dict[str, Any]] = []
 
     for raw_item in raw_items:
         product = products[raw_item["product_id"]]
@@ -133,17 +144,8 @@ def _build_order_items(
                 details={"product_id": product.pk},
             )
 
-        item = OrderItem.objects.create(
-            order=order,
-            product=product,
-            product_name_snapshot=product.name,
-            unit_price_snapshot=product.price,
-            quantity=quantity,
-            addons_total=0,
-            line_total=0,
-        )
-
         addon_sum = 0
+        priced_addons: list[dict[str, Any]] = []
         for raw_addon in raw_item.get("addons", []) or []:
             addon_id = int(raw_addon["addon_id"])
             addon_quantity = int(raw_addon["quantity"])
@@ -175,27 +177,64 @@ def _build_order_items(
 
             addon_line = addon_quantity * addon.price
             addon_sum += addon_line
+            priced_addons.append(
+                {
+                    "addon": addon,
+                    "quantity": addon_quantity,
+                    "line_total": addon_line,
+                }
+            )
+
+        line_total = (product.price * quantity) + addon_sum
+        subtotal += line_total
+        product_totals[product.pk] = (
+            product_totals.get(product.pk, 0) + line_total
+        )
+        priced_lines.append(
+            {
+                "product": product,
+                "quantity": quantity,
+                "unit_price": product.price,
+                "addons_total": addon_sum,
+                "line_total": line_total,
+                "addons": priced_addons,
+            }
+        )
+
+    return subtotal, product_totals, priced_lines
+
+
+def _persist_order_items(
+    order: Order, priced_lines: list[dict[str, Any]]
+) -> None:
+    """Write the OrderItem/OrderItemAddOn rows for an already-priced cart."""
+    for line in priced_lines:
+        product = line["product"]
+        item = OrderItem.objects.create(
+            order=order,
+            product=product,
+            product_name_snapshot=product.name,
+            unit_price_snapshot=line["unit_price"],
+            quantity=line["quantity"],
+            addons_total=line["addons_total"],
+            line_total=line["line_total"],
+        )
+        for priced_addon in line["addons"]:
+            addon = priced_addon["addon"]
             OrderItemAddOn.objects.create(
                 order_item=item,
                 addon=addon,
                 addon_name_snapshot=addon.name,
                 unit_price_snapshot=addon.price,
-                quantity=addon_quantity,
-                line_total=addon_line,
+                quantity=priced_addon["quantity"],
+                line_total=priced_addon["line_total"],
             )
-
-        item.addons_total = addon_sum
-        item.line_total = (product.price * quantity) + addon_sum
-        item.save(update_fields=["addons_total", "line_total", "updated_at"])
-
-        subtotal += item.line_total
-
-    return subtotal
 
 
 def _compute_prep_time(
     raw_items: list[dict[str, Any]],
     product_by_id: dict[int, Product],
+    extra_products: list[Product] | None = None,
 ) -> int:
     max_prep = 0
     for raw_item in raw_items:
@@ -203,8 +242,178 @@ def _compute_prep_time(
         if product is not None:
             max_prep = max(max_prep, product.prep_time_minutes)
 
+    for product in extra_products or []:
+        max_prep = max(max_prep, product.prep_time_minutes)
+
     buffer = get_restaurant_settings().prep_time_buffer_minutes
     return max_prep + buffer
+
+
+# ---------------------------------------------------------------------------
+# Customer rewards (checkout)
+# ---------------------------------------------------------------------------
+def _lock_customer_reward(
+    *, customer: Customer, customer_reward_id: int | None
+) -> CustomerReward | None:
+    """Lock the reward row so usage limits survive concurrent checkouts."""
+    if not customer_reward_id:
+        return None
+
+    try:
+        # Only the reward row is locked. ``target_product`` is nullable, and
+        # PostgreSQL rejects FOR UPDATE on the nullable side of an outer join,
+        # so the template/product graph is loaded lazily afterwards.
+        return CustomerReward.objects.select_for_update().get(
+            pk=customer_reward_id, customer=customer
+        )
+    except CustomerReward.DoesNotExist:
+        raise NotFoundError(
+            message="جایزه یافت نشد.",
+            code="REWARD_NOT_FOUND",
+        )
+
+
+def _reward_free_product(reward: CustomerReward) -> Product:
+    """Return the free product after checking it is still orderable."""
+    template = reward.template
+    product = template.target_product
+    if product is None or product.deleted_at is not None:
+        raise ValidationError(
+            message="محصول جایزه در حال حاضر در دسترس نیست.",
+            code="REWARD_PRODUCT_UNAVAILABLE",
+        )
+    if product.status != Product.Status.AVAILABLE:
+        raise ValidationError(
+            message=f"محصول جایزه «{product.name}» در حال حاضر موجود نیست.",
+            code="REWARD_PRODUCT_UNAVAILABLE",
+            details={"product_id": product.pk, "status": product.status},
+        )
+    if product.category.deleted_at is not None or not product.category.is_active:
+        raise ValidationError(
+            message=f"دسته‌بندی محصول جایزه «{product.name}» غیرفعال است.",
+            code="REWARD_PRODUCT_UNAVAILABLE",
+            details={"product_id": product.pk},
+        )
+    return product
+
+
+def _validate_customer_reward(
+    *,
+    reward: CustomerReward,
+    subtotal: int,
+    delivery_type: str,
+    product_totals: dict[int, int],
+) -> None:
+    """Validate ownership-independent eligibility rules for checkout."""
+    template = reward.template
+    now = timezone.now()
+
+    if not reward.is_active or not template.is_active or template.deleted_at:
+        raise ValidationError(
+            message="این جایزه در حال حاضر فعال نیست.",
+            code="REWARD_INACTIVE",
+            details={"customer_reward_id": reward.pk},
+        )
+    if now < reward.valid_from:
+        raise ValidationError(
+            message="زمان استفاده از این جایزه هنوز شروع نشده است.",
+            code="REWARD_NOT_STARTED",
+            details={"customer_reward_id": reward.pk},
+        )
+    if now > reward.valid_until:
+        raise ValidationError(
+            message="این جایزه منقضی شده است.",
+            code="REWARD_EXPIRED",
+            details={"customer_reward_id": reward.pk},
+        )
+    if reward.max_uses is not None and reward.uses_count >= reward.max_uses:
+        raise ValidationError(
+            message="سهمیه استفاده از این جایزه تکمیل شده است.",
+            code="REWARD_USES_EXHAUSTED",
+            details={"customer_reward_id": reward.pk},
+        )
+    if subtotal < template.min_order_amount:
+        raise ValidationError(
+            message=(
+                "حداقل مبلغ سفارش برای استفاده از این جایزه "
+                f"{template.min_order_amount:,} تومان است."
+            ),
+            code="REWARD_MIN_ORDER",
+            details={
+                "min_order_amount": template.min_order_amount,
+                "subtotal": subtotal,
+            },
+        )
+
+    if template.reward_type == RewardTemplate.RewardType.FREE_DELIVERY:
+        if delivery_type != Order.DeliveryType.DELIVERY:
+            raise ValidationError(
+                message=(
+                    "این جایزه فقط برای سفارش‌های ارسال (Delivery) قابل "
+                    "استفاده است."
+                ),
+                code="REWARD_DELIVERY_ONLY",
+                details={"delivery_type": delivery_type},
+            )
+
+    if template.reward_type == RewardTemplate.RewardType.PRODUCT_DISCOUNT:
+        if template.target_product_id not in product_totals:
+            raise ValidationError(
+                message=(
+                    "محصول هدف این جایزه در سبد خرید شما وجود ندارد."
+                ),
+                code="REWARD_PRODUCT_NOT_IN_CART",
+                details={"product_id": template.target_product_id},
+            )
+
+    if template.reward_type == RewardTemplate.RewardType.FREE_PRODUCT:
+        _reward_free_product(reward)
+
+
+def _compute_reward_discount(
+    *,
+    reward: CustomerReward,
+    subtotal: int,
+    promo_discount: int,
+    product_totals: dict[int, int],
+) -> int:
+    """Return the toman discount for the reward after the promo discount."""
+    template = reward.template
+    eligible = max(0, subtotal - promo_discount)
+
+    if template.reward_type == RewardTemplate.RewardType.PERCENTAGE_DISCOUNT:
+        amount = eligible * template.discount_value // 100
+        if template.max_discount_amount is not None:
+            amount = min(amount, template.max_discount_amount)
+    elif template.reward_type == RewardTemplate.RewardType.FIXED_DISCOUNT:
+        amount = template.discount_value
+    elif template.reward_type == RewardTemplate.RewardType.PRODUCT_DISCOUNT:
+        line_total = product_totals.get(template.target_product_id or 0, 0)
+        if template.discount_type == RewardTemplate.DiscountType.PERCENTAGE:
+            amount = line_total * template.discount_value // 100
+        else:
+            amount = template.discount_value
+        if template.max_discount_amount is not None:
+            amount = min(amount, template.max_discount_amount)
+        amount = min(amount, line_total)
+    else:
+        # FREE_DELIVERY is expressed in the delivery fee; FREE_PRODUCT adds a
+        # zero-priced line, so neither reduces the items subtotal.
+        amount = 0
+
+    return max(0, min(amount, eligible))
+
+
+def _reward_delivery_discount(
+    *, reward: CustomerReward | None, delivery_fee: int
+) -> int:
+    if (
+        reward is not None
+        and reward.template.reward_type
+        == RewardTemplate.RewardType.FREE_DELIVERY
+    ):
+        return delivery_fee
+    return 0
 
 
 # ---------------------------------------------------------------------------
@@ -371,6 +580,7 @@ def create_order(
     items: list[dict[str, Any]],
     notes_to_kitchen: str = "",
     promo_code: str | None = None,
+    customer_reward_id: int | None = None,
 ) -> Order:
     _ensure_restaurant_is_open()
 
@@ -407,34 +617,14 @@ def create_order(
     packaging_fee = settings_obj.packaging_fee
 
     # Lock before any order rows are written so two simultaneous checkouts
-    # cannot both consume the final use of a limited code.
+    # cannot both consume the final use of a limited code or reward.
     promo = _lock_promo_code(promo_code)
-
-    product_by_id = {
-        p.pk: p
-        for p in Product.objects.filter(pk__in=[i["product_id"] for i in items])
-    }
-    prep_time = _compute_prep_time(items, product_by_id)
-
-    now = timezone.now()
-    order = Order.objects.create(
-        customer=customer,
-        delivery_type=delivery_type,
-        delivery_address=address,
-        delivery_address_snapshot=(address.address_text if address else ""),
-        delivery_recipient_name=(address.recipient_name if address else ""),
-        delivery_recipient_phone=(address.recipient_phone if address else ""),
-        delivery_fee=delivery_fee,
-        packaging_fee=packaging_fee,
-        promo_code_snapshot=(promo.code if promo is not None else ""),
-        notes_to_kitchen=notes_to_kitchen or "",
-        prep_time_minutes=prep_time,
-        status=Order.Status.PENDING_PAYMENT,
-        payment_status=Order.PaymentStatus.UNPAID,
-        expires_at=now + timedelta(minutes=PAYMENT_TIMEOUT_MINUTES),
+    reward = _lock_customer_reward(
+        customer=customer, customer_reward_id=customer_reward_id
     )
 
-    subtotal = _build_order_items(order, items)
+    # Price the cart before writing anything: validation errors leave no rows.
+    subtotal, product_totals, priced_lines = _price_order_items(items)
 
     min_delivery_amount = settings_obj.min_delivery_order_amount
     if (
@@ -453,42 +643,229 @@ def create_order(
             },
         )
 
-    discount_amount = 0
+    promo_discount = 0
     if promo is not None:
-        discount_amount = _promo_discount_amount(
+        promo_discount = _promo_discount_amount(
             customer=customer,
             promo=promo,
             subtotal=subtotal,
         )
+
+    reward_discount = 0
+    delivery_discount = 0
+    free_product: Product | None = None
+    free_item_snapshot = ""
+    if reward is not None:
+        _validate_customer_reward(
+            reward=reward,
+            subtotal=subtotal,
+            delivery_type=delivery_type,
+            product_totals=product_totals,
+        )
+        delivery_discount = _reward_delivery_discount(
+            reward=reward, delivery_fee=delivery_fee
+        )
+        delivery_fee -= delivery_discount
+        reward_discount = _compute_reward_discount(
+            reward=reward,
+            subtotal=subtotal,
+            promo_discount=promo_discount,
+            product_totals=product_totals,
+        )
+        if reward.template.reward_type == RewardTemplate.RewardType.FREE_PRODUCT:
+            free_product = _reward_free_product(reward)
+            free_item_snapshot = (
+                f"{free_product.name} x{reward.template.free_quantity}"
+            )
+
+    product_by_id = {
+        p.pk: p
+        for p in Product.objects.filter(pk__in=[i["product_id"] for i in items])
+    }
+    prep_time = _compute_prep_time(
+        items,
+        product_by_id,
+        [free_product] if free_product is not None else None,
+    )
+
+    total_amount = (
+        max(0, subtotal - promo_discount - reward_discount)
+        + delivery_fee
+        + packaging_fee
+    )
+
+    now = timezone.now()
+    order = Order.objects.create(
+        customer=customer,
+        delivery_type=delivery_type,
+        delivery_address=address,
+        delivery_address_snapshot=(address.address_text if address else ""),
+        delivery_recipient_name=(address.recipient_name if address else ""),
+        delivery_recipient_phone=(address.recipient_phone if address else ""),
+        subtotal=subtotal,
+        delivery_fee=delivery_fee,
+        packaging_fee=packaging_fee,
+        promo_code_snapshot=(promo.code if promo is not None else ""),
+        discount_amount=promo_discount,
+        reward_title_snapshot=(
+            reward.template.title if reward is not None else ""
+        ),
+        reward_discount_amount=reward_discount,
+        total_amount=total_amount,
+        notes_to_kitchen=notes_to_kitchen or "",
+        prep_time_minutes=prep_time,
+        status=Order.Status.PENDING_PAYMENT,
+        payment_status=Order.PaymentStatus.UNPAID,
+        expires_at=now + timedelta(minutes=PAYMENT_TIMEOUT_MINUTES),
+    )
+
+    _persist_order_items(order, priced_lines)
+
+    if free_product is not None and reward is not None:
+        # A zero-priced line so the gift is visible and printable in the kitchen.
+        OrderItem.objects.create(
+            order=order,
+            product=free_product,
+            product_name_snapshot=(
+                f"{free_product.name} (جایزه اشتراک)"
+            ),
+            unit_price_snapshot=0,
+            quantity=reward.template.free_quantity,
+            addons_total=0,
+            line_total=0,
+            is_reward_item=True,
+        )
+
+    if promo is not None:
         PromoCodeUsage.objects.create(
             promo_code=promo,
             customer=customer,
             order=order,
-            discount_amount=discount_amount,
+            discount_amount=promo_discount,
         )
 
-    order.subtotal = subtotal
-    order.discount_amount = discount_amount
-    order.total_amount = (
-        max(0, subtotal - discount_amount) + delivery_fee + packaging_fee
-    )
-    order.save(
-        update_fields=[
-            "subtotal",
-            "discount_amount",
-            "total_amount",
-            "updated_at",
-        ]
-    )
+    if reward is not None:
+        CustomerRewardUsage.objects.create(
+            customer_reward=reward,
+            order=order,
+            discount_amount=reward_discount,
+            delivery_discount_amount=delivery_discount,
+            free_item_snapshot=free_item_snapshot,
+        )
+        reward.uses_count += 1
+        reward.save(update_fields=["uses_count", "updated_at"])
 
     logger.info(
-        "Order %s created (customer=%s total=%s prep=%s)",
+        "Order %s created (customer=%s total=%s prep=%s reward=%s)",
         order.pk,
         customer.pk,
         order.total_amount,
         prep_time,
+        reward.pk if reward is not None else None,
     )
     return order
+
+
+# ---------------------------------------------------------------------------
+# Reward preview (read-only)
+# ---------------------------------------------------------------------------
+def preview_customer_reward(
+    *,
+    customer: Customer,
+    customer_reward_id: int,
+    delivery_type: str,
+    items: list[dict[str, Any]],
+    address_id: int | None = None,
+    promo_code: str | None = None,
+) -> dict[str, Any]:
+    """Price a cart with a reward applied without creating any rows."""
+    if delivery_type not in {
+        Order.DeliveryType.PICKUP,
+        Order.DeliveryType.DELIVERY,
+    }:
+        raise ValidationError(
+            message="نوع تحویل نامعتبر است.",
+            details={"delivery_type": delivery_type},
+        )
+
+    settings_obj = get_restaurant_settings()
+    delivery_fee_estimated = False
+
+    if delivery_type == Order.DeliveryType.DELIVERY:
+        address = _resolve_address(customer, address_id) if address_id else None
+        if address is None:
+            delivery_fee = settings_obj.in_zone_delivery_fee
+            delivery_fee_estimated = True
+        else:
+            delivery_fee = (
+                settings_obj.out_zone_delivery_fee
+                if address.is_out_of_zone
+                else settings_obj.in_zone_delivery_fee
+            )
+    else:
+        delivery_fee = 0
+
+    subtotal, product_totals, _ = _price_order_items(items)
+
+    promo_discount = 0
+    promo = _get_promo_code(promo_code)
+    if promo is not None:
+        promo_discount = _promo_discount_amount(
+            customer=customer,
+            promo=promo,
+            subtotal=subtotal,
+        )
+
+    reward = get_customer_reward(customer.pk, customer_reward_id)
+    _validate_customer_reward(
+        reward=reward,
+        subtotal=subtotal,
+        delivery_type=delivery_type,
+        product_totals=product_totals,
+    )
+
+    delivery_discount = _reward_delivery_discount(
+        reward=reward, delivery_fee=delivery_fee
+    )
+    reward_discount = _compute_reward_discount(
+        reward=reward,
+        subtotal=subtotal,
+        promo_discount=promo_discount,
+        product_totals=product_totals,
+    )
+
+    free_item: dict[str, Any] | None = None
+    if reward.template.reward_type == RewardTemplate.RewardType.FREE_PRODUCT:
+        product = _reward_free_product(reward)
+        free_item = {
+            "product_id": product.pk,
+            "name": f"{product.name} (جایزه اشتراک)",
+            "quantity": reward.template.free_quantity,
+            "unit_price": 0,
+            "line_total": 0,
+        }
+
+    final_delivery_fee = delivery_fee - delivery_discount
+    total_amount = (
+        max(0, subtotal - promo_discount - reward_discount)
+        + final_delivery_fee
+        + settings_obj.packaging_fee
+    )
+
+    return {
+        "customer_reward_id": reward.pk,
+        "title": reward.template.title,
+        "reward_type": reward.template.reward_type,
+        "subtotal": subtotal,
+        "promo_discount": promo_discount,
+        "reward_discount": reward_discount,
+        "delivery_discount_amount": delivery_discount,
+        "delivery_fee": final_delivery_fee,
+        "delivery_fee_estimated": delivery_fee_estimated,
+        "packaging_fee": settings_obj.packaging_fee,
+        "total_amount": total_amount,
+        "free_item": free_item,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -727,6 +1104,7 @@ def cancel_order_by_manager(
 
     if order.payment_status == Order.PaymentStatus.UNPAID:
         _release_promo_usage(order)
+        _release_reward_usage(order)
     elif order.payment_status == Order.PaymentStatus.PAID:
         order.payment_status = Order.PaymentStatus.AWAITING_REFUND
 
@@ -825,6 +1203,29 @@ def _release_promo_usage(order: Order) -> None:
         usage.delete()
 
 
+def _release_reward_usage(order: Order) -> None:
+    """Return a reward use when an unpaid order is canceled.
+
+    The customer must not lose a limited-use reward because the payment
+    failed. The usage row is soft-deleted and ``uses_count`` is decremented,
+    floored at zero, under a row lock so concurrent cancellations are safe.
+    """
+    try:
+        usage = order.reward_usage
+    except CustomerRewardUsage.DoesNotExist:
+        return
+    if usage.deleted_at is not None:
+        return
+
+    reward = CustomerReward.objects.select_for_update().get(
+        pk=usage.customer_reward_id
+    )
+    usage.delete()
+    if reward.uses_count > 0:
+        reward.uses_count -= 1
+        reward.save(update_fields=["uses_count", "updated_at"])
+
+
 @transaction.atomic
 def cancel_expired_unpaid_orders() -> int:
     now = timezone.now()
@@ -847,6 +1248,7 @@ def cancel_expired_unpaid_orders() -> int:
             ]
         )
         _release_promo_usage(order)
+        _release_reward_usage(order)
         transaction.on_commit(
             lambda order=order: publish_order_event(
                 order, "order.status_changed"

@@ -6,6 +6,7 @@ from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 from common.models import BaseModel
 
@@ -55,6 +56,14 @@ class Customer(AbstractBaseUser, PermissionsMixin):
     phone = models.CharField(max_length=15, unique=True, db_index=True)
     full_name = models.CharField(max_length=255, blank=True)
     birth_date = models.DateField(null=True, blank=True)
+    subscription_code = models.CharField(
+        max_length=20,
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+    subscription_issued_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     is_blocked = models.BooleanField(default=False)
@@ -173,3 +182,117 @@ class CustomerNote(BaseModel):
 
     def __str__(self) -> str:
         return f"Note for {self.customer.phone} ({self.created_at:%Y-%m-%d})"
+
+
+class RewardTemplate(BaseModel):
+    """Reusable reward definition the manager assigns to customers."""
+
+    class RewardType(models.TextChoices):
+        FREE_DELIVERY = "FREE_DELIVERY", "Free delivery"
+        PERCENTAGE_DISCOUNT = "PERCENTAGE_DISCOUNT", "Percentage discount"
+        FIXED_DISCOUNT = "FIXED_DISCOUNT", "Fixed discount"
+        PRODUCT_DISCOUNT = "PRODUCT_DISCOUNT", "Product discount"
+        FREE_PRODUCT = "FREE_PRODUCT", "Free product"
+
+    class DiscountType(models.TextChoices):
+        PERCENTAGE = "PERCENTAGE", "Percentage"
+        FIXED = "FIXED", "Fixed amount"
+
+    title = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+    reward_type = models.CharField(max_length=32, choices=RewardType.choices)
+    #: ``PRODUCT_DISCOUNT`` only: percentage of the line total or a fixed toman
+    #: amount. Other reward types derive their behaviour from ``reward_type``.
+    discount_type = models.CharField(
+        max_length=16,
+        choices=DiscountType.choices,
+        default=DiscountType.PERCENTAGE,
+    )
+    discount_value = models.PositiveIntegerField(default=0)
+    max_discount_amount = models.PositiveIntegerField(null=True, blank=True)
+    target_product = models.ForeignKey(
+        "catalog.Product",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="reward_templates",
+    )
+    free_quantity = models.PositiveIntegerField(default=1)
+    min_order_amount = models.PositiveIntegerField(default=0)
+    default_duration_days = models.PositiveIntegerField(default=30)
+    default_max_uses = models.PositiveIntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+
+    class Meta(BaseModel.Meta):
+        ordering = ("-created_at",)
+        verbose_name = "Reward Template"
+        verbose_name_plural = "Reward Templates"
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class CustomerReward(BaseModel):
+    """A reward template assigned to one customer for a validity window."""
+
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name="rewards",
+    )
+    template = models.ForeignKey(
+        RewardTemplate,
+        on_delete=models.PROTECT,
+        related_name="assignments",
+    )
+    assigned_by = models.ForeignKey(
+        Customer,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="assigned_rewards",
+    )
+    valid_from = models.DateTimeField(default=timezone.now)
+    valid_until = models.DateTimeField()
+    max_uses = models.PositiveIntegerField(null=True, blank=True)
+    uses_count = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True, db_index=True)
+
+    class Meta(BaseModel.Meta):
+        ordering = ("-created_at",)
+        indexes = [
+            models.Index(
+                fields=["customer", "is_active", "valid_until"],
+                name="reward_cust_active_until_idx",
+            ),
+        ]
+        verbose_name = "Customer Reward"
+        verbose_name_plural = "Customer Rewards"
+
+    def __str__(self) -> str:
+        return f"{self.customer.phone}: {self.template.title}"
+
+
+class CustomerRewardUsage(BaseModel):
+    """One reward consumption per order (released when an unpaid order dies)."""
+
+    customer_reward = models.ForeignKey(
+        CustomerReward,
+        on_delete=models.PROTECT,
+        related_name="usages",
+    )
+    order = models.OneToOneField(
+        "orders.Order",
+        on_delete=models.CASCADE,
+        related_name="reward_usage",
+    )
+    discount_amount = models.PositiveIntegerField(default=0)
+    delivery_discount_amount = models.PositiveIntegerField(default=0)
+    free_item_snapshot = models.CharField(max_length=255, blank=True)
+
+    class Meta(BaseModel.Meta):
+        verbose_name = "Customer Reward Usage"
+        verbose_name_plural = "Customer Reward Usages"
+
+    def __str__(self) -> str:
+        return f"reward {self.customer_reward_id} -> order {self.order_id}"

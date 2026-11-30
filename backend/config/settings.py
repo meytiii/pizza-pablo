@@ -252,6 +252,10 @@ SPECTACULAR_SETTINGS = {
         "CustomerNotificationKindEnum": (
             "apps.accounts.models.CustomerNotification.Kind"
         ),
+        "RewardTypeEnum": "apps.accounts.models.RewardTemplate.RewardType",
+        "RewardDiscountTypeEnum": (
+            "apps.accounts.models.RewardTemplate.DiscountType"
+        ),
         "MediaAssetKindEnum": "apps.cms.constants.MEDIA_ASSET_KIND_CHOICES",
     },
 }

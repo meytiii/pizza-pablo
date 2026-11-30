@@ -16,6 +16,7 @@ class RestaurantStatusSerializer(serializers.Serializer):
     min_delivery_order_amount = serializers.IntegerField()
     packaging_fee = serializers.IntegerField()
     prep_time_buffer_minutes = serializers.IntegerField()
+    subscription_min_orders = serializers.IntegerField()
 
 
 class SiteSectionPublicSerializer(serializers.Serializer):

@@ -141,6 +141,7 @@ def list_orders_backoffice(
             Q(daily_number__icontains=search)
             | Q(customer__phone__icontains=search)
             | Q(customer__full_name__icontains=search)
+            | Q(customer__subscription_code__icontains=search)
         )
     if date_from:
         qs = qs.filter(created_at__gte=date_from)

@@ -4,9 +4,12 @@ from django.urls import path
 
 from .views import (
     CustomerDetailView,
+    CustomerIssueSubscriptionView,
     CustomerListView,
+    LegacyCustomerListView,
     CustomerNoteDetailView,
     CustomerNoteListCreateView,
+    CustomerRewardListView,
     StaffLoginView,
     StaffLogoutView,
     StaffMeView,
@@ -23,7 +26,7 @@ urlpatterns = [
     # CRM (mounted at /api/v1/backoffice/ — see config/api_urls_backoffice.py)
     path(
         "crm/customers/",
-        CustomerListView.as_view(),
+        LegacyCustomerListView.as_view(),
         name="backoffice-customers",
     ),
     path(
@@ -40,5 +43,22 @@ urlpatterns = [
         "crm/customers/<int:pk>/notes/<int:note_id>/",
         CustomerNoteDetailView.as_view(),
         name="backoffice-customer-note-detail",
+    ),
+    # Canonical CRM paths requested by the rewards feature. ``crm/customers/``
+    # above is kept for the existing frontend and both point at the same views.
+    path(
+        "customers/",
+        CustomerListView.as_view(),
+        name="backoffice-customers-canonical",
+    ),
+    path(
+        "customers/<int:pk>/issue-subscription/",
+        CustomerIssueSubscriptionView.as_view(),
+        name="backoffice-customer-issue-subscription",
+    ),
+    path(
+        "customers/<int:pk>/rewards/",
+        CustomerRewardListView.as_view(),
+        name="backoffice-customer-rewards",
     ),
 ]

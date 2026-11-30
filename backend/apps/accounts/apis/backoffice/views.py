@@ -16,9 +16,11 @@ from common.serializers import CSRFResponseSerializer, ErrorEnvelopeSerializer
 
 from .serializers import (
     CustomerDetailSerializer,
+    CustomerListQuerySerializer,
     CustomerListResponseSerializer,
     CustomerListSerializer,
     CustomerNoteCreateSerializer,
+    CustomerRewardSerializer,
     CustomerNoteSerializer,
     CustomerUpdateSerializer,
     StaffLoginResponseSerializer,
@@ -48,13 +50,21 @@ class CustomerListView(BackofficeAPIView):
             OpenApiParameter(
                 "search",
                 OpenApiTypes.STR,
-                description="Case-insensitive match on phone or full name.",
+                description=(
+                    "Case-insensitive match on phone, full name or subscription "
+                    "code (numeric-only such as 1002 matches VIP-1002)."
+                ),
             ),
-            OpenApiParameter(
-                "is_blocked",
-                OpenApiTypes.BOOL,
-                description="Filter by blocked state.",
-            ),
+            OpenApiParameter("is_blocked", OpenApiTypes.BOOL),
+            OpenApiParameter("has_subscription", OpenApiTypes.BOOL),
+            OpenApiParameter("min_orders", OpenApiTypes.INT),
+            OpenApiParameter("max_orders", OpenApiTypes.INT),
+            OpenApiParameter("min_total_spent", OpenApiTypes.INT),
+            OpenApiParameter("min_avg_orders_per_month", OpenApiTypes.FLOAT),
+            OpenApiParameter("min_aov", OpenApiTypes.INT),
+            OpenApiParameter("product_id", OpenApiTypes.INT),
+            OpenApiParameter("min_product_purchases", OpenApiTypes.INT),
+            OpenApiParameter("inactive_days", OpenApiTypes.INT),
             *pagination_parameters(),
         ],
         responses={
@@ -64,18 +74,27 @@ class CustomerListView(BackofficeAPIView):
         },
     )
     def get(self, request: Request) -> Response:
-        search = request.query_params.get("search")
-        is_blocked_param = request.query_params.get("is_blocked")
-        is_blocked: bool | None = None
-        if is_blocked_param is not None:
-            is_blocked = is_blocked_param.lower() == "true"
+        query = CustomerListQuerySerializer(data=request.query_params.dict())
+        query.is_valid(raise_exception=True)
 
-        qs = selectors.list_customers(search=search, is_blocked=is_blocked)
+        qs = selectors.list_customers(**dict(query.validated_data))
 
         paginator = LimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         serializer = CustomerListSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
+
+
+class LegacyCustomerListView(CustomerListView):
+    """Compatibility alias for the pre-rewards ``crm/customers/`` path.
+
+    It is intentionally hidden from the OpenAPI schema so the canonical
+    ``/backoffice/customers/`` operation is the only documented one.
+    """
+
+    @extend_schema(exclude=True)
+    def get(self, request: Request) -> Response:
+        return super().get(request)
 
 
 class CustomerDetailView(BackofficeAPIView):
@@ -185,6 +204,47 @@ class CustomerNoteDetailView(BackofficeAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
     
 
+
+
+class CustomerIssueSubscriptionView(BackofficeAPIView):
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(
+        tags=["Backoffice — CRM"],
+        operation_id="backoffice_customer_issue_subscription",
+        summary="Manually issue a VIP subscription code",
+        request=None,
+        responses={
+            200: CustomerListSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request, pk: int) -> Response:
+        customer = services.issue_subscription_code(customer_id=pk)
+        return Response(CustomerListSerializer(customer).data)
+
+
+class CustomerRewardListView(BackofficeAPIView):
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(
+        tags=["Backoffice — Rewards"],
+        operation_id="backoffice_customer_rewards_list",
+        summary="List every reward assigned to a customer",
+        responses={
+            200: CustomerRewardSerializer(many=True),
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request, pk: int) -> Response:
+        selectors.get_customer_by_id(pk)
+        rewards = selectors.list_rewards_for_customer_backoffice(pk)
+        return Response(CustomerRewardSerializer(rewards, many=True).data)
 
 
 class BackofficeCSRFView(APIView):

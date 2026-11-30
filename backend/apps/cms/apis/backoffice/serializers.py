@@ -30,6 +30,7 @@ class RestaurantSettingsSerializer(serializers.ModelSerializer):
             "min_delivery_order_amount",
             "packaging_fee",
             "prep_time_buffer_minutes",
+            "subscription_min_orders",
             "updated_at",
         )
         read_only_fields = ("updated_at",)

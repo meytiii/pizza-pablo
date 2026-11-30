@@ -4,7 +4,13 @@ from typing import Any
 
 from rest_framework import serializers
 
-from apps.accounts.models import Customer, CustomerAddress, CustomerNotification
+from apps.accounts import selectors
+from apps.accounts.models import (
+    Customer,
+    CustomerAddress,
+    CustomerNotification,
+    CustomerReward,
+)
 
 
 class OTPRequestSerializer(serializers.Serializer):
@@ -29,6 +35,8 @@ class CustomerProfileSerializer(serializers.ModelSerializer):
             "phone",
             "full_name",
             "birth_date",
+            "subscription_code",
+            "subscription_issued_at",
             "is_blocked",
             "date_joined",
             "created_at",
@@ -121,6 +129,73 @@ class NotificationReadAllResponseSerializer(serializers.Serializer):
 
 class NotificationListQuerySerializer(serializers.Serializer):
     is_read = serializers.BooleanField(required=False)
+
+
+class CustomerRewardStorefrontSerializer(serializers.ModelSerializer):
+    template_id = serializers.IntegerField(source="template.id", read_only=True)
+    template_title = serializers.CharField(source="template.title", read_only=True)
+    description = serializers.CharField(
+        source="template.description", read_only=True
+    )
+    reward_type = serializers.CharField(
+        source="template.reward_type", read_only=True
+    )
+    discount_type = serializers.CharField(
+        source="template.discount_type", read_only=True
+    )
+    discount_value = serializers.IntegerField(
+        source="template.discount_value", read_only=True
+    )
+    max_discount_amount = serializers.IntegerField(
+        source="template.max_discount_amount", read_only=True, allow_null=True
+    )
+    target_product_id = serializers.IntegerField(
+        source="template.target_product_id", read_only=True, allow_null=True
+    )
+    target_product_name = serializers.CharField(
+        source="template.target_product.name", read_only=True, default=None
+    )
+    free_quantity = serializers.IntegerField(
+        source="template.free_quantity", read_only=True
+    )
+    min_order_amount = serializers.IntegerField(
+        source="template.min_order_amount", read_only=True
+    )
+    state = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CustomerReward
+        fields = (
+            "id",
+            "template_id",
+            "template_title",
+            "description",
+            "reward_type",
+            "discount_type",
+            "discount_value",
+            "max_discount_amount",
+            "target_product_id",
+            "target_product_name",
+            "free_quantity",
+            "min_order_amount",
+            "valid_from",
+            "valid_until",
+            "max_uses",
+            "uses_count",
+            "is_active",
+            "state",
+            "created_at",
+        )
+        read_only_fields = fields
+
+    def get_state(self, obj: CustomerReward) -> str:
+        return selectors.get_reward_state(obj)
+
+
+class RewardListQuerySerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=("available", "all"), required=False, default="available"
+    )
 
 
 class TokenLogoutSerializer(serializers.Serializer):

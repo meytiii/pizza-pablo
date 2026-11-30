@@ -51,6 +51,7 @@ def get_restaurant_status() -> dict[str, Any]:
         "min_delivery_order_amount": settings.min_delivery_order_amount,
         "packaging_fee": settings.packaging_fee,
         "prep_time_buffer_minutes": settings.prep_time_buffer_minutes,
+        "subscription_min_orders": settings.subscription_min_orders,
     }
 
 

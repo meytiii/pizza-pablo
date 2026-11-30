@@ -53,6 +53,7 @@ class OrderItemBackofficeSerializer(serializers.ModelSerializer):
             "quantity",
             "addons_total",
             "line_total",
+            "is_reward_item",
             "addons",
         )
         read_only_fields = fields
@@ -109,6 +110,8 @@ class OrderDetailBackofficeSerializer(serializers.ModelSerializer):
             "packaging_fee",
             "promo_code_snapshot",
             "discount_amount",
+            "reward_title_snapshot",
+            "reward_discount_amount",
             "total_amount",
             "prep_time_minutes",
             "expected_ready_at",
@@ -149,6 +152,8 @@ class LiveOrderSerializer(serializers.ModelSerializer):
             "delivery_type",
             "customer_phone",
             "delivery_address_snapshot",
+            "reward_title_snapshot",
+            "reward_discount_amount",
             "total_amount",
             "prep_time_minutes",
             "expected_ready_at",

@@ -19,6 +19,8 @@ from .serializers import (
     OrderCreateSerializer,
     OrderListResponseSerializer,
     OrderReadSerializer,
+    PreviewRewardResponseSerializer,
+    PreviewRewardSerializer,
     ReorderResponseSerializer,
     ValidatePromoResponseSerializer,
     ValidatePromoSerializer,
@@ -68,6 +70,9 @@ class OrderListCreateView(StorefrontAPIView):
             items=list(serializer.validated_data["items"]),
             notes_to_kitchen=serializer.validated_data.get("notes_to_kitchen", ""),
             promo_code=serializer.validated_data.get("promo_code"),
+            customer_reward_id=serializer.validated_data.get(
+                "customer_reward_id"
+            ),
         )
         order = selectors.get_order_for_customer(order.pk, request.user.pk)
         return Response(
@@ -113,6 +118,34 @@ class ValidatePromoView(StorefrontAPIView):
             subtotal=serializer.validated_data["subtotal"],
         )
         return Response(result)
+
+
+class PreviewRewardView(StorefrontAPIView):
+    @extend_schema(
+        tags=["Storefront — Rewards"],
+        operation_id="storefront_orders_preview_reward",
+        summary="Preview a reward against the current cart",
+        request=PreviewRewardSerializer,
+        responses={
+            200: PreviewRewardResponseSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = PreviewRewardSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        preview = services.preview_customer_reward(
+            customer=request.user,
+            customer_reward_id=serializer.validated_data["customer_reward_id"],
+            delivery_type=serializer.validated_data["delivery_type"],
+            items=list(serializer.validated_data["items"]),
+            address_id=serializer.validated_data.get("address_id"),
+            promo_code=serializer.validated_data.get("promo_code"),
+        )
+        return Response(preview)
 
 
 class OrderReorderView(StorefrontAPIView):

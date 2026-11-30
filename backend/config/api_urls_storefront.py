@@ -17,6 +17,7 @@ urlpatterns = [
         "notifications/",
         include("apps.accounts.apis.storefront.notification_urls"),
     ),
+    path("rewards/", include("apps.accounts.apis.storefront.reward_urls")),
     path("cms/", include("apps.cms.apis.storefront.urls")),
     path("catalog/", include("apps.catalog.apis.storefront.urls")),
     path("orders/", include("apps.orders.apis.storefront.urls")),

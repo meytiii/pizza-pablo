@@ -36,6 +36,7 @@ class OrderItemReadSerializer(serializers.ModelSerializer):
             "quantity",
             "addons_total",
             "line_total",
+            "is_reward_item",
             "addons",
         )
         read_only_fields = fields
@@ -75,6 +76,8 @@ class OrderReadSerializer(serializers.ModelSerializer):
             "packaging_fee",
             "promo_code_snapshot",
             "discount_amount",
+            "reward_title_snapshot",
+            "reward_discount_amount",
             "total_amount",
             "prep_time_minutes",
             "expected_ready_at",
@@ -134,6 +137,9 @@ class OrderCreateSerializer(serializers.Serializer):
         allow_blank=True,
         allow_null=True,
     )
+    customer_reward_id = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1
+    )
     items = OrderItemWriteSerializer(many=True)
 
     def validate_items(self, value: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -176,3 +182,44 @@ class ReorderItemSerializer(serializers.Serializer):
 class ReorderResponseSerializer(serializers.Serializer):
     items = ReorderItemSerializer(many=True)
     warnings = serializers.ListField(child=serializers.CharField())
+
+
+class PreviewRewardSerializer(serializers.Serializer):
+    customer_reward_id = serializers.IntegerField(min_value=1)
+    delivery_type = serializers.ChoiceField(choices=Order.DeliveryType.choices)
+    address_id = serializers.IntegerField(required=False, allow_null=True)
+    promo_code = serializers.CharField(
+        max_length=50,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    items = OrderItemWriteSerializer(many=True)
+
+    def validate_items(self, value: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not value:
+            raise serializers.ValidationError("حداقل یک آیتم لازم است.")
+        return value
+
+
+class PreviewRewardFreeItemSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField()
+    name = serializers.CharField()
+    quantity = serializers.IntegerField()
+    unit_price = serializers.IntegerField()
+    line_total = serializers.IntegerField()
+
+
+class PreviewRewardResponseSerializer(serializers.Serializer):
+    customer_reward_id = serializers.IntegerField()
+    title = serializers.CharField()
+    reward_type = serializers.CharField()
+    subtotal = serializers.IntegerField()
+    promo_discount = serializers.IntegerField()
+    reward_discount = serializers.IntegerField()
+    delivery_discount_amount = serializers.IntegerField()
+    delivery_fee = serializers.IntegerField()
+    delivery_fee_estimated = serializers.BooleanField()
+    packaging_fee = serializers.IntegerField()
+    total_amount = serializers.IntegerField()
+    free_item = PreviewRewardFreeItemSerializer(allow_null=True)

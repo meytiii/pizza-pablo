@@ -33,6 +33,8 @@
   - [۳.۲ محصولات علاقه‌مندی](#۳۲-محصولات-علاقهمندی)
   - [۳.۳ مرکز اعلان‌های درون‌برنامه‌ای](#۳۳-مرکز-اعلانهای-درونبرنامهای)
   - [۳.۴ وضعیت لغو/بازپرداخت و شماره پشتیبانی](#۳۴-وضعیت-لغوبازپرداخت-و-شماره-پشتیبانی)
+  - [۳.۵ کد اشتراک ویژه (VIP)](#۳۵-کد-اشتراک-ویژه-vip)
+  - [۳.۶ باشگاه جوایز هدفمند](#۳۶-باشگاه-جوایز-هدفمند)
 - [پیوست الف — نقشه کامل endpointها](#پیوست-الف--نقشه-کامل-endpointها)
 - [پیوست ب — جدول کدهای خطا](#پیوست-ب--جدول-کدهای-خطا)
 - [پیوست ج — چک‌لیست اتصال فرانت‌اند](#پیوست-ج--چکلیست-اتصال-فرانتاند)
@@ -1302,7 +1304,7 @@ Authorization: Bearer <access>
 
 ## ۳. حساب کاربری: پروفایل، علاقه‌مندی و اعلان‌ها
 
-این بخش قابلیت‌های شخصی حساب مشتری را پوشش می‌دهد: ویرایش پروفایل، نشان‌کردن محصولات مورد علاقه، مرکز اعلان‌های درون‌برنامه‌ای و وضعیت شفاف لغو/بازپرداخت.
+این بخش قابلیت‌های شخصی حساب مشتری را پوشش می‌دهد: ویرایش پروفایل، نشان‌کردن محصولات مورد علاقه، مرکز اعلان‌های درون‌برنامه‌ای، وضعیت شفاف لغو/بازپرداخت، کد اشتراک ویژه و جوایز هدفمند.
 
 ### ۳.۱ ویرایش پروفایل
 
@@ -1317,6 +1319,8 @@ Authorization: Bearer <access>
   "phone": "09120000000",
   "full_name": "علی رضایی",
   "birth_date": "1995-04-12",
+  "subscription_code": "VIP-1001",
+  "subscription_issued_at": "2026-11-20T18:00:00+03:30",
   "is_blocked": false,
   "date_joined": "2026-11-01T10:00:00+03:30",
   "created_at": "2026-11-01T10:00:00+03:30"
@@ -1340,6 +1344,7 @@ Content-Type: application/json
 | تاریخ با فرمت نامعتبر | `400 INVALID` (خطای serializer) |
 | `birth_date: null` یا حذف فیلد | مقدار فعلی **تغییر نمی‌کند**؛ پاک‌کردن تاریخ تولد از این endpoint پشتیبانی نمی‌شود |
 | `phone` | فقط خواندنی است؛ ارسال آن نادیده گرفته می‌شود و شماره تغییر نمی‌کند |
+| `subscription_code` / `subscription_issued_at` | فقط خواندنی؛ توسط سیستم یا مدیر صادر می‌شود (بخش ۳.۵) |
 | بدنه خالی | `200` و بدون تغییر |
 | بدون JWT | `401` |
 
@@ -1396,7 +1401,7 @@ Authorization: Bearer <access>
 | لغو سفارش پرداخت‌شده توسط مدیر | `ORDER_CANCELED` | «سفارش شما لغو شد» | «سفارش شما توسط رستوران لغو شد و مبلغ آن در صف بازپرداخت قرار دارد.» |
 | ثبت بازپرداخت دستی | `ORDER_REFUNDED` | «بازپرداخت انجام شد» | «مبلغ سفارش شما بازپرداخت شد. کد پیگیری: 123456» |
 
-- `PROMO` و `SYSTEM` برای اعلان‌های آینده (تخفیف/اطلاعیه) رزرو شده‌اند و در این نسخه تولید خودکار ندارند.
+- `PROMO` هنگام اعطای جایزه به مشتری و `SYSTEM` هنگام صدور کد اشتراک ویژه تولید می‌شود (بخش‌های ۳.۵ و ۳.۶).
 - لغو سفارش **پرداخت‌نشده** توسط مدیر اعلان `ORDER_CANCELED` تولید نمی‌کند.
 - اعلان‌های مرتبط با سفارش، بعد از commit تراکنش روی کانال `fastfood:sse:order:<order_id>` با رویداد `notification.created` منتشر می‌شوند. این رویداد بازپخش نمی‌شود؛ فرانت باید در اتصال مجدد فهرست اعلان‌ها را دوباره بگیرد.
 
@@ -1478,6 +1483,162 @@ Authorization: Bearer <access>
 - حالت‌های `APPROVED_*` حتی وقتی مدیر بدون درخواست مشتری سفارش را لغو/بازپرداخت کند هم نمایش داده می‌شوند.
 - `support_phone` در `GET /cms/restaurant-status/` برای تماس فوری در همین صفحه استفاده می‌شود.
 
+### ۳.۵ کد اشتراک ویژه (VIP)
+
+#### صدور خودکار
+
+- در تنظیمات رستوران (`RestaurantSettings`) فیلد `subscription_min_orders` با پیش‌فرض `5` وجود دارد و مدیر آن را در Backoffice ویرایش می‌کند. مقدار `0` صدور خودکار را **کاملاً غیرفعال** می‌کند (صدور دستی همچنان ممکن است).
+- مقدار جاری در `GET /cms/restaurant-status/` هم برگردانده می‌شود تا فرانت‌اند پیشرفت مشتری را نشان دهد.
+- پس از هر پرداخت موفق، اگر مشتری هنوز کد نداشته باشد و تعداد سفارش‌های پرداخت‌شده‌ی **غیربازپرداخت‌شده** (`payment_status` در `PAID` یا `AWAITING_REFUND`) به آستانه برسد، کد به‌صورت اتمیک صادر می‌شود.
+- کدها متوالی‌اند: `VIP-1001`, `VIP-1002`, `VIP-1003`, ... . تولید کد داخل تراکنش و با قفل ردیف تنظیمات انجام می‌شود تا پرداخت‌های هم‌زمان کد تکراری نسازند.
+- هنگام صدور، یک اعلان درون‌برنامه‌ای با `kind=SYSTEM` ساخته می‌شود:
+
+```json
+{
+  "kind": "SYSTEM",
+  "title": "دریافت کد اشتراک ویژه",
+  "message": "تبریک! کد اشتراک شما VIP-1001 صادر شد و از این پس می‌توانید از تشویقی‌های ویژه بهره‌مند شوید."
+}
+```
+
+- پرداخت بعدی مشتری که از قبل کد دارد، کد او را تغییر نمی‌دهد.
+
+#### صدور دستی و جست‌وجو
+
+```
+POST /api/v1/backoffice/customers/<customer_id>/issue-subscription/
+```
+
+- برای کارکنان (`SessionAuthentication` + `IsStaffUser`).
+- اگر مشتری قبلاً کد داشته باشد: `422 SUBSCRIPTION_ALREADY_ISSUED`.
+- جست‌وجوی مشتریان و سفارش‌ها در Backoffice با `subscription_code` هم انجام می‌شود؛ ورودی عددی مثل `1002` نیز `VIP-1002` را پیدا می‌کند.
+- `GET /api/v1/storefront/auth/me/` مقدار `subscription_code` و `subscription_issued_at` را برمی‌گرداند.
+
+### ۳.۶ باشگاه جوایز هدفمند
+
+سیستم دو لایه دارد: مدیر یک **قالب جایزه** (`RewardTemplate`) می‌سازد و سپس آن را به یک یا چند مشتری **اختصاص** می‌دهد (`CustomerReward`). هر مصرف سفارش در `CustomerRewardUsage` ثبت می‌شود.
+
+#### انواع جایزه
+
+| `reward_type` | رفتار | فرمول |
+| --- | --- | --- |
+| `FREE_DELIVERY` | فقط برای سفارش `DELIVERY` | `delivery_fee = 0`؛ مبلغ تخفیف ارسال در `delivery_discount_amount` ثبت می‌شود |
+| `PERCENTAGE_DISCOUNT` | درصدی روی باقی‌مانده سبد | `(subtotal - promo_discount) × discount_value / 100` با سقف اختیاری `max_discount_amount` |
+| `FIXED_DISCOUNT` | مبلغ ثابت تومانی | `min(discount_value, subtotal - promo_discount)` |
+| `PRODUCT_DISCOUNT` | تخفیف روی جمع خط محصول هدف | درصدی یا ثابت، با سقف `max_discount_amount` و حداکثر تا جمع همان خط |
+| `FREE_PRODUCT` | افزودن خودکار محصول هدف با قیمت صفر | `quantity = free_quantity`، `unit_price_snapshot = 0`، نام `product_name_snapshot = "<name> (جایزه اشتراک)"` |
+
+- `min_order_amount` حداقل جمع اقلام سبد (بدون آیتم رایگان) است.
+- `FREE_PRODUCT` نیازمند محصول `AVAILABLE` و دسته فعال است؛ در غیر این صورت `422 REWARD_PRODUCT_UNAVAILABLE`.
+- `PRODUCT_DISCOUNT` نیازمند حضور محصول هدف در سبد است؛ در غیر این صورت `422 REWARD_PRODUCT_NOT_IN_CART`.
+- `FREE_DELIVERY` روی `PICKUP` رد می‌شود: `422 REWARD_DELIVERY_ONLY`.
+- جایزه و کد تخفیف **هم‌زمان** قابل استفاده‌اند.
+
+#### محاسبه مبلغ سفارش
+
+1. `subtotal` از اقلام انتخاب مشتری.
+2. `promo_discount` از `promo_code` روی `subtotal`.
+3. `reward_discount` از جایزه روی باقی‌مانده (`subtotal - promo_discount`) یا خط محصول هدف.
+4. `delivery_fee` (صفر برای `FREE_DELIVERY`).
+5. `total_amount = max(0, subtotal - promo_discount - reward_discount) + delivery_fee + packaging_fee`.
+
+پاسخ سفارش شامل `reward_title_snapshot` و `reward_discount_amount` است؛ اقلام جایزه‌ای `is_reward_item=true` دارند تا در رسید آشپزخانه با قیمت صفر چاپ شوند.
+
+#### Endpointهای Backoffice
+
+| متد | مسیر | توضیح |
+| --- | --- | --- |
+| GET/POST | `/api/v1/backoffice/reward-templates/` | فهرست/ساخت قالب جایزه |
+| GET/PATCH/DELETE | `/api/v1/backoffice/reward-templates/<id>/` | مشاهده/ویرایش/حذف نرم |
+| POST | `/api/v1/backoffice/rewards/assign/` | اعطای جایزه به `customer_ids` یا همه مشتریان مطابق `filters` |
+| GET | `/api/v1/backoffice/customers/<id>/rewards/` | همه جوایز یک مشتری (شامل منقضی/مصرف‌شده) |
+| POST | `/api/v1/backoffice/customer-rewards/<id>/revoke/` | غیرفعال‌کردن جایزه (idempotent) |
+| GET | `/api/v1/backoffice/customers/` | فهرست مشتریان با فیلترهای CRM |
+
+نمونه بدنه اعطا:
+
+```json
+{
+  "template_id": 3,
+  "customer_ids": [7, 8],
+  "duration_days": 30,
+  "max_uses": 2,
+  "send_sms": false
+}
+```
+
+- به‌جای `customer_ids` می‌توان `filters` را با همان کلیدهای فیلتر CRM فرستاد تا جایزه به همه مشتریان مطابق شرایط داده شود (مثلاً `{"min_orders": 5, "has_subscription": true}`).
+- برای هر مشتری، `CustomerReward` با پنجره اعتبار و سهمیه ساخته می‌شود و اعلان `PROMO` با مهلت استفاده ارسال می‌شود.
+- `send_sms=true` یک وظیفه پیامکی بعد از commit تراکنش صف می‌کند.
+- فیلترهای CRM: `search` (شماره/نام/کد اشتراک)، `has_subscription`، `is_blocked`، `min_orders`/`max_orders`، `min_total_spent`، `min_avg_orders_per_month`، `min_aov`، `product_id` + `min_product_purchases`، `inactive_days`.
+- فهرست مشتریان این فیلدها را برمی‌گرداند: `subscription_code`, `subscription_issued_at`, `paid_orders_count`, `total_spent`, `avg_orders_per_month`, `active_rewards_count`.
+
+#### Endpointهای Storefront
+
+| متد | مسیر | توضیح |
+| --- | --- | --- |
+| GET | `/api/v1/storefront/rewards/?status=available\|all` | جوایز قابل استفاده (پیش‌فرض) یا تاریخچه کامل |
+| POST | `/api/v1/storefront/orders/preview-reward/` | پیش‌نمایش تخفیف/ارسال رایگان/آیتم رایگان بدون ساخت سفارش |
+| POST | `/api/v1/storefront/orders/` | ثبت سفارش با `customer_reward_id` اختیاری در کنار `promo_code` |
+
+نمونه پیش‌نمایش:
+
+```json
+{
+  "customer_reward_id": 12,
+  "delivery_type": "PICKUP",
+  "promo_code": "SAVE10",
+  "items": [{"product_id": 10, "quantity": 2, "addons": []}]
+}
+```
+
+پاسخ:
+
+```json
+{
+  "customer_reward_id": 12,
+  "title": "تخفیف ۲۰ درصدی",
+  "reward_type": "PERCENTAGE_DISCOUNT",
+  "subtotal": 300000,
+  "promo_discount": 30000,
+  "reward_discount": 54000,
+  "delivery_discount_amount": 0,
+  "delivery_fee": 0,
+  "delivery_fee_estimated": false,
+  "packaging_fee": 0,
+  "total_amount": 216000,
+  "free_item": null
+}
+```
+
+- در پیش‌نمایش `DELIVERY` بدون `address_id`، هزینه ارسال بر اساس ناحیه‌ی درون‌شهری تخمین زده می‌شود و `delivery_fee_estimated=true` است.
+- `free_item` برای `FREE_PRODUCT` آبجکت `{product_id, name, quantity, unit_price: 0, line_total: 0}` را برمی‌گرداند.
+
+#### سهمیه و آزادسازی
+
+- هر سفارش موفق `uses_count` را یک واحد افزایش می‌دهد و یک `CustomerRewardUsage` می‌سازد.
+- اگر `max_uses` تعیین شده باشد، رسیدن به سقف مانع استفاده بعدی است: `422 REWARD_USES_EXHAUSTED`.
+- اگر سفارش **پرداخت‌نشده** توسط مدیر یا وظیفه‌ی ۱۵ دقیقه‌ای لغو شود، ردیف مصرف soft-delete و `uses_count` (تا حد صفر) کاهش می‌یابد تا مشتری جایزه‌اش را از دست ندهد. لغو سفارش پرداخت‌شده چنین آزادسازی‌ای ندارد.
+- قفل ردیف جایزه در `@transaction.atomic` تضمین می‌کند دو پرداخت هم‌زمان نتوانند از آخرین سهمیه استفاده کنند.
+
+#### خطاهای جوایز
+
+| کد | وضعیت | معنی |
+| --- | --- | --- |
+| `REWARD_NOT_FOUND` | 404 | جایزه ناموجود یا متعلق به مشتری دیگر |
+| `REWARD_TEMPLATE_NOT_FOUND` | 404 | قالب جایزه ناموجود |
+| `REWARD_INACTIVE` | 422 | جایزه/قالب غیرفعال |
+| `REWARD_NOT_STARTED` | 422 | قبل از شروع پنجره اعتبار |
+| `REWARD_EXPIRED` | 422 | بعد از پایان پنجره اعتبار |
+| `REWARD_USES_EXHAUSTED` | 422 | سهمیه مصرف تکمیل شده |
+| `REWARD_MIN_ORDER` | 422 | سبد زیر حداقل مبلغ جایزه |
+| `REWARD_DELIVERY_ONLY` | 422 | جایزه ارسال رایگان روی سفارش حضوری |
+| `REWARD_PRODUCT_NOT_IN_CART` | 422 | محصول هدف تخفیف در سبد نیست |
+| `REWARD_PRODUCT_UNAVAILABLE` | 422 | محصول رایگان ناموجود/دسته غیرفعال |
+| `REWARD_TEMPLATE_INACTIVE` | 422 | اعطای قالب غیرفعال |
+| `REWARD_NO_CUSTOMERS` | 422 | هیچ مشتری با فیلترها پیدا نشد |
+| `SUBSCRIPTION_ALREADY_ISSUED` | 422 | مشتری از قبل کد اشتراک دارد |
+
 ---
 
 ## پیوست الف — نقشه کامل endpointها
@@ -1506,11 +1667,18 @@ Authorization: Bearer <access>
 | POST | `/notifications/<id>/read/` | JWT | خواندن یک اعلان؛ `404 NOTIFICATION_NOT_FOUND` |
 | POST | `/notifications/read-all/` | JWT | خواندن همه و برگرداندن `updated_count` |
 
+### جوایز
+
+| متد | مسیر | احراز هویت | توضیح |
+| --- | --- | --- | --- |
+| GET | `/rewards/?status=available\|all` | JWT | جوایز قابل استفاده یا تاریخچه کامل |
+| POST | `/orders/preview-reward/` | JWT | پیش‌نمایش تخفیف جایزه بدون ساخت سفارش |
+
 ### CMS
 
 | متد | مسیر | احراز هویت | توضیح |
 | --- | --- | --- | --- |
-| GET | `/cms/restaurant-status/` | عمومی | وضعیت باز/بسته، هزینه‌ها و `support_phone` |
+| GET | `/cms/restaurant-status/` | عمومی | وضعیت باز/بسته، هزینه‌ها، `support_phone` و `subscription_min_orders` |
 | GET | `/cms/site-sections/` | عمومی | هر ۶ بخش با مقادیر پیش‌فرض |
 | GET | `/cms/site-sections/<key>/` | عمومی | یک بخش؛ کلید نامعتبر `404` |
 | GET | `/cms/media-assets/?kind=` | عمومی | رسانه‌های عمومی (logo/banner/gallery) |
@@ -1536,9 +1704,10 @@ Authorization: Bearer <access>
 | متد | مسیر | احراز هویت | توضیح |
 | --- | --- | --- | --- |
 | GET | `/orders/` | JWT | فهرست سفارش‌های خود کاربر (صفحه‌بندی) |
-| POST | `/orders/` | JWT | ثبت سفارش `PENDING_PAYMENT` |
-| GET | `/orders/<id>/` | JWT | جزئیات سفارش + `cancellation_status_info` |
+| POST | `/orders/` | JWT | ثبت سفارش `PENDING_PAYMENT` (با `promo_code` و/یا `customer_reward_id` اختیاری) |
+| GET | `/orders/<id>/` | JWT | جزئیات سفارش + `cancellation_status_info` + مبالغ جایزه |
 | POST | `/orders/validate-promo/` | JWT | اعتبارسنجی کد تخفیف |
+| POST | `/orders/preview-reward/` | JWT | پیش‌نمایش جایزه روی سبد جاری |
 | POST | `/orders/<id>/reorder/` | JWT | بازسازی سبد از سفارش قبلی |
 | GET | `/orders/<id>/stream/` | JWT | استریم SSE وضعیت |
 | POST | `/orders/<id>/request-cancellation/` | JWT | درخواست لغو سفارش پرداخت‌شده |
@@ -1586,6 +1755,20 @@ Authorization: Bearer <access>
 | `PROMO_CODE_FIRST_ORDER_ONLY` | 422 | مخصوص سفارش اول |
 | `PAYMENT_NOT_FOUND` | 404 | Authority ناشناس در verify یا `GET /payments/status/<authority>/` |
 | `NOTIFICATION_NOT_FOUND` | 404 | اعلان ناموجود یا متعلق به مشتری دیگر |
+| `CUSTOMER_NOT_FOUND` | 404 | مشتری ناموجود در Backoffice |
+| `REWARD_NOT_FOUND` | 404 | جایزه ناموجود یا متعلق به مشتری دیگر |
+| `REWARD_TEMPLATE_NOT_FOUND` | 404 | قالب جایزه ناموجود |
+| `REWARD_INACTIVE` | 422 | جایزه/قالب غیرفعال |
+| `REWARD_NOT_STARTED` | 422 | قبل از شروع پنجره اعتبار |
+| `REWARD_EXPIRED` | 422 | بعد از پایان پنجره اعتبار |
+| `REWARD_USES_EXHAUSTED` | 422 | سهمیه مصرف تکمیل شده |
+| `REWARD_MIN_ORDER` | 422 | سبد زیر حداقل مبلغ جایزه |
+| `REWARD_DELIVERY_ONLY` | 422 | جایزه ارسال رایگان روی سفارش حضوری |
+| `REWARD_PRODUCT_NOT_IN_CART` | 422 | محصول هدف تخفیف در سبد نیست |
+| `REWARD_PRODUCT_UNAVAILABLE` | 422 | محصول رایگان ناموجود/دسته غیرفعال |
+| `REWARD_TEMPLATE_INACTIVE` | 422 | اعطای قالب غیرفعال |
+| `REWARD_NO_CUSTOMERS` | 422 | هیچ مشتری با فیلترها پیدا نشد |
+| `SUBSCRIPTION_ALREADY_ISSUED` | 422 | مشتری از قبل کد اشتراک دارد |
 | `PAYMENT_NOT_VERIFIABLE` | 409 | پرداخت FAILED/CANCELED |
 | `ZARINPAL_REQUEST_FAILED` | 402 | خطای ساخت تراکنش |
 | `ZARINPAL_VERIFY_FAILED` | 402 | خطای تأیید تراکنش |
@@ -1611,3 +1794,6 @@ Authorization: Bearer <access>
 13. **علاقه‌مندی:** وضعیت قلب/ستاره را از `GET /catalog/favorites/` بخوانید؛ افزودن و حذف idempotent هستند و محصولات ناموجود در فهرست نمی‌آیند.
 14. **اعلان‌ها:** نشانگر تعداد را از `unread-count` به‌روز کنید؛ پس از باز کردن پنل، اعلان‌ها را با `read` یا `read-all` بخوانید و در اتصال مجدد SSE فهرست را دوباره دریافت کنید.
 15. **خطاها:** همیشه `error.code` را برای منطق و `error.message` را برای نمایش استفاده کنید؛ `details` ساختار ثابت ندارد.
+16. **اشتراک ویژه:** `subscription_code` را در پنل حساب نشان دهید و برای نمایش پیشرفت تا آستانه از `subscription_min_orders` در `restaurant-status` استفاده کنید (مقدار `0` یعنی صدور خودکار خاموش است).
+17. **جوایز:** ابتدا `GET /rewards/` را بگیرید؛ قبل از اعمال، `preview-reward` را با همان آیتم‌های سبد صدا بزنید و سپس `customer_reward_id` را کنار `promo_code` (در صورت وجود) به `POST /orders/` بفرستید.
+18. **آیتم رایگان:** در فهرست اقلام سفارش، ردیفی با `is_reward_item=true` و قیمت صفر را با برچسب «جایزه اشتراک» نمایش دهید؛ این ردیف در رسید آشپزخانه هم چاپ می‌شود.

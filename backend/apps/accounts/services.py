@@ -3,10 +3,10 @@ from __future__ import annotations
 import hmac
 import logging
 import re
-from datetime import date
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from common.cache import make_cache_key
@@ -20,8 +20,15 @@ from .exceptions import (
     OTPExpiredError,
     OTPInvalidError,
 )
-from .models import Customer, CustomerAddress, CustomerNote, CustomerNotification
-from .tasks import send_otp_sms
+from .models import (
+    Customer,
+    CustomerAddress,
+    CustomerNote,
+    CustomerNotification,
+    CustomerReward,
+    RewardTemplate,
+)
+from .tasks import send_otp_sms, send_reward_assigned_sms
 
 if TYPE_CHECKING:
     from apps.orders.models import Order
@@ -460,3 +467,429 @@ def staff_login(*, phone: str, password: str) -> Customer:
     customer.save(update_fields=["last_login"])
 
     return customer
+
+
+# ---------------------------------------------------------------------------
+# VIP subscription codes
+# ---------------------------------------------------------------------------
+SUBSCRIPTION_CODE_PREFIX = "VIP-"
+SUBSCRIPTION_START_NUMBER = 1001
+_MAX_SUBSCRIPTION_CODE_ATTEMPTS = 5
+
+
+def _next_subscription_number() -> int:
+    """Return the next sequential number after the highest issued code."""
+    codes = Customer.objects.filter(
+        subscription_code__startswith=SUBSCRIPTION_CODE_PREFIX
+    ).values_list("subscription_code", flat=True)
+
+    highest = SUBSCRIPTION_START_NUMBER - 1
+    for code in codes:
+        try:
+            number = int(code[len(SUBSCRIPTION_CODE_PREFIX) :])
+        except (TypeError, ValueError):
+            continue
+        highest = max(highest, number)
+    return highest + 1
+
+
+def _assign_subscription_code(
+    *, customer: Customer
+) -> tuple[Customer, bool]:
+    """Assign the next code to a locked customer row.
+
+    Returns ``(customer, created)``. The ``RestaurantSettings`` row is used as
+    a cross-process mutex, so two concurrent payments can never read the same
+    highest code, and the code is re-checked after locking so a concurrent
+    issuance is never overwritten. The retry loop additionally tolerates a
+    code colliding with a row created outside this function (manual SQL).
+    """
+    from apps.cms.models import RestaurantSettings
+
+    RestaurantSettings.objects.get_or_create(pk=1)
+    RestaurantSettings.objects.select_for_update().get(pk=1)
+
+    locked = Customer.objects.select_for_update().get(pk=customer.pk)
+    if locked.subscription_code:
+        return locked, False
+
+    now = timezone.now()
+
+    for _ in range(_MAX_SUBSCRIPTION_CODE_ATTEMPTS):
+        code = f"{SUBSCRIPTION_CODE_PREFIX}{_next_subscription_number()}"
+        try:
+            with transaction.atomic():
+                locked.subscription_code = code
+                locked.subscription_issued_at = now
+                locked.save(
+                    update_fields=[
+                        "subscription_code",
+                        "subscription_issued_at",
+                        "updated_at",
+                    ]
+                )
+            return locked, True
+        except IntegrityError:
+            logger.warning(
+                "Subscription code %s collided for customer %s; retrying.",
+                code,
+                locked.pk,
+            )
+
+    raise RuntimeError(
+        f"Could not assign a subscription code for customer {locked.pk}."
+    )
+
+
+def _notify_subscription_issued(*, customer: Customer, code: str) -> None:
+    create_customer_notification(
+        customer=customer,
+        kind="SYSTEM",
+        title="دریافت کد اشتراک ویژه",
+        message=(
+            f"تبریک! کد اشتراک شما {code} صادر شد و از این پس می‌توانید "
+            "از تشویقی‌های ویژه بهره‌مند شوید."
+        ),
+    )
+
+
+@transaction.atomic
+def maybe_issue_subscription_code(*, customer: Customer) -> Customer | None:
+    """Issue a VIP code once the paid-order threshold is reached.
+
+    Called after a successful payment. Returns ``None`` when the customer
+    already has a code, the feature is disabled with ``0``, or the threshold
+    has not been reached yet.
+    """
+    from apps.cms.selectors import get_restaurant_settings
+    from apps.orders.models import Order
+
+    settings_obj = get_restaurant_settings()
+    minimum = settings_obj.subscription_min_orders
+    if minimum <= 0:
+        return None
+
+    if Customer.objects.filter(
+        pk=customer.pk, subscription_code__isnull=False
+    ).exclude(subscription_code="").exists():
+        return None
+
+    paid_orders_count = Order.objects.filter(
+        customer_id=customer.pk,
+        payment_status__in=[
+            Order.PaymentStatus.PAID,
+            Order.PaymentStatus.AWAITING_REFUND,
+        ],
+        deleted_at__isnull=True,
+    ).count()
+    if paid_orders_count < minimum:
+        return None
+
+    issued, created = _assign_subscription_code(customer=customer)
+    if not created:
+        # A concurrent payment already issued the code; do not notify twice.
+        return None
+    assert issued.subscription_code is not None
+    _notify_subscription_issued(
+        customer=issued, code=issued.subscription_code
+    )
+    logger.info(
+        "Subscription %s issued to customer %s after %s paid orders.",
+        issued.subscription_code,
+        issued.pk,
+        paid_orders_count,
+    )
+    return issued
+
+
+@transaction.atomic
+def issue_subscription_code(*, customer_id: int) -> Customer:
+    """Manually issue a subscription code from the backoffice."""
+    try:
+        customer = Customer.objects.select_for_update().get(pk=customer_id)
+    except Customer.DoesNotExist:
+        raise NotFoundError(
+            message="مشتری یافت نشد.",
+            code="CUSTOMER_NOT_FOUND",
+        )
+
+    if customer.subscription_code:
+        raise ValidationError(
+            message="برای این مشتری قبلاً کد اشتراک صادر شده است.",
+            code="SUBSCRIPTION_ALREADY_ISSUED",
+            details={"subscription_code": customer.subscription_code},
+        )
+
+    issued, created = _assign_subscription_code(customer=customer)
+    if not created:
+        raise ValidationError(
+            message="برای این مشتری قبلاً کد اشتراک صادر شده است.",
+            code="SUBSCRIPTION_ALREADY_ISSUED",
+            details={"subscription_code": issued.subscription_code},
+        )
+    assert issued.subscription_code is not None
+    _notify_subscription_issued(
+        customer=issued, code=issued.subscription_code
+    )
+    return issued
+
+
+# ---------------------------------------------------------------------------
+# Reward templates (Backoffice)
+# ---------------------------------------------------------------------------
+REWARD_TEMPLATE_EDITABLE_FIELDS: tuple[str, ...] = (
+    "title",
+    "description",
+    "reward_type",
+    "discount_type",
+    "discount_value",
+    "max_discount_amount",
+    "target_product",
+    "free_quantity",
+    "min_order_amount",
+    "default_duration_days",
+    "default_max_uses",
+    "is_active",
+)
+
+
+def _validate_reward_template(template: RewardTemplate) -> None:
+    """Business validation shared by create and update."""
+    if not (template.title or "").strip():
+        raise ValidationError(
+            message="عنوان جایزه الزامی است.",
+            details={"title": "این فیلد الزامی است."},
+        )
+
+    if template.reward_type not in RewardTemplate.RewardType.values:
+        raise ValidationError(
+            message="نوع جایزه نامعتبر است.",
+            details={"reward_type": template.reward_type},
+        )
+
+    if template.default_duration_days < 1:
+        raise ValidationError(
+            message="مدت اعتبار جایزه باید حداقل یک روز باشد.",
+            details={"default_duration_days": template.default_duration_days},
+        )
+
+    if template.default_max_uses is not None and template.default_max_uses < 1:
+        raise ValidationError(
+            message="حداکثر تعداد استفاده باید حداقل یک باشد.",
+            details={"default_max_uses": template.default_max_uses},
+        )
+
+    if template.reward_type == RewardTemplate.RewardType.PERCENTAGE_DISCOUNT:
+        if not 1 <= template.discount_value <= 100:
+            raise ValidationError(
+                message="درصد تخفیف باید بین ۱ تا ۱۰۰ باشد.",
+                details={"discount_value": template.discount_value},
+            )
+    elif template.reward_type == RewardTemplate.RewardType.FIXED_DISCOUNT:
+        if template.discount_value < 1:
+            raise ValidationError(
+                message="مبلغ تخفیف باید بزرگ‌تر از صفر باشد.",
+                details={"discount_value": template.discount_value},
+            )
+    elif template.reward_type == RewardTemplate.RewardType.PRODUCT_DISCOUNT:
+        if template.target_product_id is None:
+            raise ValidationError(
+                message="برای تخفیف محصول، انتخاب محصول هدف الزامی است.",
+                details={"target_product": "این فیلد الزامی است."},
+            )
+        if template.discount_type == RewardTemplate.DiscountType.PERCENTAGE:
+            if not 1 <= template.discount_value <= 100:
+                raise ValidationError(
+                    message="درصد تخفیف محصول باید بین ۱ تا ۱۰۰ باشد.",
+                    details={"discount_value": template.discount_value},
+                )
+        elif template.discount_value < 1:
+            raise ValidationError(
+                message="مبلغ تخفیف محصول باید بزرگ‌تر از صفر باشد.",
+                details={"discount_value": template.discount_value},
+            )
+    elif template.reward_type == RewardTemplate.RewardType.FREE_PRODUCT:
+        if template.target_product_id is None:
+            raise ValidationError(
+                message="برای جایزه محصول رایگان، انتخاب محصول الزامی است.",
+                details={"target_product": "این فیلد الزامی است."},
+            )
+        if template.free_quantity < 1:
+            raise ValidationError(
+                message="تعداد محصول رایگان باید حداقل یک باشد.",
+                details={"free_quantity": template.free_quantity},
+            )
+
+
+@transaction.atomic
+def create_reward_template(*, data: dict[str, Any]) -> RewardTemplate:
+    template = RewardTemplate()
+    for field in REWARD_TEMPLATE_EDITABLE_FIELDS:
+        if field in data:
+            setattr(template, field, data[field])
+    _validate_reward_template(template)
+    template.save()
+    return template
+
+
+@transaction.atomic
+def update_reward_template(
+    *, template_id: int, data: dict[str, Any]
+) -> RewardTemplate:
+    try:
+        template = RewardTemplate.objects.select_for_update().get(pk=template_id)
+    except RewardTemplate.DoesNotExist:
+        raise NotFoundError(
+            message="قالب جایزه یافت نشد.",
+            code="REWARD_TEMPLATE_NOT_FOUND",
+        )
+
+    for field in REWARD_TEMPLATE_EDITABLE_FIELDS:
+        if field in data:
+            setattr(template, field, data[field])
+    _validate_reward_template(template)
+    template.save()
+    return template
+
+
+@transaction.atomic
+def delete_reward_template(*, template_id: int) -> None:
+    try:
+        template = RewardTemplate.objects.select_for_update().get(pk=template_id)
+    except RewardTemplate.DoesNotExist:
+        raise NotFoundError(
+            message="قالب جایزه یافت نشد.",
+            code="REWARD_TEMPLATE_NOT_FOUND",
+        )
+    template.soft_delete()
+
+
+# ---------------------------------------------------------------------------
+# Assigning / revoking rewards
+# ---------------------------------------------------------------------------
+def _resolve_reward_customers(
+    *,
+    customer_ids: list[int] | None,
+    filters: dict[str, Any] | None,
+) -> list[Customer]:
+    from . import selectors
+
+    if customer_ids:
+        return list(Customer.objects.filter(pk__in=customer_ids))
+    if filters:
+        return list(selectors.list_customers(**filters))
+    raise ValidationError(
+        message="برای اعطای جایزه، حداقل یک مشتری یا فیلتر انتخاب کنید.",
+        details={"customer_ids": "این فیلد یا فیلترهای مشتری الزامی است."},
+    )
+
+
+@transaction.atomic
+def assign_reward_template(
+    *,
+    template_id: int,
+    assigned_by: Customer | None = None,
+    customer_ids: list[int] | None = None,
+    filters: dict[str, Any] | None = None,
+    duration_days: int | None = None,
+    max_uses: int | None = None,
+    send_sms: bool = False,
+) -> list[CustomerReward]:
+    """Assign a reward to many customers, with notification and optional SMS."""
+    try:
+        template = RewardTemplate.objects.get(pk=template_id)
+    except RewardTemplate.DoesNotExist:
+        raise NotFoundError(
+            message="قالب جایزه یافت نشد.",
+            code="REWARD_TEMPLATE_NOT_FOUND",
+        )
+
+    if not template.is_active:
+        raise ValidationError(
+            message="این قالب جایزه غیرفعال است.",
+            code="REWARD_TEMPLATE_INACTIVE",
+            details={"template_id": template.pk},
+        )
+
+    days = duration_days or template.default_duration_days
+    if days < 1:
+        raise ValidationError(
+            message="مدت اعتبار جایزه باید حداقل یک روز باشد.",
+            details={"duration_days": days},
+        )
+
+    uses = max_uses if max_uses is not None else template.default_max_uses
+    if uses is not None and uses < 1:
+        raise ValidationError(
+            message="حداکثر تعداد استفاده باید حداقل یک باشد.",
+            details={"max_uses": uses},
+        )
+
+    customers = _resolve_reward_customers(
+        customer_ids=customer_ids, filters=filters
+    )
+    if not customers:
+        raise ValidationError(
+            message="هیچ مشتری‌ای با این شرایط یافت نشد.",
+            code="REWARD_NO_CUSTOMERS",
+        )
+
+    now = timezone.now()
+    valid_until = now + timedelta(days=days)
+
+    created: list[CustomerReward] = []
+    for customer in customers:
+        reward = CustomerReward.objects.create(
+            customer=customer,
+            template=template,
+            assigned_by=assigned_by,
+            valid_from=now,
+            valid_until=valid_until,
+            max_uses=uses,
+            is_active=True,
+        )
+        created.append(reward)
+
+        create_customer_notification(
+            customer=customer,
+            kind="PROMO",
+            title=f"جایزه ویژه: {template.title}",
+            message=(
+                f"جایزه «{template.title}» برای شما فعال شد. "
+                f"مهلت استفاده تا {valid_until:%Y-%m-%d} است."
+            ),
+        )
+
+        if send_sms:
+            phone = customer.phone
+            title = template.title
+            deadline = valid_until.strftime("%Y-%m-%d")
+            transaction.on_commit(
+                lambda phone=phone, title=title, deadline=deadline: (
+                    send_reward_assigned_sms.delay(phone, title, deadline)
+                )
+            )
+
+    logger.info(
+        "Reward template %s assigned to %s customers.",
+        template.pk,
+        len(created),
+    )
+    return created
+
+
+@transaction.atomic
+def revoke_customer_reward(*, reward_id: int) -> CustomerReward:
+    """Deactivate an assigned reward (idempotent)."""
+    try:
+        reward = CustomerReward.objects.select_for_update().get(pk=reward_id)
+    except CustomerReward.DoesNotExist:
+        raise NotFoundError(
+            message="جایزه یافت نشد.",
+            code="REWARD_NOT_FOUND",
+        )
+
+    if reward.is_active:
+        reward.is_active = False
+        reward.save(update_fields=["is_active", "updated_at"])
+    return reward

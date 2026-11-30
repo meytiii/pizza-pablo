@@ -1,8 +1,8 @@
 import type { ApiErrorEnvelope } from '~/types'
 import { getInitialMockDatabase, type MockDatabaseState } from './mockSeed'
 
-const STORAGE_KEY = 'fastfoody_mock_db_v1'
-const AUTH_SESSION_KEY = 'fastfoody_mock_auth_v1'
+const STORAGE_KEY = 'pizza_pablo_mock_db_v1'
+const AUTH_SESSION_KEY = 'pizza_pablo_mock_auth_v1'
 
 export class MockApiError extends Error {
   statusCode: number

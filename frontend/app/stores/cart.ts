@@ -11,7 +11,7 @@ import type {
 } from '~/types'
 import { useCmsStore } from './cms'
 
-const CART_STORAGE_KEY = 'fastfoody_cart_v2'
+const CART_STORAGE_KEY = 'pizza_pablo_cart_v1'
 const MAX_CART_ITEM_QUANTITY = 99
 
 function isValidCartItem(raw: unknown): raw is CartItem {

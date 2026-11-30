@@ -98,7 +98,7 @@ import {
   suggestCorrectedTerm,
 } from './searchEngine'
 
-const ORDER_STREAM_CHANNEL = 'fastfoody_order_events'
+const ORDER_STREAM_CHANNEL = 'pizza_pablo_order_events'
 const orderStreamListeners = new Set<(event: OrderStreamEvent) => void>()
 
 function publishMockOrderEvent(order: MockOrderRecord, eventType: string): void {

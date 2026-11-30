@@ -60,12 +60,12 @@ useHead({
       </div>
 
       <div
-        class="absolute inset-0 bg-gradient-to-t from-[var(--color-brand-black-deep)]/95 via-[var(--color-brand-black-deep)]/45 to-transparent lg:hidden pointer-events-none"
+        class="absolute inset-0 bg-gradient-to-t from-[#141414]/95 via-[#991B1B]/45 to-transparent lg:hidden pointer-events-none"
         aria-hidden="true"
       />
 
       <div
-        class="absolute inset-0 hidden lg:block bg-gradient-to-l from-[var(--color-brand-black-deep)]/85 via-[var(--color-brand-black)]/40 to-transparent pointer-events-none"
+        class="absolute inset-0 hidden lg:block bg-gradient-to-l from-[#141414]/92 via-[#991B1B]/45 to-transparent pointer-events-none"
         aria-hidden="true"
       />
 
@@ -77,7 +77,7 @@ useHead({
 
       <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-0 flex items-center justify-start" style="direction: ltr;">
         <div
-          class="w-full max-w-lg lg:max-w-[420px] xl:max-w-[460px] text-start rounded-3xl p-6 sm:p-8 lg:p-0 bg-[#0B0B0B]/88 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border border-white/10 lg:border-0 shadow-[var(--shadow-lg)] lg:shadow-none"
+          class="w-full max-w-lg lg:max-w-[440px] xl:max-w-[480px] text-start rounded-3xl p-6 sm:p-8 bg-[#141414]/90 backdrop-blur-md border border-[#C81E1E]/40 shadow-[var(--shadow-lg)]"
           style="direction: rtl;"
         >
           <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">

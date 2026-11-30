@@ -107,9 +107,9 @@ const handleQuickAdd = async (e: MouseEvent) => {
           />
 
           <div
-            class="absolute bottom-2 end-2 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-text-primary)] shadow-xs"
+            class="absolute bottom-2 end-2 flex items-center gap-1 rounded-full bg-[#141414]/90 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs"
           >
-            <Clock :size="12" aria-hidden="true" class="text-[var(--color-accent-orange)]" />
+            <Clock :size="12" aria-hidden="true" class="text-[var(--color-accent-yellow)]" />
             <span>{{ toPersianDigits(product.prep_time_minutes) }} دقیقه</span>
           </div>
         </div>
@@ -139,7 +139,7 @@ const handleQuickAdd = async (e: MouseEvent) => {
       </div>
 
       <GooeyButton
-        variant="secondary"
+        variant="primary"
         size="sm"
         :disabled="!isAvailable"
         :aria-label="isAvailable ? `افزودن ${product.name} به سبد خرید` : `${product.name} ناموجود است`"

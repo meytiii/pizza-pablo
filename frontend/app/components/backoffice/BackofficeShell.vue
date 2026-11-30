@@ -98,17 +98,17 @@ onMounted(async () => {
     </div>
 
     <template v-else>
-      <header class="no-print border-b border-[#E5E5E5] bg-white">
+      <header class="no-print border-b border-[#262626] bg-[#141414] text-white">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div class="flex items-center gap-3">
             <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C81E1E] text-white">
               <ChefHat class="h-6 w-6" />
             </div>
             <div>
-              <p class="text-base font-extrabold text-[#141414]">پنل مدیریت فست‌فودی</p>
-              <p class="text-xs text-[#525252]">
+              <p class="text-base font-extrabold text-white">پنل مدیریت فست‌فودی</p>
+              <p class="text-xs text-white/70">
                 {{ backofficeStore.staff?.full_name || 'مدیر رستوران' }}
-                <span dir="ltr" class="me-1.5 font-semibold">({{ toPersianDigits(backofficeStore.staff?.phone) }})</span>
+                <span dir="ltr" class="me-1.5 font-semibold text-[#F59E0B]">({{ toPersianDigits(backofficeStore.staff?.phone) }})</span>
               </p>
             </div>
           </div>
@@ -116,7 +116,7 @@ onMounted(async () => {
           <div class="flex flex-wrap items-center gap-2">
             <span
               class="rounded-full px-3.5 py-1.5 text-xs font-bold"
-              :class="cmsStore.isOpen ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FEF2F2] text-[#C81E1E]'"
+              :class="cmsStore.isOpen ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#C81E1E] text-white'"
             >
               {{ cmsStore.isOpen ? 'رستوران باز است' : 'رستوران بسته است' }}
             </span>
@@ -124,7 +124,7 @@ onMounted(async () => {
             <button
               type="button"
               :disabled="resetting"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2 text-xs font-semibold text-[#141414] transition-colors hover:bg-[#FAF8F5] disabled:opacity-60"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-60"
               @click="handleResetDemoData"
             >
               <RotateCcw class="h-3.5 w-3.5" />
@@ -133,7 +133,7 @@ onMounted(async () => {
 
             <NuxtLink
               to="/"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-[#C81E1E] transition-colors hover:bg-[#FAF8F5]"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-[#F59E0B] transition-colors hover:bg-white/20"
             >
               <ExternalLink class="h-3.5 w-3.5" />
               <span>مشاهده فروشگاه</span>
@@ -141,7 +141,7 @@ onMounted(async () => {
 
             <button
               type="button"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#C81E1E]/25 bg-[#FEF2F2] px-3.5 py-2 text-xs font-semibold text-[#C81E1E] transition-colors hover:bg-[#C81E1E] hover:text-white"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#C81E1E]/60 bg-[#C81E1E]/20 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C81E1E]"
               @click="handleLogout"
             >
               <LogOut class="h-3.5 w-3.5" />
@@ -152,7 +152,7 @@ onMounted(async () => {
 
         <nav
           aria-label="منوی مدیریت"
-          class="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto border-t border-[#E5E5E5] px-4 py-2.5 sm:px-6"
+          class="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto border-t border-white/10 px-4 py-2.5 sm:px-6"
         >
           <NuxtLink
             v-for="item in navItems"
@@ -162,7 +162,7 @@ onMounted(async () => {
             :class="
               isActiveNav(item.to)
                 ? 'bg-[#C81E1E] text-white'
-                : 'text-[#525252] hover:bg-[#FAF8F5] hover:text-[#141414]'
+                : 'text-white/75 hover:bg-white/10 hover:text-white'
             "
           >
             <img
@@ -172,7 +172,7 @@ onMounted(async () => {
               width="16"
               height="16"
               aria-hidden="true"
-              class="h-4 w-4 shrink-0 object-contain"
+              class="h-4 w-4 shrink-0 object-contain filter brightness-0 invert"
             />
             <component :is="item.icon" v-else-if="item.icon" class="h-4 w-4" />
             <span>{{ item.label }}</span>

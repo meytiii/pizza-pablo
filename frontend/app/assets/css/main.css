@@ -413,7 +413,7 @@ dialog[open]:not([data-closing])::backdrop {
 }
 
 .gooey-button:focus-visible {
-  outline: 2px solid var(--color-brand-forest, #C81E1E);
+  outline: 2px solid var(--color-brand-red, #C81E1E);
   outline-offset: 2px;
 }
 

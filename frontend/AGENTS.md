@@ -15,7 +15,7 @@ This document configures the project-level agent skills and mandatory developmen
   - Forest Green (primary brand, 15–25%): `#183A2D`
   - Muted Gold (accents, 5–10%): `#D6A84B`
   - Main Text: `#292B27` | Supporting Text: `#777A73` | Borders: `#E8E5DC`
-- **Typography & Localization:** Native RTL support, clean modern Persian typography (IranSansX), Persian digits for customer-facing numbers.
+- **Typography & Localization:** Native RTL support, clean modern Persian typography (IRANYekanX / IRANYekan), Persian digits for customer-facing numbers.
 - **Strict Anti-Patterns:** No glassmorphism, no neon glows, no excessive gradients, no heavy drop shadows, no generic 3-card AI templates.
 
 ---

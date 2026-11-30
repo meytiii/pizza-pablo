@@ -61,7 +61,7 @@ If a user prompt or task requires a pattern not explicitly covered or seemingly 
 
 ### 3.2. RTL & Persian Typography Standards
 - Always enforce `dir="rtl"` and use CSS logical properties (`margin-inline-start`, `padding-inline-end`, `inset-inline-start`). Hardcoded `left`, `right`, `margin-left`, or `margin-right` in stylesheets are prohibited.
-- Use `IranSansX` for Persian text and localized Persian numerals (`۰-۹`) for all prices and quantities.
+- Use `IRANYekanX` / `IRANYekan` for all text and localized Persian numerals (`۰-۹`) for all prices and quantities.
 - Mirror directional icons (progress arrows, forward chevrons) while keeping non-directional icons (search, cart, user, star) un-mirrored.
 
 ### 3.3. Motion & Micro-Interactions (`emil-design-eng` & Emil Kowalski Philosophy)

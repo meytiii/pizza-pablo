@@ -42,7 +42,7 @@ The Fastfoody digital experience balances the clean functional elegance of **Sca
 2. **Adapted for Fastfoody (`initiation.md` Directives):**
    - **Color Shift:** The loud orange primary buttons (`#FF6B00`) from the reference are replaced with the authoritative brand **Forest Green (`#183A2D`)** on light backgrounds, with **Muted Gold (`#D6A84B`)** used exclusively for ratings, badges, and delicate highlights.
    - **Navigation Architecture:** Replaced the full-width edge-to-edge navbar with a modern **Floating Island Navigation** container (dock style) on desktop, and a streamlined top bar paired with a floating cart pill on mobile.
-   - **Typography & Localization:** Replaced English Latin display serifs with **IranSansX** — an elegant, geometric modern Persian typeface — supporting native RTL alignment, Persian numerals (`۰-۹`), and Tomans (`تومان`) currency formatting.
+   - **Typography & Localization:** Replaced English Latin display serifs with **IRANYekanX / IRANYekan** — a clean, geometric modern Persian & Latin typeface — supporting native RTL alignment, Persian numerals (`۰-۹`), and Tomans (`تومان`) currency formatting.
    - **Interactive E-Commerce Flows:** Extended beyond the reference's static landing display to define the full interactive e-commerce suite: Slide-out Cart Drawer, Single-Page Checkout, and Product Detail Modals.
 
 ### 1.4. Absolute Anti-Patterns (Banned AI Slop & Outdated Clichés)
@@ -119,13 +119,12 @@ To prevent heavy, dirty shadows, all elevations utilize ultra-diffused multi-sto
 ## 3. Typography System
 
 ### 3.1. Font Families & Loading
-1. **Primary Persian Font:** `IranSansX` (or `IRANSans`)
-   - Fallbacks: `Vazirmatn, system-ui, -apple-system, Segoe UI, Tahoma, sans-serif`
-   - Characteristics: Clean, geometric, contemporary legibility, open counters, optimized for digital displays and menus.
-2. **Secondary / Latin Companion Font:** `Plus Jakarta Sans`
-   - Fallbacks: `Inter, system-ui, sans-serif`
-   - Characteristics: Geometric proportions that seamlessly pair with IranSansX for English words, URLs, and brand marks.
-3. **Numerals:** Localized Persian numerals (`۰-۹`) must be rendered for customer-facing prices, preparation times, calorie counts, and phone numbers via `font-feature-settings: "ss01"` or explicit Persian number formatting utilities.
+1. **Unified Website Font (Persian & Latin):** `IRANYekanX` / `IRANYekan`
+   - Stack: `'IRANYekanX', 'IRANYekan', 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
+   - Scope: Applied globally across all UI surfaces (`html`, `body`, form controls, buttons, headings, body copy, prices, and Latin/English strings) via `--font-sans`, `--font-persian`, and `--font-latin`.
+   - Characteristics: Clean, geometric, contemporary legibility with balanced Persian and Latin glyph proportions, optimized for digital displays and menus.
+   - Self-Hosting: Place licensed `IRANYekanX` / `IRANYekan` `.woff2` files in `frontend/public/fonts/` and declare `@font-face` rules with `font-display: swap`; `Vazirmatn` remains loaded as the webfont fallback.
+2. **Numerals:** Localized Persian numerals (`۰-۹`) must be rendered for customer-facing prices, preparation times, calorie counts, and phone numbers via `font-feature-settings: "ss01"` or explicit Persian number formatting utilities.
 
 ### 3.2. Typographic Hierarchy Scale
 
@@ -213,7 +212,7 @@ All margins, paddings, and component dimensions derive strictly from an incremen
 - **Shadow:** `var(--shadow-md)` (soft ambient elevation).
 - **Height & Padding:** Height `64px`, horizontal padding `24px` (`px-6`).
 - **Elements (RTL Order):**
-  1. *Right:* Brand Logo (Forest green leaf/plate emblem + "فست‌فودی" in IranSansX Bold).
+  1. *Right:* Brand Logo (Forest green leaf/plate emblem + "فست‌فودی" in IRANYekanX Bold).
   2. *Center:* Navigation items ("صفحه اصلی", "منوی غذا", "درباره ما", "رزرو میز", "تماس"). Neutral text `#292B27`, hover color `#183A2D` with subtle dot indicator.
   3. *Left:* Search trigger icon button + Cart button with gold badge (`#D6A84B`) + Primary "سفارش آنلاین" pill button.
 
@@ -228,7 +227,7 @@ All margins, paddings, and component dimensions derive strictly from an incremen
 ### 6.2. Hero Section
 - **Background:** Split layout. Right side (RTL start) features a dark Forest Green curved container (`border-radius: 0 0 64px 0` in RTL, inverted from reference), flowing into crisp White canvas on the left.
 - **Customer Social Proof Badge:** Rounded pill with overlapping customer avatars, 5 Muted Gold stars, and bold counter ("+۳٬۵۰۰ نظر رضایت‌بخش").
-- **Headline:** IranSansX Bold, `48px`, White `#FFFFFF`, with line-height `1.25`.
+- **Headline:** IRANYekanX Bold, `48px`, White `#FFFFFF`, with line-height `1.25`.
 - **Action Buttons:**
   - Primary CTA: "سفارش آنلاین" (Pill shape, Muted Gold accent or Crisp White on dark surface, bold text).
   - Secondary CTA: "مشاهده ویدیو" (Circular outlined play icon + regular text).
@@ -253,10 +252,10 @@ All margins, paddings, and component dimensions derive strictly from an incremen
   - Hover micro-interaction: Image smoothly scales up `scale(1.04)` over `200ms` with `overflow: hidden`.
 - **Content Hierarchy:**
   1. *Category / Diet Tag:* Small muted text (e.g. "غذای ارگانیک" / "تند").
-  2. *Product Title:* IranSansX SemiBold `16px` (`14px` mobile), color `#292B27`, single line with ellipsis.
+  2. *Product Title:* IRANYekanX SemiBold `16px` (`14px` mobile), color `#292B27`, single line with ellipsis.
   3. *Rating:* 5 stars in Muted Gold (`#D6A84B`) + average score in Persian digits (`۴.۸`).
   4. *Price & Action Row:*
-     - Price: IranSansX Bold `17px`, Forest Green `#183A2D` or Main Text `#292B27`, followed by "تومان".
+     - Price: IRANYekanX Bold `17px`, Forest Green `#183A2D` or Main Text `#292B27`, followed by "تومان".
      - Action Button: Compact pill button "افزودن" (Add) with plus icon, or full-width button.
      - On desktop: Secondary button transforms to Forest Green on hover.
      - On mobile: Circular `36×36px` quick-add button with `+` icon for effortless one-tap ordering.
@@ -503,8 +502,8 @@ Never use hardcoded directional CSS properties. Always use CSS logical propertie
   --shadow-dropdown: 0 8px 24px rgba(24, 58, 45, 0.10);
 
   /* Typography */
-  --font-family-persian: 'IranSansX', 'IRANSans', 'Vazirmatn', system-ui, sans-serif;
-  --font-family-latin: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-family-persian: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
+  --font-family-latin: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
 
   /* Animation & Physics */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -560,8 +559,9 @@ The complete frontend implementation stack is:
   --color-border-subtle: #E8E5DC;
 
   /* Typography */
-  --font-persian: 'IranSansX', 'IRANSans', 'Vazirmatn', system-ui, sans-serif;
-  --font-latin: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
+  --font-persian: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
+  --font-latin: 'IRANYekanX', 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
 
   /* Custom Elevation Shadows */
   --shadow-ambient-sm: 0 1px 3px rgba(24, 58, 45, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
@@ -602,7 +602,7 @@ Before committing any frontend code or component modification, verify compliance
 
 - [ ] **Color Palette:** Does the component strictly use established color tokens (`#183A2D`, `#D6A84B`, `#F4EFE3`, `#FFFFFF`, `#292B27`)?
 - [ ] **Whitespace & Scale:** Are all margins, paddings, and heights multiples of 4px from the spacing scale?
-- [ ] **Typography:** Is IranSansX used with appropriate weight (400, 500, 600, 700)?
+- [ ] **Typography:** Is IRANYekanX / IRANYekan used with appropriate weight (400, 500, 600, 700)?
 - [ ] **Numeral Localization:** Are all prices, review counts, and quantities formatted using Persian digits?
 - [ ] **RTL Direction:** Does the layout flow naturally from right to left? Are logical properties (`inline-start`/`inline-end`) used?
 - [ ] **Icon Mirroring:** Are directional arrows mirrored correctly, while non-directional icons remain un-mirrored?

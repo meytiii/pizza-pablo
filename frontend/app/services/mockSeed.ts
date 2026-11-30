@@ -961,7 +961,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
     lucky_wheel: {
       title: 'گردونه انتخاب غذای امروز',
       subtitle:
-        'اگر بین گزینه‌های منوی اصلی مردد هستید، دسته‌بندی دلخواه را انتخاب کنید و چرخش را بزنید.',
+        'اگر بین گزینه‌های منوی اصلی مردد هستید، گردونه را بچرخانید تا یک غذای تصادفی برایتان انتخاب شود.',
       is_active: true,
     },
     about_us: {

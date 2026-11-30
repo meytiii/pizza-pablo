@@ -20,7 +20,6 @@ const cmsStore = useCmsStore()
 const menuStore = useMenuStore()
 const { formatToman, toPersianDigits } = usePersian()
 
-const selectedCategorySlug = ref<string>('')
 const products = ref<LuckyWheelProduct[]>([])
 const loading = ref(true)
 const errorMessage = ref('')
@@ -181,26 +180,31 @@ function cancelActiveAnimations() {
   }
 }
 
-async function loadWheelProducts(slug = '') {
+function shuffleProducts(items: LuckyWheelProduct[]): LuckyWheelProduct[] {
+  const copy = [...items]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const temp = copy[i]!
+    copy[i] = copy[j]!
+    copy[j] = temp
+  }
+  return copy
+}
+
+async function loadWheelProducts() {
   loading.value = true
   errorMessage.value = ''
   winner.value = null
   winningSliceIndex.value = null
   showWinnerPulse.value = false
   try {
-    const res = await storefrontApi.catalog.getLuckyWheel(slug || undefined)
-    products.value = res.products
+    const res = await storefrontApi.catalog.getLuckyWheel()
+    products.value = shuffleProducts(res.products)
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : 'خطا در دریافت محصولات گردونه شانس'
   } finally {
     loading.value = false
   }
-}
-
-function selectCategory(slug: string) {
-  if (isSpinning.value) return
-  selectedCategorySlug.value = slug
-  loadWheelProducts(slug)
 }
 
 function finalizeSpin(expectedIndex: number, chosen: LuckyWheelProduct) {
@@ -321,7 +325,7 @@ onMounted(async () => {
   reducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   await Promise.all([cmsStore.fetchAll(), menuStore.fetchMenu()])
   if (cmsStore.luckyWheelSection?.is_active !== false) {
-    await loadWheelProducts('')
+    await loadWheelProducts()
   } else {
     loading.value = false
   }
@@ -340,7 +344,7 @@ useHead({
           {{ cmsStore.luckyWheelSection?.title || 'انتخاب تصادفی با گردونه شانس' }}
         </h1>
         <p class="mx-auto mt-3 max-w-2xl text-base text-[#525252]">
-          {{ cmsStore.luckyWheelSection?.subtitle || 'نمی‌دانید امشب چه غذایی سفارش دهید؟ دسته‌بندی دلخواه را انتخاب کنید و گردونه را بچرخانید.' }}
+          {{ cmsStore.luckyWheelSection?.subtitle || 'نمی‌دانید امشب چه غذایی سفارش دهید؟ گردونه را بچرخانید تا یک غذای تصادفی برایتان انتخاب شود.' }}
         </p>
       </header>
 
@@ -371,41 +375,6 @@ useHead({
       </section>
 
       <template v-else>
-        <div
-          class="mb-10 flex flex-wrap items-center justify-center gap-2"
-          role="group"
-          aria-label="فیلتر دسته‌بندی گردونه"
-        >
-          <button
-            type="button"
-            class="touch-target rounded-full px-5 py-2.5 text-sm font-medium transition-colors"
-            :class="
-              selectedCategorySlug === ''
-                ? 'bg-[#C81E1E] text-white shadow-sm'
-                : 'border border-[#E5E5E5] bg-white text-[#141414] hover:bg-[#FAF8F5]'
-            "
-            :disabled="isSpinning"
-            @click="selectCategory('')"
-          >
-            همه غذاها
-          </button>
-          <button
-            v-for="cat in menuStore.topCategories"
-            :key="cat.id"
-            type="button"
-            class="touch-target rounded-full px-5 py-2.5 text-sm font-medium transition-colors"
-            :class="
-              selectedCategorySlug === cat.slug
-                ? 'bg-[#C81E1E] text-white shadow-sm'
-                : 'border border-[#E5E5E5] bg-white text-[#141414] hover:bg-[#FAF8F5]'
-            "
-            :disabled="isSpinning"
-            @click="selectCategory(cat.slug)"
-          >
-            {{ cat.name }}
-          </button>
-        </div>
-
         <div
           v-if="errorMessage"
           role="alert"

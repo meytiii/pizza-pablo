@@ -131,6 +131,11 @@ class ProductSuggestionPublicSerializer(serializers.ModelSerializer):
         return None
 
 
+class FavoriteProductResponseSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField()
+    is_favorite = serializers.BooleanField()
+
+
 class ProductSearchQuerySerializer(serializers.Serializer):
     """Validates GET query parameters for the public product listing."""
 

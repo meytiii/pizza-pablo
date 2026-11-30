@@ -157,6 +157,34 @@ class Product(BaseModel):
         return round((self.compare_at_price - self.price) * 100 / self.compare_at_price)
 
 
+class FavoriteProduct(BaseModel):
+    customer = models.ForeignKey(
+        "accounts.Customer",
+        on_delete=models.CASCADE,
+        related_name="favorite_products",
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="favorited_by",
+    )
+
+    class Meta(BaseModel.Meta):
+        ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=["customer", "product"],
+                condition=models.Q(deleted_at__isnull=True),
+                name="unique_alive_favorite_product",
+            ),
+        ]
+        verbose_name = "Favorite Product"
+        verbose_name_plural = "Favorite Products"
+
+    def __str__(self) -> str:
+        return f"{self.customer.phone} -> {self.product.name}"
+
+
 class ProductAddOn(BaseModel):
     product = models.ForeignKey(
         Product,

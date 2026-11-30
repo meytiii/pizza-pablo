@@ -10,7 +10,10 @@ from django.utils import timezone
 from redis.exceptions import RedisError
 
 from apps.accounts.models import Customer, CustomerAddress
-from apps.accounts.services import set_default_address
+from apps.accounts.services import (
+    create_customer_notification,
+    set_default_address,
+)
 from apps.catalog.models import Product, ProductAddOn
 from apps.cms.selectors import get_restaurant_settings
 from common.exceptions import NotFoundError, ValidationError
@@ -652,6 +655,14 @@ def mark_order_ready(*, order_id: int) -> Order:
     order.status = Order.Status.READY
     order.save(update_fields=["status", "updated_at"])
 
+    create_customer_notification(
+        customer=order.customer,
+        kind="ORDER_READY",
+        title="سفارش شما آماده است",
+        message="سفارش شما آماده تحویل/ارسال است.",
+        order=order,
+    )
+
     transaction.on_commit(lambda: send_order_ready_sms.delay(order.pk))
     transaction.on_commit(
         lambda: publish_order_event(order, "order.status_changed")
@@ -729,6 +740,19 @@ def cancel_order_by_manager(
             "updated_at",
         ]
     )
+
+    if order.payment_status == Order.PaymentStatus.AWAITING_REFUND:
+        create_customer_notification(
+            customer=order.customer,
+            kind="ORDER_CANCELED",
+            title="سفارش شما لغو شد",
+            message=(
+                "سفارش شما توسط رستوران لغو شد و مبلغ آن در صف "
+                "بازپرداخت قرار دارد."
+            ),
+            order=order,
+        )
+
     transaction.on_commit(
         lambda: publish_order_event(order, "order.status_changed")
     )
@@ -867,6 +891,17 @@ def record_refund(
             "updated_at",
         ]
     )
+
+    create_customer_notification(
+        customer=order.customer,
+        kind="ORDER_REFUNDED",
+        title="بازپرداخت انجام شد",
+        message=(
+            "مبلغ سفارش شما بازپرداخت شد. "
+            f"کد پیگیری: {tracking_code}"
+        ),
+        order=order,
+    )
     return order
 
 
@@ -901,6 +936,17 @@ def update_prep_time(
     order.expected_ready_at = order.paid_at + timedelta(minutes=new_prep_time_minutes)
     order.save(
         update_fields=["prep_time_minutes", "expected_ready_at", "updated_at"]
+    )
+
+    create_customer_notification(
+        customer=order.customer,
+        kind="ORDER_PREP_TIME_CHANGED",
+        title="زمان آماده‌سازی به‌روزرسانی شد",
+        message=(
+            f"زمان آماده‌سازی سفارش شما به {new_prep_time_minutes} دقیقه "
+            "تغییر کرد."
+        ),
+        order=order,
     )
 
     transaction.on_commit(

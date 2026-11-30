@@ -10,6 +10,7 @@ class RestaurantStatusSerializer(serializers.Serializer):
     is_temporarily_closed = serializers.BooleanField()
     open_time = serializers.CharField()
     close_time = serializers.CharField()
+    support_phone = serializers.CharField(allow_blank=True)
     in_zone_delivery_fee = serializers.IntegerField()
     out_zone_delivery_fee = serializers.IntegerField()
     min_delivery_order_amount = serializers.IntegerField()

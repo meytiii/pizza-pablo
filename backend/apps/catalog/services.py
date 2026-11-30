@@ -4,8 +4,9 @@ import logging
 from typing import Any
 
 from django.core.cache import cache
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
+from apps.accounts.models import Customer
 from common.exceptions import ValidationError
 from common.images import generate_webp_for_field
 
@@ -22,7 +23,7 @@ from .exceptions import (
     ProductNotFoundError,
     SlugAlreadyExistsError,
 )
-from .models import AddOn, Category, Product, ProductAddOn
+from .models import AddOn, Category, FavoriteProduct, Product, ProductAddOn
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +58,61 @@ def _validate_pricing(*, price: int, compare_at_price: int | None) -> None:
 
 def _schedule_invalidation() -> None:
     transaction.on_commit(_invalidate_catalog_cache)
+
+
+# ---------------------------------------------------------------------------
+# Storefront favorites
+# ---------------------------------------------------------------------------
+@transaction.atomic
+def add_favorite_product(
+    *, customer: Customer, product_id: int
+) -> FavoriteProduct:
+    """Idempotently add or restore a product in the customer's favorites."""
+    try:
+        product = Product.objects.get(pk=product_id)
+    except Product.DoesNotExist:
+        raise ProductNotFoundError()
+
+    if product.status == Product.Status.HIDDEN:
+        raise ProductNotFoundError()
+
+    existing = (
+        FavoriteProduct.objects.select_for_update()
+        .filter(customer=customer, product=product)
+        .first()
+    )
+    if existing is not None:
+        return existing
+
+    deleted = (
+        FavoriteProduct.all_objects.select_for_update()
+        .filter(
+            customer=customer,
+            product=product,
+            deleted_at__isnull=False,
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if deleted is not None:
+        deleted.restore()
+        return deleted
+
+    try:
+        with transaction.atomic():
+            return FavoriteProduct.objects.create(
+                customer=customer, product=product
+            )
+    except IntegrityError:
+        return FavoriteProduct.objects.get(customer=customer, product=product)
+
+
+@transaction.atomic
+def remove_favorite_product(*, customer: Customer, product_id: int) -> None:
+    """Soft-delete the favorite; removing a non-favorite is a no-op."""
+    FavoriteProduct.objects.filter(
+        customer=customer, product_id=product_id
+    ).delete()
 
 
 # ---------------------------------------------------------------------------

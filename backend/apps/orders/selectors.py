@@ -65,6 +65,51 @@ def list_orders_for_customer(customer_id: int) -> QuerySet[Order]:
     return Order.objects.filter(customer_id=customer_id).order_by("-created_at")
 
 
+def get_cancellation_status_info(order: Order) -> dict[str, Any]:
+    """Compute the customer-facing cancellation/refund state of an order."""
+    can_request_cancellation = (
+        order.payment_status == Order.PaymentStatus.PAID
+        and order.status in {Order.Status.PROCESSING, Order.Status.READY}
+        and not order.cancellation_requested
+    )
+
+    if order.payment_status == Order.PaymentStatus.REFUNDED:
+        state = "APPROVED_REFUNDED"
+        message = "مبلغ سفارش به حساب شما بازگردانده شد."
+    elif order.payment_status == Order.PaymentStatus.AWAITING_REFUND:
+        state = "APPROVED_AWAITING_REFUND"
+        message = (
+            "سفارش لغو شده و مبلغ آن در صف بازپرداخت کارت‌به‌کارت قرار دارد."
+        )
+    elif order.status == Order.Status.COMPLETED:
+        state = "REJECTED_OR_COMPLETED"
+        message = "سفارش تکمیل شده است و درخواست لغو آن قابل اعمال نیست."
+    elif order.cancellation_requested:
+        if order.status in {Order.Status.PROCESSING, Order.Status.READY}:
+            state = "REQUESTED_PENDING_REVIEW"
+            message = (
+                "درخواست لغو شما ثبت شده و در انتظار بررسی مدیر رستوران است."
+            )
+        else:
+            state = "REJECTED_OR_COMPLETED"
+            message = (
+                "سفارش تکمیل شده است و درخواست لغو آن قابل اعمال نیست."
+            )
+    else:
+        state = "NONE"
+        message = (
+            "در صورت نیاز می‌توانید درخواست لغو سفارش را ثبت کنید."
+            if can_request_cancellation
+            else "در وضعیت فعلی امکان درخواست لغو وجود ندارد."
+        )
+
+    return {
+        "can_request_cancellation": can_request_cancellation,
+        "state": state,
+        "message": message,
+    }
+
+
 def get_order_backoffice(order_id: int) -> Order:
     try:
         return _with_details().get(pk=order_id)

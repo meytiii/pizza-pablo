@@ -4,7 +4,7 @@ from typing import Any
 
 from rest_framework import serializers
 
-from apps.accounts.models import Customer, CustomerAddress
+from apps.accounts.models import Customer, CustomerAddress, CustomerNotification
 
 
 class OTPRequestSerializer(serializers.Serializer):
@@ -28,11 +28,24 @@ class CustomerProfileSerializer(serializers.ModelSerializer):
             "id",
             "phone",
             "full_name",
+            "birth_date",
             "is_blocked",
             "date_joined",
             "created_at",
         )
         read_only_fields = fields
+
+
+class CustomerProfileUpdateSerializer(serializers.Serializer):
+    """Customer-editable profile fields; ``phone`` is intentionally absent."""
+
+    full_name = serializers.CharField(
+        max_length=255,
+        required=False,
+        allow_blank=True,
+        trim_whitespace=False,
+    )
+    birth_date = serializers.DateField(required=False, allow_null=True)
 
 
 class CustomerAddressSerializer(serializers.ModelSerializer):
@@ -71,6 +84,43 @@ class OTPVerifyResponseSerializer(serializers.Serializer):
     user = CustomerProfileSerializer()
     access = serializers.CharField()
     refresh = serializers.CharField()
+
+
+class CustomerNotificationSerializer(serializers.ModelSerializer):
+    order_id = serializers.IntegerField(read_only=True, allow_null=True)
+
+    class Meta:
+        model = CustomerNotification
+        fields = (
+            "id",
+            "kind",
+            "title",
+            "message",
+            "order_id",
+            "is_read",
+            "read_at",
+            "created_at",
+        )
+        read_only_fields = fields
+
+
+class NotificationListResponseSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.CharField(allow_null=True)
+    previous = serializers.CharField(allow_null=True)
+    results = CustomerNotificationSerializer(many=True)
+
+
+class NotificationUnreadCountSerializer(serializers.Serializer):
+    unread_count = serializers.IntegerField()
+
+
+class NotificationReadAllResponseSerializer(serializers.Serializer):
+    updated_count = serializers.IntegerField()
+
+
+class NotificationListQuerySerializer(serializers.Serializer):
+    is_read = serializers.BooleanField(required=False)
 
 
 class TokenLogoutSerializer(serializers.Serializer):

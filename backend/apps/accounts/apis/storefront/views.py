@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
+    OpenApiParameter,
     OpenApiResponse,
     extend_schema,
     extend_schema_view,
 )
 from rest_framework import status
+from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -15,12 +18,19 @@ from rest_framework_simplejwt.views import TokenRefreshView as _SimpleJWTRefresh
 
 from apps.accounts import services, selectors, tokens
 from apps.accounts.throttles import OTPRequestThrottle, OTPVerifyThrottle
+from common.openapi import pagination_parameters
 from common.serializers import ErrorEnvelopeSerializer
 from common.views import StorefrontAPIView
 
 from .serializers import (
     CustomerAddressSerializer,
+    CustomerNotificationSerializer,
     CustomerProfileSerializer,
+    CustomerProfileUpdateSerializer,
+    NotificationListQuerySerializer,
+    NotificationListResponseSerializer,
+    NotificationReadAllResponseSerializer,
+    NotificationUnreadCountSerializer,
     OTPRequestResponseSerializer,
     OTPRequestSerializer,
     OTPVerifyResponseSerializer,
@@ -105,6 +115,117 @@ class MeView(StorefrontAPIView):
     )
     def get(self, request: Request) -> Response:
         return Response(CustomerProfileSerializer(request.user).data)
+
+    @extend_schema(
+        tags=["Storefront — Auth"],
+        operation_id="storefront_auth_me_update",
+        summary="Update the customer's full name and birth date",
+        request=CustomerProfileUpdateSerializer,
+        responses={
+            200: CustomerProfileSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def patch(self, request: Request) -> Response:
+        serializer = CustomerProfileUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        customer = services.update_customer_profile(
+            customer=request.user,
+            full_name=serializer.validated_data.get("full_name"),
+            birth_date=serializer.validated_data.get("birth_date"),
+        )
+        return Response(CustomerProfileSerializer(customer).data)
+
+
+class NotificationListView(StorefrontAPIView):
+    @extend_schema(
+        tags=["Storefront — Notifications"],
+        operation_id="storefront_notifications_list",
+        summary="List the customer's in-app notifications",
+        parameters=pagination_parameters()
+        + [
+            OpenApiParameter(
+                "is_read",
+                OpenApiTypes.BOOL,
+                description="Filter by read state; omit to return both.",
+            )
+        ],
+        responses={
+            200: NotificationListResponseSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        query = NotificationListQuerySerializer(data=request.query_params.dict())
+        query.is_valid(raise_exception=True)
+        qs = selectors.list_notifications_for_customer(
+            request.user.pk,
+            is_read=query.validated_data.get("is_read"),
+        )
+        paginator = LimitOffsetPagination()
+        page = paginator.paginate_queryset(qs, request)
+        return paginator.get_paginated_response(
+            CustomerNotificationSerializer(page, many=True).data
+        )
+
+
+class NotificationUnreadCountView(StorefrontAPIView):
+    @extend_schema(
+        tags=["Storefront — Notifications"],
+        operation_id="storefront_notifications_unread_count",
+        summary="Return the customer's unread notification count",
+        responses={
+            200: NotificationUnreadCountSerializer,
+            401: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        return Response(
+            {
+                "unread_count": selectors.count_unread_notifications(
+                    request.user.pk
+                )
+            }
+        )
+
+
+class NotificationReadView(StorefrontAPIView):
+    @extend_schema(
+        tags=["Storefront — Notifications"],
+        operation_id="storefront_notifications_read",
+        summary="Mark one notification as read",
+        request=None,
+        responses={
+            200: CustomerNotificationSerializer,
+            401: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request, pk: int) -> Response:
+        notification = services.mark_notification_read(
+            customer=request.user, notification_id=pk
+        )
+        return Response(CustomerNotificationSerializer(notification).data)
+
+
+class NotificationReadAllView(StorefrontAPIView):
+    @extend_schema(
+        tags=["Storefront — Notifications"],
+        operation_id="storefront_notifications_read_all",
+        summary="Mark every unread notification as read",
+        request=None,
+        responses={
+            200: NotificationReadAllResponseSerializer,
+            401: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        updated_count = services.mark_all_notifications_read(customer=request.user)
+        return Response({"updated_count": updated_count})
 
 
 class AddressListCreateView(StorefrontAPIView):

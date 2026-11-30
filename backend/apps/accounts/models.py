@@ -54,6 +54,7 @@ class CustomerManager(BaseUserManager):
 class Customer(AbstractBaseUser, PermissionsMixin):
     phone = models.CharField(max_length=15, unique=True, db_index=True)
     full_name = models.CharField(max_length=255, blank=True)
+    birth_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     is_blocked = models.BooleanField(default=False)
@@ -102,6 +103,52 @@ class CustomerAddress(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.customer.phone}: {self.address_text[:40]}"
+
+
+class CustomerNotification(BaseModel):
+    class Kind(models.TextChoices):
+        ORDER_PAID = "ORDER_PAID", "Order paid"
+        ORDER_READY = "ORDER_READY", "Order ready"
+        ORDER_PREP_TIME_CHANGED = (
+            "ORDER_PREP_TIME_CHANGED",
+            "Order prep time changed",
+        )
+        ORDER_CANCELED = "ORDER_CANCELED", "Order canceled"
+        ORDER_REFUNDED = "ORDER_REFUNDED", "Order refunded"
+        PROMO = "PROMO", "Promo"
+        SYSTEM = "SYSTEM", "System"
+
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    kind = models.CharField(max_length=32, choices=Kind.choices)
+    title = models.CharField(max_length=150)
+    message = models.TextField()
+    order = models.ForeignKey(
+        "orders.Order",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="notifications",
+    )
+    is_read = models.BooleanField(default=False, db_index=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(BaseModel.Meta):
+        ordering = ("-created_at",)
+        indexes = [
+            models.Index(
+                fields=["customer", "is_read", "-created_at"],
+                name="notif_cust_read_created_idx",
+            ),
+        ]
+        verbose_name = "Customer Notification"
+        verbose_name_plural = "Customer Notifications"
+
+    def __str__(self) -> str:
+        return f"{self.customer.phone}: {self.title}"
 
 
 class CustomerNote(BaseModel):

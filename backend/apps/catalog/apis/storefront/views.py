@@ -2,13 +2,18 @@ from __future__ import annotations
 
 from django.conf import settings
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    OpenApiResponse,
+    extend_schema,
+)
+from rest_framework import status
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from apps.catalog import selectors
+from apps.catalog import selectors, services
 from apps.catalog.cache import (
     build_search_cache_key,
     get_cached_response,
@@ -26,6 +31,7 @@ from common.serializers import ErrorEnvelopeSerializer
 from common.views import StorefrontAPIView
 
 from .serializers import (
+    FavoriteProductResponseSerializer,
     LuckyWheelResponseSerializer,
     MenuResponseSerializer,
     ProductDetailPublicSerializer,
@@ -37,6 +43,64 @@ from .serializers import (
     ProductSummaryPublicSerializer,
     UpsellResponseSerializer,
 )
+
+class FavoriteProductListView(StorefrontAPIView):
+    @extend_schema(
+        tags=["Storefront — Catalog"],
+        operation_id="storefront_catalog_favorites_list",
+        summary="List the customer's favorite products",
+        description=(
+            "Returns publicly visible favorites, newest first. HIDDEN or "
+            "deleted products and products in inactive categories are omitted; "
+            "OUT_OF_STOCK products are included with their current status and "
+            "pricing."
+        ),
+        responses={
+            200: ProductSummaryPublicSerializer(many=True),
+            401: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        products = selectors.list_favorite_products_for_customer(request.user.pk)
+        return Response(ProductSummaryPublicSerializer(products, many=True).data)
+
+
+class FavoriteProductToggleView(StorefrontAPIView):
+    @extend_schema(
+        tags=["Storefront — Catalog"],
+        operation_id="storefront_catalog_favorite_add",
+        summary="Add or restore a product in the customer's favorites",
+        request=None,
+        responses={
+            201: FavoriteProductResponseSerializer,
+            401: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request, product_id: int) -> Response:
+        services.add_favorite_product(
+            customer=request.user, product_id=product_id
+        )
+        return Response(
+            {"product_id": product_id, "is_favorite": True},
+            status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(
+        tags=["Storefront — Catalog"],
+        operation_id="storefront_catalog_favorite_remove",
+        summary="Remove a product from the customer's favorites",
+        responses={
+            204: OpenApiResponse(description="Favorite removed."),
+            401: ErrorEnvelopeSerializer,
+        },
+    )
+    def delete(self, request: Request, product_id: int) -> Response:
+        services.remove_favorite_product(
+            customer=request.user, product_id=product_id
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class CatalogPagination(LimitOffsetPagination):
     """Bound page size so a single request cannot materialize the whole catalog."""

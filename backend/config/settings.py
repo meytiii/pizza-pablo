@@ -249,6 +249,10 @@ SPECTACULAR_SETTINGS = {
         "OrderPaymentStatusEnum": "apps.orders.models.Order.PaymentStatus",
         "OrderDeliveryTypeEnum": "apps.orders.models.Order.DeliveryType",
         "PaymentStatusEnum": "apps.payments.models.Payment.Status",
+        "CustomerNotificationKindEnum": (
+            "apps.accounts.models.CustomerNotification.Kind"
+        ),
+        "MediaAssetKindEnum": "apps.cms.constants.MEDIA_ASSET_KIND_CHOICES",
     },
 }
 

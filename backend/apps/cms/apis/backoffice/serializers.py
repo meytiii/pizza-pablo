@@ -23,6 +23,7 @@ class RestaurantSettingsSerializer(serializers.ModelSerializer):
         fields = (
             "open_time",
             "close_time",
+            "support_phone",
             "is_temporarily_closed",
             "in_zone_delivery_fee",
             "out_zone_delivery_fee",

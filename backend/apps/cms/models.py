@@ -29,6 +29,7 @@ class RestaurantSettings(models.Model):
     min_delivery_order_amount = models.PositiveIntegerField(default=0)
     packaging_fee = models.PositiveIntegerField(default=0)
     prep_time_buffer_minutes = models.PositiveSmallIntegerField(default=5)
+    support_phone = models.CharField(max_length=20, blank=True, default="")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

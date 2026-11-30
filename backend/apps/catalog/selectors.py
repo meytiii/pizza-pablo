@@ -14,7 +14,7 @@ from .constants import (
     CACHE_TIMEOUT_SECONDS,
 )
 from .exceptions import CategoryNotFoundError, ProductNotFoundError
-from .models import AddOn, Category, Product, ProductAddOn
+from .models import AddOn, Category, FavoriteProduct, Product, ProductAddOn
 from .search import (
     AUTOCOMPLETE_ORDERING,
     annotate_sales_count,
@@ -377,6 +377,25 @@ def suggest_public_products_with_correction(
         return queryset, None
 
     return queryset, get_did_you_mean(term)
+
+
+# ---------------------------------------------------------------------------
+# Storefront — favorites
+# ---------------------------------------------------------------------------
+def list_favorite_products_for_customer(customer_id: int) -> QuerySet[Product]:
+    """Publicly visible favorites, newest first.
+
+    HIDDEN/deleted products and products in inactive/deleted categories are
+    omitted; OUT_OF_STOCK products stay visible with their current status.
+    """
+    return (
+        get_public_product_queryset()
+        .filter(
+            favorited_by__customer_id=customer_id,
+            favorited_by__deleted_at__isnull=True,
+        )
+        .order_by("-favorited_by__created_at", "-favorited_by__pk")
+    )
 
 
 # ---------------------------------------------------------------------------

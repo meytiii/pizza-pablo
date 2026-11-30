@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.orders import selectors
 from apps.orders.models import Order, OrderItem, OrderItemAddOn
 
 
@@ -39,8 +41,23 @@ class OrderItemReadSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class CancellationStatusInfoSerializer(serializers.Serializer):
+    can_request_cancellation = serializers.BooleanField()
+    state = serializers.ChoiceField(
+        choices=[
+            "NONE",
+            "REQUESTED_PENDING_REVIEW",
+            "APPROVED_AWAITING_REFUND",
+            "APPROVED_REFUNDED",
+            "REJECTED_OR_COMPLETED",
+        ]
+    )
+    message = serializers.CharField()
+
+
 class OrderReadSerializer(serializers.ModelSerializer):
     items = OrderItemReadSerializer(many=True)
+    cancellation_status_info = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -69,10 +86,15 @@ class OrderReadSerializer(serializers.ModelSerializer):
             "cancellation_requested",
             "cancellation_request_reason",
             "cancellation_requested_at",
+            "cancellation_status_info",
             "created_at",
             "items",
         )
         read_only_fields = fields
+
+    @extend_schema_field(CancellationStatusInfoSerializer)
+    def get_cancellation_status_info(self, obj: Order) -> dict[str, Any]:
+        return selectors.get_cancellation_status_info(obj)
 
 
 # ---------------------------------------------------------------------------

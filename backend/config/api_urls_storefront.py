@@ -13,6 +13,10 @@ def storefront_root(request: HttpRequest) -> JsonResponse:
 urlpatterns = [
     path("", storefront_root, name="storefront-root"),
     path("auth/", include("apps.accounts.apis.storefront.urls")),
+    path(
+        "notifications/",
+        include("apps.accounts.apis.storefront.notification_urls"),
+    ),
     path("cms/", include("apps.cms.apis.storefront.urls")),
     path("catalog/", include("apps.catalog.apis.storefront.urls")),
     path("orders/", include("apps.orders.apis.storefront.urls")),

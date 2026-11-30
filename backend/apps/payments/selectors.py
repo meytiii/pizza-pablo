@@ -4,11 +4,19 @@ from typing import Any
 
 from django.db.models import QuerySet
 
+from common.exceptions import NotFoundError
+
 from .models import Payment
 
 
 def get_payment_by_authority(authority: str) -> Payment:
-    return Payment.objects.select_related("order").get(authority=authority)
+    try:
+        return Payment.objects.select_related("order").get(authority=authority)
+    except Payment.DoesNotExist:
+        raise NotFoundError(
+            message="تراکنش مورد نظر یافت نشد.",
+            code="PAYMENT_NOT_FOUND",
+        )
 
 
 def get_pending_payment_for_order(order_id: int) -> Payment | None:

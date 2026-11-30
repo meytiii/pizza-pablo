@@ -3,7 +3,8 @@ from __future__ import annotations
 import hmac
 import logging
 import re
-from typing import Any
+from datetime import date
+from typing import TYPE_CHECKING, Any
 
 from django.db import transaction
 from django.utils import timezone
@@ -19,8 +20,11 @@ from .exceptions import (
     OTPExpiredError,
     OTPInvalidError,
 )
-from .models import Customer, CustomerAddress, CustomerNote
+from .models import Customer, CustomerAddress, CustomerNote, CustomerNotification
 from .tasks import send_otp_sms
+
+if TYPE_CHECKING:
+    from apps.orders.models import Order
 
 logger = logging.getLogger(__name__)
 
@@ -231,6 +235,116 @@ def delete_address(*, customer: Customer, address_id: int) -> None:
             code="ADDRESS_NOT_FOUND",
         )
     address.soft_delete()
+
+
+# ---------------------------------------------------------------------------
+# Customer profile
+# ---------------------------------------------------------------------------
+@transaction.atomic
+def update_customer_profile(
+    customer: Customer,
+    full_name: str | None = None,
+    birth_date: date | None = None,
+) -> Customer:
+    """Update the customer-editable profile fields.
+
+    ``phone`` stays read-only. A provided ``full_name`` must not be blank and
+    ``birth_date`` may not be in the future. A ``None`` value means the field
+    was not provided and is left unchanged.
+    """
+    locked = Customer.objects.select_for_update().get(pk=customer.pk)
+    update_fields: list[str] = []
+
+    if full_name is not None:
+        cleaned = full_name.strip()
+        if not cleaned:
+            raise ValidationError(
+                message="نام و نام خانوادگی نمی‌تواند خالی باشد.",
+                details={"full_name": "این فیلد نمی‌تواند خالی باشد."},
+            )
+        locked.full_name = cleaned
+        update_fields.append("full_name")
+
+    if birth_date is not None:
+        if birth_date > timezone.localdate():
+            raise ValidationError(
+                message="تاریخ تولد نمی‌تواند در آینده باشد.",
+                details={"birth_date": "تاریخ تولد نمی‌تواند در آینده باشد."},
+            )
+        locked.birth_date = birth_date
+        update_fields.append("birth_date")
+
+    if update_fields:
+        update_fields.append("updated_at")
+        locked.save(update_fields=update_fields)
+
+    return locked
+
+
+# ---------------------------------------------------------------------------
+# In-app notifications
+# ---------------------------------------------------------------------------
+def _publish_notification_event(notification: CustomerNotification) -> None:
+    """Best-effort SSE fan-out; order notifications use the order channel."""
+    if notification.order_id is None:
+        return
+
+    from apps.orders.sse import publish_notification_event
+
+    publish_notification_event(notification)
+
+
+def create_customer_notification(
+    *,
+    customer: Customer,
+    kind: str,
+    title: str,
+    message: str,
+    order: "Order | None" = None,
+) -> CustomerNotification:
+    """Persist an in-app notification and publish it after the transaction."""
+    notification = CustomerNotification.objects.create(
+        customer=customer,
+        kind=kind,
+        title=title,
+        message=message,
+        order=order,
+    )
+    transaction.on_commit(
+        lambda: _publish_notification_event(notification)
+    )
+    return notification
+
+
+@transaction.atomic
+def mark_notification_read(
+    *, customer: Customer, notification_id: int
+) -> CustomerNotification:
+    try:
+        notification = CustomerNotification.objects.select_for_update().get(
+            pk=notification_id, customer=customer
+        )
+    except CustomerNotification.DoesNotExist:
+        raise NotFoundError(
+            message="اعلان یافت نشد.",
+            code="NOTIFICATION_NOT_FOUND",
+        )
+
+    if not notification.is_read:
+        notification.is_read = True
+        notification.read_at = timezone.now()
+        notification.save(update_fields=["is_read", "read_at", "updated_at"])
+
+    return notification
+
+
+@transaction.atomic
+def mark_all_notifications_read(*, customer: Customer) -> int:
+    """Mark every unread notification of the customer as read."""
+    now = timezone.now()
+    return CustomerNotification.objects.filter(
+        customer=customer, is_read=False
+    ).update(is_read=True, read_at=now, updated_at=now)
 
 
 # ---------------------------------------------------------------------------

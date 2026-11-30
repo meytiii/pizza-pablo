@@ -45,6 +45,7 @@ def get_restaurant_status() -> dict[str, Any]:
         "is_temporarily_closed": settings.is_temporarily_closed,
         "open_time": settings.open_time.strftime("%H:%M"),
         "close_time": settings.close_time.strftime("%H:%M"),
+        "support_phone": settings.support_phone,
         "in_zone_delivery_fee": settings.in_zone_delivery_fee,
         "out_zone_delivery_fee": settings.out_zone_delivery_fee,
         "min_delivery_order_amount": settings.min_delivery_order_amount,

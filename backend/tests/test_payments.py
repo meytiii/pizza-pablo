@@ -86,6 +86,21 @@ class TestVerify:
             )
 
 
+class TestPaymentStatus:
+    def test_unknown_authority_returns_404(
+        self, authed_client, db, customer
+    ):
+        response = authed_client.get(
+            "/api/v1/storefront/payments/status/UNKNOWN-AUTHORITY/"
+        )
+
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "PAYMENT_NOT_FOUND"
+        assert response.json()["error"]["message"] == (
+            "تراکنش مورد نظر یافت نشد."
+        )
+
+
 class TestStart:
     def test_start_success(self, db, pending_order):
         with patch(

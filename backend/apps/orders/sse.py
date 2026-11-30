@@ -78,6 +78,35 @@ def publish_order_event(order: Order, event_type: str) -> None:
         )
 
 
+def publish_notification_event(notification: Any) -> None:
+    """Publish a customer notification to that order's tracking channel."""
+    if notification.order_id is None:
+        return
+
+    payload = json.dumps(
+        {
+            "event_type": "notification.created",
+            "notification_id": notification.pk,
+            "kind": notification.kind,
+            "title": notification.title,
+            "message": notification.message,
+            "order_id": notification.order_id,
+            "is_read": notification.is_read,
+            "created_at": notification.created_at.isoformat(),
+            "timestamp": timezone.now().isoformat(),
+        }
+    )
+    try:
+        get_redis().publish(order_channel(notification.order_id), payload)
+    except (RedisError, OSError, ValueError):
+        logger.warning(
+            "Could not publish notification %s for order %s.",
+            notification.pk,
+            notification.order_id,
+            exc_info=True,
+        )
+
+
 def make_sse_response(channels: list[str]) -> StreamingHttpResponse:
     """Build the standard no-cache SSE response for the given channels."""
     response = StreamingHttpResponse(

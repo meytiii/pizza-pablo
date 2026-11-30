@@ -28,6 +28,11 @@
   - [۳. ارسال/تحویل حضوری و مدیریت آدرس](#سناریو-۳--ارسال-در مقابل-تحویل-حضوری-و-قواعد-آدرس)
   - [۴. Checkout، پرداخت زرین‌پال و شکست/تلاش مجدد](#سناریو-۴--checkout-پرداخت-زرینپال-و-شکستتلاش-مجدد)
   - [۵. پیگیری زنده و اقدامات پس از سفارش](#سناریو-۵--پیگیری-زنده-و-اقدامات-پس-از-سفارش)
+- [۳. حساب کاربری: پروفایل، علاقه‌مندی و اعلان‌ها](#۳-حساب-کاربری-پروفایل-علاقهمندی-و-اعلانها)
+  - [۳.۱ ویرایش پروفایل](#۳۱-ویرایش-پروفایل)
+  - [۳.۲ محصولات علاقه‌مندی](#۳۲-محصولات-علاقهمندی)
+  - [۳.۳ مرکز اعلان‌های درون‌برنامه‌ای](#۳۳-مرکز-اعلانهای-درونبرنامهای)
+  - [۳.۴ وضعیت لغو/بازپرداخت و شماره پشتیبانی](#۳۴-وضعیت-لغوبازپرداخت-و-شماره-پشتیبانی)
 - [پیوست الف — نقشه کامل endpointها](#پیوست-الف--نقشه-کامل-endpointها)
 - [پیوست ب — جدول کدهای خطا](#پیوست-ب--جدول-کدهای-خطا)
 - [پیوست ج — چک‌لیست اتصال فرانت‌اند](#پیوست-ج--چکلیست-اتصال-فرانتاند)
@@ -243,7 +248,7 @@ GET /api/v1/storefront/auth/addresses/
 | درخواست OTP و بعد تأیید بدون درخواست | `400 OTP_EXPIRED` |
 | ورود با شماره‌ای که حساب blocked دارد | OTP ارسال می‌شود، تأیید کد انجام می‌شود، سپس `403 ACCOUNT_BLOCKED` و توکن صادر نمی‌شود. کد مصرف شده است |
 | ورود با حساب `is_active=False` | `403 ACCOUNT_INACTIVE` بعد از مصرف کد |
-| تلاش برای ویرایش نام در ثبت‌نام | وجود ندارد؛ `full_name` فقط از CRM پنل مدیریت قابل تغییر است |
+| ویرایش نام/تاریخ تولد | از طریق `PATCH /auth/me/` (بخش ۳.۱)؛ `phone` فقط خواندنی است |
 
 > نکته امنیتی/تجربه کاربری: درخواست OTP برای شماره‌های مسدود هم پیامک می‌فرستد و پاسخ یکسان است؛ این کار از افشای وجود/عدم وجود حساب جلوگیری می‌کند، ولی سهمیه پیامک را مصرف می‌کند.
 
@@ -254,8 +259,9 @@ GET /api/v1/storefront/auth/addresses/
 1. `POST /auth/otp/request/` با همان شماره.
 2. `POST /auth/otp/verify/` با کد جدید.
 3. `get_or_create` رکورد موجود را برمی‌گرداند؛ حساب تکراری ساخته نمی‌شود.
-4. `GET /auth/me/` پروفایل و `GET /auth/addresses/` آدرس‌های ذخیره‌شده را برمی‌گرداند.
+4. `GET /auth/me/` پروفایل (شامل `full_name` و `birth_date`) و `GET /auth/addresses/` آدرس‌های ذخیره‌شده را برمی‌گرداند.
 5. `GET /orders/` سفارش‌های قبلی را برمی‌گرداند (به‌ترتیب نزولی تاریخ ایجاد).
+6. مشتری می‌تواند از `PATCH /auth/me/` نام و تاریخ تولد را ویرایش کند (بخش ۳.۱).
 
 نکات:
 
@@ -462,6 +468,7 @@ GET /api/v1/storefront/cms/restaurant-status/
   "is_temporarily_closed": false,
   "open_time": "11:00",
   "close_time": "01:00",
+  "support_phone": "021-12345678",
   "in_zone_delivery_fee": 50000,
   "out_zone_delivery_fee": 100000,
   "min_delivery_order_amount": 150000,
@@ -479,6 +486,8 @@ GET /api/v1/storefront/cms/restaurant-status/
 - محاسبه با ساعت محلی سرور (Asia/Tehran) انجام می‌شود.
 
 نکته: بسته بودن رستوران، **دیدن منو را مسدود نمی‌کند**؛ فقط `POST /orders/` و شروع/تلاش مجدد پرداخت را رد می‌کند.
+
+`support_phone` شماره مستقیم پشتیبانی رستوران است و در پنل مدیریت قابل ویرایش است؛ اگر مدیر آن را تنظیم نکرده باشد، رشته خالی برمی‌گردد. فرانت باید در صفحه پیگیری سفارش و پیام‌های لغو/بازپرداخت، لینک تماس با این شماره را نمایش دهد.
 
 #### ۱.۲ دیدن منو
 
@@ -1059,7 +1068,7 @@ Authorization: Bearer <access>
 
 - فقط پرداخت سفارش خود کاربر.
 - پرداخت متعلق به کاربر دیگر → `403` («این تراکنش متعلق به شما نیست.»).
-- Authority ناموجود در کد به خطای ۴۰۴ نگاشت نشده و به خطای داخلی سرور می‌رسد؛ فرانت باید این حالت را به‌عنوان «تراکنش نامعتبر» نمایش دهد.
+- Authority ناموجود → `404 PAYMENT_NOT_FOUND` با پیام «تراکنش مورد نظر یافت نشد.»؛ دیگر خطای ۵۰۰ رخ نمی‌دهد. فرانت این حالت را «تراکنش نامعتبر» نمایش دهد.
 
 #### ۴.۵ شکست پرداخت و تلاش مجدد
 
@@ -1207,7 +1216,7 @@ Authorization: Bearer <access>
 
 - `cancellation_requested = true`
 - `cancellation_request_reason` و `cancellation_requested_at` ثبت می‌شوند
-- پاسخ، سفارش به‌روزرسانی‌شده است
+- پاسخ، سفارش به‌روزرسانی‌شده و شامل `cancellation_status_info` است (بخش ۳.۴)
 - رویداد `order.cancellation_requested` منتشر می‌شود
 
 مهم:
@@ -1291,6 +1300,186 @@ Authorization: Bearer <access>
 
 ---
 
+## ۳. حساب کاربری: پروفایل، علاقه‌مندی و اعلان‌ها
+
+این بخش قابلیت‌های شخصی حساب مشتری را پوشش می‌دهد: ویرایش پروفایل، نشان‌کردن محصولات مورد علاقه، مرکز اعلان‌های درون‌برنامه‌ای و وضعیت شفاف لغو/بازپرداخت.
+
+### ۳.۱ ویرایش پروفایل
+
+```
+GET /api/v1/storefront/auth/me/
+Authorization: Bearer <access>
+```
+
+```json
+{
+  "id": 7,
+  "phone": "09120000000",
+  "full_name": "علی رضایی",
+  "birth_date": "1995-04-12",
+  "is_blocked": false,
+  "date_joined": "2026-11-01T10:00:00+03:30",
+  "created_at": "2026-11-01T10:00:00+03:30"
+}
+```
+
+```
+PATCH /api/v1/storefront/auth/me/
+Authorization: Bearer <access>
+Content-Type: application/json
+
+{ "full_name": "علی رضایی", "birth_date": "1995-04-12" }
+```
+
+قواعد:
+
+| ورودی | رفتار |
+| --- | --- |
+| `full_name` | فاصله‌های ابتدا/انتها حذف می‌شود؛ رشته خالی یا فقط فاصله → `422 VALIDATION_ERROR` |
+| `birth_date` | تاریخ معتبر (`YYYY-MM-DD`)؛ تاریخ آینده → `422 VALIDATION_ERROR` با پیام «تاریخ تولد نمی‌تواند در آینده باشد.» |
+| تاریخ با فرمت نامعتبر | `400 INVALID` (خطای serializer) |
+| `birth_date: null` یا حذف فیلد | مقدار فعلی **تغییر نمی‌کند**؛ پاک‌کردن تاریخ تولد از این endpoint پشتیبانی نمی‌شود |
+| `phone` | فقط خواندنی است؛ ارسال آن نادیده گرفته می‌شود و شماره تغییر نمی‌کند |
+| بدنه خالی | `200` و بدون تغییر |
+| بدون JWT | `401` |
+
+- پاسخ موفق، پروفایل کامل به‌روزرسانی‌شده با همان ساختار `GET /auth/me/` است.
+- تغییرات در همان تراکنش با قفل ردیف مشتری اعمال می‌شوند.
+
+### ۳.۲ محصولات علاقه‌مندی
+
+```
+POST   /api/v1/storefront/catalog/products/<product_id>/favorite/
+DELETE /api/v1/storefront/catalog/products/<product_id>/favorite/
+GET    /api/v1/storefront/catalog/favorites/
+Authorization: Bearer <access>
+```
+
+پاسخ افزودن (`201`):
+
+```json
+{ "product_id": 10, "is_favorite": true }
+```
+
+پاسخ حذف: `204 No Content`.
+
+پاسخ فهرست: آرایه‌ای از محصولات با ساختار خلاصه محصول (همان `ProductSummaryPublicSerializer`: `id`, `name`, `slug`, `price`, `compare_at_price`, `discount_percent`, `status`, `image_url`, `category`)، مرتب‌شده از جدیدترین علاقه‌مندی به قدیمی‌تر.
+
+قواعد:
+
+| سناریو | رفتار |
+| --- | --- |
+| افزودن محصول موجود | `201`؛ اگر قبلاً علاقه‌مندی فعال باشد، همان ردیف برگردانده می‌شود (idempotent) |
+| افزودن دوباره بعد از حذف | ردیف soft-delete‌شده **بازیابی** می‌شود؛ ردیف تکراری ساخته نمی‌شود |
+| محصول `HIDDEN` | `404 PRODUCT_NOT_FOUND` |
+| محصول حذف‌شده یا ناموجود | `404 PRODUCT_NOT_FOUND` |
+| محصول `OUT_OF_STOCK` | افزودن مجاز است و در فهرست با وضعیت و قیمت فعلی نمایش داده می‌شود |
+| محصول در دسته غیرفعال/حذف‌شده | افزودن مجاز است ولی در فهرست نمایش داده نمی‌شود تا دسته دوباره فعال شود |
+| حذف محصولی که جزو علاقه‌مندی‌ها نیست | `204` بدون خطا (idempotent) |
+| فهرست کاربر دیگر | هرگز نمایش داده نمی‌شود |
+| بدون JWT | `401` |
+
+- فهرست فقط محصولات عمومی قابل کشف را برمی‌گرداند: `HIDDEN`، حذف‌شده و محصولات دسته غیرفعال/حذف‌شده حذف می‌شوند.
+- حذف علاقه‌مندی، محصول یا سفارش‌های قبلی را تحت تأثیر قرار نمی‌دهد.
+
+### ۳.۳ مرکز اعلان‌های درون‌برنامه‌ای
+
+اعلان‌ها برای هر مشتری به‌صورت پایدار ذخیره می‌شوند و در پنل حساب او قابل مشاهده‌اند.
+
+#### اعلان‌های خودکار
+
+| رویداد | `kind` | عنوان | نمونه پیام |
+| --- | --- | --- | --- |
+| تأیید موفق پرداخت | `ORDER_PAID` | «پرداخت سفارش موفق بود» | «سفارش شما با شماره روزانه ۱۲ ثبت و به آشپزخانه ارسال شد.» |
+| آماده‌شدن سفارش | `ORDER_READY` | «سفارش شما آماده است» | «سفارش شما آماده تحویل/ارسال است.» |
+| تغییر زمان آماده‌سازی توسط مدیر | `ORDER_PREP_TIME_CHANGED` | «زمان آماده‌سازی به‌روزرسانی شد» | «زمان آماده‌سازی سفارش شما به ۳۰ دقیقه تغییر کرد.» |
+| لغو سفارش پرداخت‌شده توسط مدیر | `ORDER_CANCELED` | «سفارش شما لغو شد» | «سفارش شما توسط رستوران لغو شد و مبلغ آن در صف بازپرداخت قرار دارد.» |
+| ثبت بازپرداخت دستی | `ORDER_REFUNDED` | «بازپرداخت انجام شد» | «مبلغ سفارش شما بازپرداخت شد. کد پیگیری: 123456» |
+
+- `PROMO` و `SYSTEM` برای اعلان‌های آینده (تخفیف/اطلاعیه) رزرو شده‌اند و در این نسخه تولید خودکار ندارند.
+- لغو سفارش **پرداخت‌نشده** توسط مدیر اعلان `ORDER_CANCELED` تولید نمی‌کند.
+- اعلان‌های مرتبط با سفارش، بعد از commit تراکنش روی کانال `fastfood:sse:order:<order_id>` با رویداد `notification.created` منتشر می‌شوند. این رویداد بازپخش نمی‌شود؛ فرانت باید در اتصال مجدد فهرست اعلان‌ها را دوباره بگیرد.
+
+#### Endpointها
+
+```
+GET  /api/v1/storefront/notifications/?is_read=&limit=&offset=
+GET  /api/v1/storefront/notifications/unread-count/
+POST /api/v1/storefront/notifications/<id>/read/
+POST /api/v1/storefront/notifications/read-all/
+Authorization: Bearer <access>
+```
+
+پاسخ فهرست (صفحه‌بندی `LimitOffsetPagination`، پیش‌فرض ۲۰، جدیدترین اول):
+
+```json
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 31,
+      "kind": "ORDER_READY",
+      "title": "سفارش شما آماده است",
+      "message": "سفارش شما آماده تحویل/ارسال است.",
+      "order_id": 12,
+      "is_read": false,
+      "read_at": null,
+      "created_at": "2026-11-27T12:30:00+03:30"
+    }
+  ]
+}
+```
+
+قواعد:
+
+| Endpoint | رفتار |
+| --- | --- |
+| `GET /notifications/` | فقط اعلان‌های خود مشتری؛ `is_read=true/false` فیلتر اختیاری |
+| `GET /notifications/unread-count/` | `{ "unread_count": 3 }` |
+| `POST /notifications/<id>/read/` | اعلان را خوانده می‌کند و آبجکت به‌روزرسانی‌شده را برمی‌گرداند؛ تکرار آن بی‌خطر است |
+| `POST /notifications/read-all/` | همه اعلان‌های خوانده‌نشده را می‌خواند و `{ "updated_count": 3 }` برمی‌گرداند |
+| اعلان متعلق به مشتری دیگر/ناموجود | `404 NOTIFICATION_NOT_FOUND` |
+| بدون JWT | `401` |
+
+- `read_at` هنگام اولین خواندن ثبت می‌شود و در خواندن دوباره تغییر نمی‌کند.
+- اعلان‌های یک مشتری هرگز در فهرست یا شمارش مشتری دیگر دیده نمی‌شوند.
+
+### ۳.۴ وضعیت لغو/بازپرداخت و شماره پشتیبانی
+
+همه پاسخ‌های سفارش (فهرست، جزئیات، ثبت سفارش و درخواست لغو) یک آبجکت محاسبه‌شده و فقط‌خواندنی به نام `cancellation_status_info` دارند:
+
+```json
+{
+  "can_request_cancellation": true,
+  "state": "NONE",
+  "message": "در صورت نیاز می‌توانید درخواست لغو سفارش را ثبت کنید."
+}
+```
+
+`can_request_cancellation` فقط وقتی `true` است که:
+
+- `payment_status == "PAID"`، و
+- `status` یکی از `PROCESSING` یا `READY` باشد، و
+- `cancellation_requested == false` باشد.
+
+حالت‌های `state`:
+
+| state | شرایط | پیام برای مشتری |
+| --- | --- | --- |
+| `NONE` | درخواستی ثبت نشده و سفارش refunded/awaiting نیست | اگر مجاز باشد: «در صورت نیاز می‌توانید درخواست لغو سفارش را ثبت کنید.»؛ وگرنه «در وضعیت فعلی امکان درخواست لغو وجود ندارد.» |
+| `REQUESTED_PENDING_REVIEW` | درخواست ثبت شده و سفارش هنوز `PROCESSING`/`READY` است | «درخواست لغو شما ثبت شده و در انتظار بررسی مدیر رستوران است.» |
+| `APPROVED_AWAITING_REFUND` | `payment_status == "AWAITING_REFUND"` | «سفارش لغو شده و مبلغ آن در صف بازپرداخت کارت‌به‌کارت قرار دارد.» |
+| `APPROVED_REFUNDED` | `payment_status == "REFUNDED"` | «مبلغ سفارش به حساب شما بازگردانده شد.» |
+| `REJECTED_OR_COMPLETED` | سفارش `COMPLETED` است، یا درخواست ثبت شده ولی سفارش دیگر قابل لغو نیست | «سفارش تکمیل شده است و درخواست لغو آن قابل اعمال نیست.» |
+
+- اولویت تشخیص: `REFUNDED` → `AWAITING_REFUND` → `COMPLETED` → درخواست در جریان → سایر حالت‌ها.
+- حالت‌های `APPROVED_*` حتی وقتی مدیر بدون درخواست مشتری سفارش را لغو/بازپرداخت کند هم نمایش داده می‌شوند.
+- `support_phone` در `GET /cms/restaurant-status/` برای تماس فوری در همین صفحه استفاده می‌شود.
+
+---
+
 ## پیوست الف — نقشه کامل endpointها
 
 همه مسیرها با پیشوند `/api/v1/storefront` هستند.
@@ -1303,16 +1492,25 @@ Authorization: Bearer <access>
 | POST | `/auth/otp/verify/` | عمومی | تأیید کد، ساخت خودکار حساب، صدور JWT |
 | POST | `/auth/token/refresh/` | عمومی | چرخش refresh و صدور access جدید |
 | POST | `/auth/token/logout/` | عمومی | بلک‌لیست refresh؛ همیشه `204` |
-| GET | `/auth/me/` | JWT | پروفایل مشتری |
+| GET/PATCH | `/auth/me/` | JWT | مشاهده/ویرایش نام و تاریخ تولد (phone فقط خواندنی) |
 | GET/POST | `/auth/addresses/` | JWT | فهرست/ساخت آدرس (حداکثر ۴) |
 | GET/PATCH/DELETE | `/auth/addresses/<id>/` | JWT | مشاهده/ویرایش/حذف نرم |
 | POST | `/auth/addresses/<id>/set-default/` | JWT | انتخاب پیش‌فرض |
+
+### اعلان‌ها
+
+| متد | مسیر | احراز هویت | توضیح |
+| --- | --- | --- | --- |
+| GET | `/notifications/?is_read=&limit=&offset=` | JWT | فهرست صفحه‌بندی‌شده اعلان‌های خود مشتری |
+| GET | `/notifications/unread-count/` | JWT | تعداد خوانده‌نشده‌ها |
+| POST | `/notifications/<id>/read/` | JWT | خواندن یک اعلان؛ `404 NOTIFICATION_NOT_FOUND` |
+| POST | `/notifications/read-all/` | JWT | خواندن همه و برگرداندن `updated_count` |
 
 ### CMS
 
 | متد | مسیر | احراز هویت | توضیح |
 | --- | --- | --- | --- |
-| GET | `/cms/restaurant-status/` | عمومی | وضعیت باز/بسته و هزینه‌ها |
+| GET | `/cms/restaurant-status/` | عمومی | وضعیت باز/بسته، هزینه‌ها و `support_phone` |
 | GET | `/cms/site-sections/` | عمومی | هر ۶ بخش با مقادیر پیش‌فرض |
 | GET | `/cms/site-sections/<key>/` | عمومی | یک بخش؛ کلید نامعتبر `404` |
 | GET | `/cms/media-assets/?kind=` | عمومی | رسانه‌های عمومی (logo/banner/gallery) |
@@ -1328,6 +1526,9 @@ Authorization: Bearer <access>
 | GET | `/catalog/products/` | عمومی + throttle | جست‌وجو/فیلتر/مرتب‌سازی صفحه‌بندی‌شده |
 | GET | `/catalog/suggestions/?q=&limit=` | عمومی + throttle | Autocomplete و `did_you_mean` |
 | GET | `/catalog/upsell/` | عمومی | حداکثر ۸ مکمل پرفروش |
+| GET | `/catalog/favorites/` | JWT | محصولات علاقه‌مندی قابل نمایش |
+| POST | `/catalog/products/<product_id>/favorite/` | JWT | افزودن/بازیابی علاقه‌مندی (idempotent) |
+| DELETE | `/catalog/products/<product_id>/favorite/` | JWT | حذف نرم علاقه‌مندی؛ `204` |
 | GET | `/catalog/products/<slug>/` | عمومی | جزئیات + افزودنی‌های موجود |
 
 ### سفارش‌ها
@@ -1336,7 +1537,7 @@ Authorization: Bearer <access>
 | --- | --- | --- | --- |
 | GET | `/orders/` | JWT | فهرست سفارش‌های خود کاربر (صفحه‌بندی) |
 | POST | `/orders/` | JWT | ثبت سفارش `PENDING_PAYMENT` |
-| GET | `/orders/<id>/` | JWT | جزئیات سفارش خود کاربر |
+| GET | `/orders/<id>/` | JWT | جزئیات سفارش + `cancellation_status_info` |
 | POST | `/orders/validate-promo/` | JWT | اعتبارسنجی کد تخفیف |
 | POST | `/orders/<id>/reorder/` | JWT | بازسازی سبد از سفارش قبلی |
 | GET | `/orders/<id>/stream/` | JWT | استریم SSE وضعیت |
@@ -1349,7 +1550,7 @@ Authorization: Bearer <access>
 | POST | `/payments/request/` | JWT | ساخت پرداخت و دریافت لینک درگاه |
 | POST | `/payments/retry/` | JWT | تلاش مجدد در پنجره ۱۵ دقیقه‌ای |
 | GET | `/payments/callback/?Authority=&Status=` | عمومی | بازگشت درگاه؛ verify idempotent |
-| GET | `/payments/status/<authority>/` | JWT | وضعیت یک تراکنش خود کاربر |
+| GET | `/payments/status/<authority>/` | JWT | وضعیت تراکنش خود کاربر؛ Authority ناشناس `404 PAYMENT_NOT_FOUND` |
 
 ---
 
@@ -1383,7 +1584,8 @@ Authorization: Bearer <access>
 | `PROMO_CODE_TOTAL_LIMIT` | 422 | سقف کل مصرف |
 | `PROMO_CODE_CUSTOMER_LIMIT` | 422 | سقف مصرف مشتری |
 | `PROMO_CODE_FIRST_ORDER_ONLY` | 422 | مخصوص سفارش اول |
-| `PAYMENT_NOT_FOUND` | 404 | Authority ناشناس در verify |
+| `PAYMENT_NOT_FOUND` | 404 | Authority ناشناس در verify یا `GET /payments/status/<authority>/` |
+| `NOTIFICATION_NOT_FOUND` | 404 | اعلان ناموجود یا متعلق به مشتری دیگر |
 | `PAYMENT_NOT_VERIFIABLE` | 409 | پرداخت FAILED/CANCELED |
 | `ZARINPAL_REQUEST_FAILED` | 402 | خطای ساخت تراکنش |
 | `ZARINPAL_VERIFY_FAILED` | 402 | خطای تأیید تراکنش |
@@ -1403,6 +1605,9 @@ Authorization: Bearer <access>
 7. **کد تخفیف:** قبل از پرداخت، `validate-promo` را صدا بزنید؛ مقدار `subtotal` را از سبد محاسبه کنید. بعد از هر تغییر سبد دوباره اعتبارسنجی کنید.
 8. **پرداخت:** مبلغ را از پاسخ سرور نمایش دهید؛ پس از بازگشت از درگاه، نتیجه را از query string صفحه نتیجه بخوانید و برای اطمینان `GET /orders/<id>/` بزنید.
 9. **پیگیری:** ابتدا وضعیت فعلی را با `GET /orders/<id>/` بگیرید، سپس SSE را با `fetch` و هدر `Authorization` باز کنید؛ در قطعی به polling برگردید.
-10. **لغو:** درخواست لغو به معنی لغو نیست؛ وضعیت `AWAITING_REFUND`/`REFUNDED` را از داده سفارش نمایش دهید.
+10. **لغو:** درخواست لغو به معنی لغو نیست؛ همیشه `cancellation_status_info.state` و `message` را نمایش دهید و دکمه لغو را فقط با `can_request_cancellation=true` فعال کنید. برای تماس فوری از `support_phone` استفاده کنید.
 11. **سفارش مجدد:** خروجی `reorder` را به سبد تبدیل کنید و هشدارها را به کاربر نشان دهید؛ قیمت‌ها ممکن است تغییر کرده باشند.
-12. **خطاها:** همیشه `error.code` را برای منطق و `error.message` را برای نمایش استفاده کنید؛ `details` ساختار ثابت ندارد.
+12. **پروفایل:** فرم ویرایش را با `PATCH /auth/me/` بسازید؛ فیلد شماره را غیرفعال کنید و خطای `422` مربوط به نام خالی/تاریخ آینده را کنار همان فیلد نشان دهید.
+13. **علاقه‌مندی:** وضعیت قلب/ستاره را از `GET /catalog/favorites/` بخوانید؛ افزودن و حذف idempotent هستند و محصولات ناموجود در فهرست نمی‌آیند.
+14. **اعلان‌ها:** نشانگر تعداد را از `unread-count` به‌روز کنید؛ پس از باز کردن پنل، اعلان‌ها را با `read` یا `read-all` بخوانید و در اتصال مجدد SSE فهرست را دوباره دریافت کنید.
+15. **خطاها:** همیشه `error.code` را برای منطق و `error.message` را برای نمایش استفاده کنید؛ `details` ساختار ثابت ندارد.

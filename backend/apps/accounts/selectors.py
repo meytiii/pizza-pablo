@@ -5,7 +5,7 @@ from typing import Any
 from django.apps import apps as django_apps
 from django.db.models import QuerySet, Sum , Q
 
-from .models import Customer, CustomerAddress, CustomerNote
+from .models import Customer, CustomerAddress, CustomerNote, CustomerNotification
 
 
 def get_customer_by_id(customer_id: int) -> Customer:
@@ -46,6 +46,40 @@ def get_address_for_customer(customer: Customer,address_id: int,) -> CustomerAdd
         return CustomerAddress.objects.get(pk=address_id, customer=customer)
     except CustomerAddress.DoesNotExist:
         raise NotFoundError(message="آدرس یافت نشد.", code="ADDRESS_NOT_FOUND")
+
+def list_notifications_for_customer(
+    customer_id: int,
+    *,
+    is_read: bool | None = None,
+) -> QuerySet[CustomerNotification]:
+    """Return the customer's notifications, newest first."""
+    qs = CustomerNotification.objects.filter(customer_id=customer_id)
+    if is_read is not None:
+        qs = qs.filter(is_read=is_read)
+    return qs.order_by("-created_at")
+
+
+def count_unread_notifications(customer_id: int) -> int:
+    return CustomerNotification.objects.filter(
+        customer_id=customer_id, is_read=False
+    ).count()
+
+
+def get_notification_for_customer(
+    customer_id: int, notification_id: int
+) -> CustomerNotification:
+    from common.exceptions import NotFoundError
+
+    try:
+        return CustomerNotification.objects.get(
+            pk=notification_id, customer_id=customer_id
+        )
+    except CustomerNotification.DoesNotExist:
+        raise NotFoundError(
+            message="اعلان یافت نشد.",
+            code="NOTIFICATION_NOT_FOUND",
+        )
+
 
 def list_customer_notes(customer_id: int) -> list[CustomerNote]:
     return list(

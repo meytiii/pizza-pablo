@@ -437,14 +437,34 @@ useHead({
               <ul class="space-y-2 rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED] p-3.5">
                 <li v-for="item in order.items" :key="item.id" class="text-sm">
                   <div class="flex items-center justify-between gap-2 font-bold text-[#141414]">
-                    <span>{{ toPersianDigits(item.quantity) }}x {{ item.product_name_snapshot }}</span>
-                    <span class="text-xs font-semibold text-[#525252]">{{ formatToman(item.line_total) }}</span>
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      <span>{{ toPersianDigits(item.quantity) }}x {{ item.product_name_snapshot }}</span>
+                      <span
+                        v-if="item.is_reward_item"
+                        class="rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-bold text-[#92400E]"
+                      >
+                        جایزه اشتراک
+                      </span>
+                    </span>
+                    <span
+                      class="text-xs font-semibold"
+                      :class="item.is_reward_item ? 'text-[#15803D]' : 'text-[#525252]'"
+                    >
+                      {{ formatToman(item.line_total) }}
+                    </span>
                   </div>
                   <ul v-if="item.addons.length > 0" class="mt-1 space-y-0.5 pe-4 text-xs text-[#525252]">
                     <li v-for="addon in item.addons" :key="addon.addon_id">
                       + {{ toPersianDigits(addon.quantity) }}x {{ addon.addon_name_snapshot }}
                     </li>
                   </ul>
+                </li>
+                <li
+                  v-if="order.reward_title_snapshot"
+                  class="flex items-center justify-between border-t border-[#E5E5E5] pt-2 text-xs font-bold text-[#92400E]"
+                >
+                  <span>جایزه ({{ order.reward_title_snapshot }})</span>
+                  <span v-if="order.reward_discount_amount > 0">- {{ formatToman(order.reward_discount_amount) }}</span>
                 </li>
               </ul>
             </div>
@@ -538,13 +558,20 @@ useHead({
         <div class="space-y-1 border-b border-dashed border-black py-2">
           <div v-for="item in receiptToPrint.items" :key="item.id">
             <div class="flex justify-between font-bold">
-              <span>{{ toPersianDigits(item.quantity) }}x {{ item.product_name_snapshot }}</span>
+              <span>
+                {{ toPersianDigits(item.quantity) }}x {{ item.product_name_snapshot }}
+                <template v-if="item.is_reward_item"> [جایزه اشتراک]</template>
+              </span>
               <span>{{ formatToman(item.line_total) }}</span>
             </div>
             <div v-for="addon in item.addons" :key="addon.addon_id" class="ps-3">
               + {{ toPersianDigits(addon.quantity) }}x {{ addon.addon_name_snapshot }}
             </div>
           </div>
+        </div>
+        <div v-if="receiptToPrint.reward_title_snapshot" class="border-b border-dashed border-black py-1.5 text-xs font-bold">
+          جایزه ({{ receiptToPrint.reward_title_snapshot }}):
+          {{ receiptToPrint.reward_discount_amount > 0 ? `-${formatToman(receiptToPrint.reward_discount_amount)}` : 'اقلام رایگان' }}
         </div>
         <div class="pt-2 text-sm font-extrabold">
           مبلغ کل: {{ formatToman(receiptToPrint.total_amount) }}

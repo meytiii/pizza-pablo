@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { X, Phone, MapPin, Clock, User, LogOut, ShieldCheck } from 'lucide-vue-next'
+import { X, Phone, MapPin, Clock, User, LogOut, ShieldCheck, Bell } from 'lucide-vue-next'
 import { useUiStore } from '~/stores/ui'
 import { useCmsStore } from '~/stores/cms'
 import { useAuthStore } from '~/stores/auth'
+import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 
 const uiStore = useUiStore()
 const cmsStore = useCmsStore()
 const authStore = useAuthStore()
+const notificationsStore = useNotificationsStore()
 const { formatTime, toPersianDigits } = usePersian()
 
 const links = [
@@ -148,6 +150,24 @@ const handleLogout = async () => {
               class="flex items-center rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
             >
               {{ item.label }}
+            </a>
+          </li>
+          <li>
+            <a
+              href="/account?tab=notifications"
+              @click.prevent="navigateToSection('/account?tab=notifications')"
+              class="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
+            >
+              <span class="flex items-center gap-2">
+                <Bell :size="16" aria-hidden="true" />
+                <span>اعلان‌ها و پیام‌ها</span>
+              </span>
+              <span
+                v-if="authStore.isAuthenticated && notificationsStore.unreadCount > 0"
+                class="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-brand-red)] px-1.5 text-[11px] font-bold text-white"
+              >
+                {{ toPersianDigits(notificationsStore.unreadCount) }}
+              </span>
             </a>
           </li>
           <li>

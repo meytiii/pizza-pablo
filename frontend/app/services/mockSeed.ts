@@ -3,6 +3,7 @@ import type {
   CategoryAdmin,
   CustomerAddress,
   CustomerNote,
+  CustomerNotificationKind,
   CustomerProfile,
   MediaAssetAdmin,
   OrderDetailBackoffice,
@@ -11,6 +12,8 @@ import type {
   ProductAdmin,
   PromoCodeAdmin,
   RestaurantSettings,
+  RewardDiscountType,
+  RewardType,
   SiteSectionsMap,
 } from '~/types'
 
@@ -29,6 +32,70 @@ export interface MockPromoUsageRow {
   order_id: number
   discount_amount: number
   deleted_at: string | null
+}
+
+export interface MockNotificationRow {
+  id: number
+  customer_id: number
+  kind: CustomerNotificationKind
+  title: string
+  message: string
+  order_id: number | null
+  is_read: boolean
+  read_at: string | null
+  created_at: string
+}
+
+export interface MockFavoriteRow {
+  id: number
+  customer_id: number
+  product_id: number
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface MockRewardTemplateRow {
+  id: number
+  title: string
+  description: string
+  reward_type: RewardType
+  discount_type: RewardDiscountType
+  discount_value: number
+  max_discount_amount: number | null
+  target_product_id: number | null
+  free_quantity: number
+  min_order_amount: number
+  default_duration_days: number
+  default_max_uses: number | null
+  is_active: boolean
+  deleted_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface MockCustomerRewardRow {
+  id: number
+  customer_id: number
+  template_id: number
+  assigned_by_phone: string | null
+  valid_from: string
+  valid_until: string
+  max_uses: number | null
+  uses_count: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface MockCustomerRewardUsageRow {
+  id: number
+  customer_reward_id: number
+  order_id: number
+  discount_amount: number
+  delivery_discount_amount: number
+  free_item_snapshot: string
+  deleted_at: string | null
+  created_at: string
 }
 
 export interface MockOrderRecord extends OrderDetailBackoffice {
@@ -53,6 +120,11 @@ export interface MockDatabaseState {
   customers: MockCustomerRecord[]
   addresses: Array<CustomerAddress & { customer_id: number }>
   customerNotes: Array<CustomerNote & { customer_id: number }>
+  notifications: MockNotificationRow[]
+  favorites: MockFavoriteRow[]
+  rewardTemplates: MockRewardTemplateRow[]
+  customerRewards: MockCustomerRewardRow[]
+  customerRewardUsages: MockCustomerRewardUsageRow[]
   orders: MockOrderRecord[]
   payments: PaymentBackoffice[]
   promoCodes: PromoCodeAdmin[]
@@ -66,6 +138,11 @@ export interface MockDatabaseState {
     customer: number
     address: number
     note: number
+    notification: number
+    favorite: number
+    rewardTemplate: number
+    customerReward: number
+    customerRewardUsage: number
     order: number
     orderItem: number
     payment: number
@@ -507,6 +584,9 @@ export function getInitialMockDatabase(): MockDatabaseState {
       id: 1,
       phone: '09123456789',
       full_name: 'مدیر رستوران پیتزا پابلو',
+      birth_date: null,
+      subscription_code: null,
+      subscription_issued_at: null,
       is_blocked: false,
       is_active: true,
       is_staff: true,
@@ -519,6 +599,9 @@ export function getInitialMockDatabase(): MockDatabaseState {
       id: 2,
       phone: '09120000000',
       full_name: 'سارا محمدی',
+      birth_date: '1994-05-14',
+      subscription_code: 'VIP-1001',
+      subscription_issued_at: isoOffsetMinutes(-1000),
       is_blocked: false,
       is_active: true,
       is_staff: false,
@@ -530,6 +613,9 @@ export function getInitialMockDatabase(): MockDatabaseState {
       id: 3,
       phone: '09121112233',
       full_name: 'امیرحسین رضایی',
+      birth_date: null,
+      subscription_code: null,
+      subscription_issued_at: null,
       is_blocked: false,
       is_active: true,
       is_staff: false,
@@ -607,6 +693,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       packaging_fee: 15000,
       promo_code_snapshot: '',
       discount_amount: 0,
+      reward_title_snapshot: '',
+      reward_discount_amount: 0,
       total_amount: 550000,
       prep_time_minutes: 25,
       expected_ready_at: isoOffsetMinutes(17),
@@ -641,6 +729,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
           quantity: 1,
           addons_total: 35000,
           line_total: 400000,
+          is_reward_item: false,
           addons: [
             {
               addon_id: 1,
@@ -658,6 +747,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
           quantity: 1,
           addons_total: 0,
           line_total: 85000,
+          is_reward_item: false,
           addons: [],
         },
       ],
@@ -679,6 +769,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       packaging_fee: 15000,
       promo_code_snapshot: '',
       discount_amount: 0,
+      reward_title_snapshot: '',
+      reward_discount_amount: 0,
       total_amount: 398000,
       prep_time_minutes: 21,
       expected_ready_at: isoOffsetMinutes(2),
@@ -706,6 +798,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
           quantity: 1,
           addons_total: 28000,
           line_total: 383000,
+          is_reward_item: false,
           addons: [
             {
               addon_id: 5,
@@ -736,6 +829,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       packaging_fee: 15000,
       promo_code_snapshot: '',
       discount_amount: 0,
+      reward_title_snapshot: '',
+      reward_discount_amount: 0,
       total_amount: 720000,
       prep_time_minutes: 20,
       expected_ready_at: isoOffsetMinutes(-90),
@@ -770,6 +865,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
           quantity: 1,
           addons_total: 0,
           line_total: 310000,
+          is_reward_item: false,
           addons: [],
         },
         {
@@ -779,6 +875,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
           quantity: 1,
           addons_total: 0,
           line_total: 345000,
+          is_reward_item: false,
           addons: [],
         },
       ],
@@ -800,6 +897,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       packaging_fee: 15000,
       promo_code_snapshot: '',
       discount_amount: 0,
+      reward_title_snapshot: '',
+      reward_discount_amount: 0,
       total_amount: 360000,
       prep_time_minutes: 23,
       expected_ready_at: isoOffsetMinutes(-30),
@@ -827,6 +926,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
           quantity: 1,
           addons_total: 0,
           line_total: 295000,
+          is_reward_item: false,
           addons: [],
         },
       ],
@@ -1001,16 +1101,134 @@ export function getInitialMockDatabase(): MockDatabaseState {
     },
   ]
 
+  const notifications: MockNotificationRow[] = [
+    {
+      id: 1,
+      customer_id: 2,
+      kind: 'SYSTEM',
+      title: 'دریافت کد اشتراک ویژه',
+      message: 'تبریک! کد اشتراک شما VIP-1001 صادر شد و از این پس می‌توانید از تشویقی‌های ویژه بهره‌مند شوید.',
+      order_id: null,
+      is_read: false,
+      read_at: null,
+      created_at: isoOffsetMinutes(-1000),
+    },
+    {
+      id: 2,
+      customer_id: 2,
+      kind: 'ORDER_PAID',
+      title: 'پرداخت سفارش موفق بود',
+      message: 'سفارش شما با شماره روزانه 1 ثبت و به آشپزخانه ارسال شد.',
+      order_id: 101,
+      is_read: false,
+      read_at: null,
+      created_at: isoOffsetMinutes(-8),
+    },
+    {
+      id: 3,
+      customer_id: 2,
+      kind: 'PROMO',
+      title: 'جایزه ویژه: تخفیف ۲۰ درصدی وفاداری',
+      message: 'جایزه «تخفیف ۲۰ درصدی وفاداری» برای شما فعال شد.',
+      order_id: null,
+      is_read: true,
+      read_at: isoOffsetMinutes(-400),
+      created_at: isoOffsetMinutes(-500),
+    },
+  ]
+
+  const favorites: MockFavoriteRow[] = [
+    {
+      id: 1,
+      customer_id: 2,
+      product_id: 1,
+      created_at: isoOffsetMinutes(-1200),
+      deleted_at: null,
+    },
+  ]
+
+  const rewardTemplates: MockRewardTemplateRow[] = [
+    {
+      id: 1,
+      title: 'تخفیف ۲۰ درصدی وفاداری',
+      description: '۲۰ درصد تخفیف ویژه اعضای VIP تا سقف ۱۰۰ هزار تومان',
+      reward_type: 'PERCENTAGE_DISCOUNT',
+      discount_type: 'PERCENTAGE',
+      discount_value: 20,
+      max_discount_amount: 100000,
+      target_product_id: null,
+      free_quantity: 1,
+      min_order_amount: 150000,
+      default_duration_days: 30,
+      default_max_uses: 2,
+      is_active: true,
+      deleted_at: null,
+      created_at: isoOffsetMinutes(-3000),
+      updated_at: nowIso,
+    },
+    {
+      id: 2,
+      title: 'ارسال رایگان ویژه',
+      description: 'پیک رایگان برای سفارش‌های تحویل در محل',
+      reward_type: 'FREE_DELIVERY',
+      discount_type: 'FIXED',
+      discount_value: 0,
+      max_discount_amount: null,
+      target_product_id: null,
+      free_quantity: 1,
+      min_order_amount: 0,
+      default_duration_days: 14,
+      default_max_uses: 1,
+      is_active: true,
+      deleted_at: null,
+      created_at: isoOffsetMinutes(-2500),
+      updated_at: nowIso,
+    },
+  ]
+
+  const customerRewards: MockCustomerRewardRow[] = [
+    {
+      id: 1,
+      customer_id: 2,
+      template_id: 1,
+      assigned_by_phone: '09123456789',
+      valid_from: isoOffsetMinutes(-500),
+      valid_until: isoOffsetMinutes(30 * 24 * 60),
+      max_uses: 2,
+      uses_count: 0,
+      is_active: true,
+      created_at: isoOffsetMinutes(-500),
+      updated_at: isoOffsetMinutes(-500),
+    },
+    {
+      id: 2,
+      customer_id: 2,
+      template_id: 2,
+      assigned_by_phone: '09123456789',
+      valid_from: isoOffsetMinutes(-300),
+      valid_until: isoOffsetMinutes(14 * 24 * 60),
+      max_uses: 1,
+      uses_count: 0,
+      is_active: true,
+      created_at: isoOffsetMinutes(-300),
+      updated_at: isoOffsetMinutes(-300),
+    },
+  ]
+
+  const customerRewardUsages: MockCustomerRewardUsageRow[] = []
+
   return {
     restaurantSettings: {
       open_time: '00:00',
       close_time: '23:59',
+      support_phone: '021-22005588',
       is_temporarily_closed: false,
       in_zone_delivery_fee: 50000,
       out_zone_delivery_fee: 100000,
       min_delivery_order_amount: 150000,
       packaging_fee: 15000,
       prep_time_buffer_minutes: 5,
+      subscription_min_orders: 5,
       updated_at: nowIso,
     },
     siteSections,
@@ -1022,6 +1240,11 @@ export function getInitialMockDatabase(): MockDatabaseState {
     customers,
     addresses,
     customerNotes,
+    notifications,
+    favorites,
+    rewardTemplates,
+    customerRewards,
+    customerRewardUsages,
     orders,
     payments,
     promoCodes,
@@ -1035,6 +1258,11 @@ export function getInitialMockDatabase(): MockDatabaseState {
       customer: 4,
       address: 4,
       note: 2,
+      notification: 4,
+      favorite: 2,
+      rewardTemplate: 3,
+      customerReward: 3,
+      customerRewardUsage: 1,
       order: 105,
       orderItem: 7,
       payment: 5,

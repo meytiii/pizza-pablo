@@ -24,12 +24,14 @@ const savingMedia = ref(false)
 const settingsForm = reactive({
   open_time: '11:00',
   close_time: '23:30',
+  support_phone: '021-22005588',
   is_temporarily_closed: false,
   in_zone_delivery_fee: 45000,
   out_zone_delivery_fee: 85000,
   min_delivery_order_amount: 150000,
   packaging_fee: 15000,
   prep_time_buffer_minutes: 10,
+  subscription_min_orders: 5,
 })
 
 const sectionsState = ref<SiteSectionsMap | null>(null)
@@ -63,12 +65,14 @@ async function loadCmsData() {
     ])
     settingsForm.open_time = settings.open_time.slice(0, 5)
     settingsForm.close_time = settings.close_time.slice(0, 5)
+    settingsForm.support_phone = settings.support_phone ?? ''
     settingsForm.is_temporarily_closed = settings.is_temporarily_closed
     settingsForm.in_zone_delivery_fee = settings.in_zone_delivery_fee
     settingsForm.out_zone_delivery_fee = settings.out_zone_delivery_fee
     settingsForm.min_delivery_order_amount = settings.min_delivery_order_amount
     settingsForm.packaging_fee = settings.packaging_fee
     settingsForm.prep_time_buffer_minutes = settings.prep_time_buffer_minutes
+    settingsForm.subscription_min_orders = settings.subscription_min_orders ?? 5
     sectionsState.value = sections
     mediaAssets.value = assets
   } catch (err) {
@@ -84,12 +88,14 @@ async function saveSettings() {
     await backofficeApi.cms.updateRestaurantSettings({
       open_time: settingsForm.open_time,
       close_time: settingsForm.close_time,
+      support_phone: settingsForm.support_phone.trim(),
       is_temporarily_closed: settingsForm.is_temporarily_closed,
       in_zone_delivery_fee: Number(settingsForm.in_zone_delivery_fee) || 0,
       out_zone_delivery_fee: Number(settingsForm.out_zone_delivery_fee) || 0,
       min_delivery_order_amount: Number(settingsForm.min_delivery_order_amount) || 0,
       packaging_fee: Number(settingsForm.packaging_fee) || 0,
       prep_time_buffer_minutes: Number(settingsForm.prep_time_buffer_minutes) || 0,
+      subscription_min_orders: Math.max(0, Number(settingsForm.subscription_min_orders) || 0),
     })
     await cmsStore.fetchAll(true)
     toast.success('تنظیمات رستوران ذخیره و در فروشگاه اعمال شد')
@@ -354,6 +360,30 @@ useHead({
                   dir="ltr"
                   class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
                 />
+              </div>
+              <div>
+                <label for="rs-support-phone" class="mb-1 block font-semibold">شماره تلفن پشتیبانی سفارش‌ها</label>
+                <input
+                  id="rs-support-phone"
+                  v-model="settingsForm.support_phone"
+                  type="tel"
+                  dir="ltr"
+                  placeholder="021-22005588"
+                  class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
+                />
+                <p class="mt-1 text-xs text-[#525252]">در صفحه پیگیری سفارش مشتری نمایش داده می‌شود.</p>
+              </div>
+              <div>
+                <label for="rs-subscription-min" class="mb-1 block font-semibold">حداقل سفارش پرداخت‌شده برای کد اشتراک VIP</label>
+                <input
+                  id="rs-subscription-min"
+                  v-model.number="settingsForm.subscription_min_orders"
+                  type="number"
+                  min="0"
+                  dir="ltr"
+                  class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
+                />
+                <p class="mt-1 text-xs text-[#525252]">مقدار ۰ صدور خودکار کد VIP را غیرفعال می‌کند.</p>
               </div>
             </div>
 

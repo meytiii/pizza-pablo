@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { ArrowRight, Plus, Minus, Clock } from 'lucide-vue-next'
+import { ArrowRight, Plus, Minus, Clock, Heart } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { storefrontApi } from '~/services/api'
 import { useCartStore } from '~/stores/cart'
+import { useFavoritesStore } from '~/stores/favorites'
 import { usePersian } from '~/composables/usePersian'
 import type { CartItemAddOn, ProductAddOnPublic, ProductDetailPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
@@ -12,7 +13,27 @@ import ProductDetailSkeleton from '~/components/skeletons/ProductDetailSkeleton.
 
 const route = useRoute()
 const cartStore = useCartStore()
+const favoritesStore = useFavoritesStore()
 const { toPersianDigits, formatToman } = usePersian()
+
+const isFav = computed(() =>
+  product.value ? favoritesStore.isFavorite(product.value.id) : false
+)
+const isFavBusy = computed(() =>
+  product.value ? favoritesStore.isToggling(product.value.id) : false
+)
+
+const handleToggleFavorite = async () => {
+  if (!product.value) return
+  try {
+    const added = await favoritesStore.toggleFavorite(product.value.id)
+    if (favoritesStore.loaded) {
+      toast.success(added ? 'به علاقه‌مندی‌ها اضافه شد' : 'از علاقه‌مندی‌ها حذف شد')
+    }
+  } catch (err: any) {
+    toast.error(err?.message || 'خطا در به‌روزرسانی علاقه‌مندی‌ها')
+  }
+}
 
 const product = ref<ProductDetailPublic | null>(null)
 const loading = ref(true)
@@ -174,9 +195,31 @@ useHead(() => ({
               </span>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]">
-              {{ product.name }}
-            </h1>
+            <div class="flex items-start justify-between gap-4">
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]">
+                {{ product.name }}
+              </h1>
+              <button
+                type="button"
+                :disabled="isFavBusy"
+                :aria-pressed="isFav"
+                :aria-label="isFav ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`"
+                @click="handleToggleFavorite"
+                class="touch-target flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--color-border-subtle)] transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:opacity-50"
+                :class="
+                  isFav
+                    ? 'border-[var(--color-brand-red)]/30 bg-[var(--color-brand-red-soft)] text-[var(--color-brand-red)]'
+                    : 'bg-white text-[var(--color-text-secondary)] hover:border-[var(--color-brand-red)]/40 hover:text-[var(--color-brand-red)]'
+                "
+              >
+                <Heart
+                  :size="20"
+                  :stroke-width="2"
+                  :fill="isFav ? 'currentColor' : 'none'"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
 
             <p class="text-sm leading-relaxed text-[var(--color-text-secondary)]">
               {{ product.description }}

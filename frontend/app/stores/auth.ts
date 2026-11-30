@@ -1,10 +1,13 @@
 import { defineStore } from 'pinia'
 import { storefrontApi } from '~/services/api'
 import { readMockAuthSession } from '~/services/mockDatabase'
+import { useFavoritesStore } from '~/stores/favorites'
+import { useNotificationsStore } from '~/stores/notifications'
 import type {
   CustomerAddress,
   CustomerAddressPayload,
   CustomerProfile,
+  CustomerProfileUpdatePayload,
 } from '~/types'
 
 export const useAuthStore = defineStore('auth', {
@@ -47,13 +50,19 @@ export const useAuthStore = defineStore('auth', {
           this.accessToken = session.accessToken
           this.refreshToken = session.refreshToken
           this.user = await storefrontApi.auth.me()
-          await this.fetchAddresses()
+          await Promise.all([
+            this.fetchAddresses(),
+            useNotificationsStore().fetchUnreadCount(),
+            useFavoritesStore().fetchFavorites(),
+          ])
         }
       } catch {
         this.user = null
         this.accessToken = null
         this.refreshToken = null
         this.addresses = []
+        useNotificationsStore().reset()
+        useFavoritesStore().reset()
       } finally {
         this.hydrated = true
       }
@@ -71,12 +80,28 @@ export const useAuthStore = defineStore('auth', {
       this.accessToken = res.access
       this.refreshToken = res.refresh
       this.pendingDevOtp = null
-      await this.fetchAddresses()
+      await Promise.all([
+        this.fetchAddresses(),
+        useNotificationsStore().fetchUnreadCount(),
+        useFavoritesStore().fetchFavorites(true),
+      ])
       const cb = this.onAuthenticatedCallback
       this.authModalOpen = false
       this.onAuthenticatedCallback = null
       if (cb) cb()
       return res
+    },
+
+    async refreshMe() {
+      if (!this.isAuthenticated) return null
+      this.user = await storefrontApi.auth.me()
+      return this.user
+    },
+
+    async updateProfile(payload: CustomerProfileUpdatePayload): Promise<CustomerProfile> {
+      const updated = await storefrontApi.auth.updateMe(payload)
+      this.user = updated
+      return updated
     },
 
     async logout() {
@@ -85,6 +110,8 @@ export const useAuthStore = defineStore('auth', {
       this.accessToken = null
       this.refreshToken = null
       this.addresses = []
+      useNotificationsStore().reset()
+      useFavoritesStore().reset()
     },
 
     async fetchAddresses() {

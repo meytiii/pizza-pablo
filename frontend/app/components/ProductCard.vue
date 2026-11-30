@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Plus, Clock } from 'lucide-vue-next'
+import { Plus, Clock, Heart } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import type { ProductSummaryPublic } from '~/types'
 import { useMenuStore } from '~/stores/menu'
 import { useCartStore } from '~/stores/cart'
+import { useFavoritesStore } from '~/stores/favorites'
 import { usePersian } from '~/composables/usePersian'
 import { storefrontApi } from '~/services/api'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
@@ -16,7 +17,23 @@ const props = defineProps<{
 
 const menuStore = useMenuStore()
 const cartStore = useCartStore()
+const favoritesStore = useFavoritesStore()
 const { toPersianDigits, formatToman } = usePersian()
+
+const isFav = computed(() => favoritesStore.isFavorite(props.product.id))
+const isFavBusy = computed(() => favoritesStore.isToggling(props.product.id))
+
+const handleToggleFavorite = async (e: MouseEvent) => {
+  e.stopPropagation()
+  try {
+    const added = await favoritesStore.toggleFavorite(props.product.id)
+    if (favoritesStore.loaded) {
+      toast.success(added ? 'به علاقه‌مندی‌ها اضافه شد' : 'از علاقه‌مندی‌ها حذف شد')
+    }
+  } catch (err: any) {
+    toast.error(err?.message || 'خطا در به‌روزرسانی علاقه‌مندی‌ها')
+  }
+}
 
 const isAvailable = computed(() => {
   return props.product.status === 'AVAILABLE'
@@ -86,6 +103,27 @@ const handleQuickAdd = async (e: MouseEvent) => {
         >
           {{ product.category.name }}
         </span>
+
+        <button
+          type="button"
+          :disabled="isFavBusy"
+          :aria-pressed="isFav"
+          :aria-label="isFav ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`"
+          @click="handleToggleFavorite"
+          class="touch-target flex h-11 w-11 -my-2 -me-2 items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:opacity-50"
+          :class="
+            isFav
+              ? 'text-[var(--color-brand-red)] hover:bg-[var(--color-brand-red-soft)]'
+              : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]'
+          "
+        >
+          <Heart
+            :size="18"
+            :stroke-width="2"
+            :fill="isFav ? 'currentColor' : 'none'"
+            aria-hidden="true"
+          />
+        </button>
       </div>
 
       <button

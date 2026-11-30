@@ -60,6 +60,8 @@ function normalizeMockDb(db: MockDatabaseState): MockDatabaseState {
   } else {
     db.restaurantSettings.min_delivery_order_amount ??= defaults.restaurantSettings.min_delivery_order_amount
     db.restaurantSettings.packaging_fee ??= defaults.restaurantSettings.packaging_fee
+    db.restaurantSettings.support_phone ??= defaults.restaurantSettings.support_phone
+    db.restaurantSettings.subscription_min_orders ??= defaults.restaurantSettings.subscription_min_orders
   }
   if (!Array.isArray(db.promoCodes)) {
     db.promoCodes = defaults.promoCodes
@@ -67,19 +69,53 @@ function normalizeMockDb(db: MockDatabaseState): MockDatabaseState {
   if (!Array.isArray(db.promoUsages)) {
     db.promoUsages = []
   }
+  if (!Array.isArray(db.notifications)) {
+    db.notifications = defaults.notifications
+  }
+  if (!Array.isArray(db.favorites)) {
+    db.favorites = defaults.favorites
+  }
+  if (!Array.isArray(db.rewardTemplates)) {
+    db.rewardTemplates = defaults.rewardTemplates
+  }
+  if (!Array.isArray(db.customerRewards)) {
+    db.customerRewards = defaults.customerRewards
+  }
+  if (!Array.isArray(db.customerRewardUsages)) {
+    db.customerRewardUsages = []
+  }
   if (!db.nextIds) {
     db.nextIds = defaults.nextIds
   } else {
     db.nextIds.promoCode ??= defaults.nextIds.promoCode
+    db.nextIds.notification ??= defaults.nextIds.notification
+    db.nextIds.favorite ??= defaults.nextIds.favorite
+    db.nextIds.rewardTemplate ??= defaults.nextIds.rewardTemplate
+    db.nextIds.customerReward ??= defaults.nextIds.customerReward
+    db.nextIds.customerRewardUsage ??= defaults.nextIds.customerRewardUsage
+  }
+  if (Array.isArray(db.customers)) {
+    for (const c of db.customers) {
+      if (c.birth_date === undefined) c.birth_date = null
+      if (c.subscription_code === undefined) c.subscription_code = null
+      if (c.subscription_issued_at === undefined) c.subscription_issued_at = null
+    }
   }
   if (Array.isArray(db.orders)) {
     for (const order of db.orders) {
       order.packaging_fee ??= 0
       order.promo_code_snapshot ??= ''
       order.discount_amount ??= 0
+      order.reward_title_snapshot ??= ''
+      order.reward_discount_amount ??= 0
       order.cancellation_requested ??= false
       order.cancellation_request_reason ??= ''
       order.cancellation_requested_at ??= null
+      if (Array.isArray(order.items)) {
+        for (const item of order.items) {
+          item.is_reward_item ??= false
+        }
+      }
       if (!Array.isArray(order.customer_notes)) {
         order.customer_notes = []
       }

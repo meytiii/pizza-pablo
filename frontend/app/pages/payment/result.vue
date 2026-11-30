@@ -3,13 +3,16 @@ import { ref, onMounted } from 'vue'
 import { CheckCircle2, XCircle, RefreshCw, ArrowLeft } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { storefrontApi } from '~/services/api'
+import { MockApiError } from '~/services/mockDatabase'
 import { useAuthStore } from '~/stores/auth'
+import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
 import type { OrderRead, PaymentPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
+const notificationsStore = useNotificationsStore()
 const { formatToman, toPersianDigits, formatTime } = usePersian()
 
 const queryStatus = String(route.query.status || '')
@@ -19,11 +22,13 @@ const loading = ref(true)
 const payment = ref<PaymentPublic | null>(null)
 const order = ref<OrderRead | null>(null)
 const error = ref('')
+const isInvalidTransaction = ref(false)
 const retrying = ref(false)
 
 onMounted(async () => {
   await authStore.hydrateSession()
   if (!authority) {
+    isInvalidTransaction.value = true
     error.value = 'شناسه تراکنش در آدرس بازگشت موجود نیست.'
     loading.value = false
     return
@@ -32,7 +37,16 @@ onMounted(async () => {
     const res = await storefrontApi.payments.getPaymentStatus(authority)
     payment.value = res.payment
     order.value = await storefrontApi.orders.getOrder(res.order_id)
+    if (res.payment.status === 'SUCCEEDED' && authStore.isAuthenticated) {
+      await Promise.all([
+        authStore.refreshMe(),
+        notificationsStore.fetchUnreadCount(),
+      ])
+    }
   } catch (err: any) {
+    if (err instanceof MockApiError && (err.statusCode === 404 || err.envelope.error.code === 'PAYMENT_NOT_FOUND')) {
+      isInvalidTransaction.value = true
+    }
     error.value = err?.message || 'امکان استعلام وضعیت پرداخت وجود ندارد.'
   } finally {
     loading.value = false
@@ -72,7 +86,7 @@ useHead({
           <XCircle :size="36" aria-hidden="true" />
         </div>
         <h1 class="text-xl font-extrabold text-[var(--color-text-primary)]">
-          خطا در دریافت اطلاعات پرداخت
+          {{ isInvalidTransaction ? 'تراکنش نامعتبر' : 'خطا در دریافت اطلاعات پرداخت' }}
         </h1>
         <p class="text-xs text-[var(--color-text-secondary)]">{{ error }}</p>
         <NuxtLink

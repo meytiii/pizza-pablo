@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { X, Plus, Minus, Clock, ExternalLink } from 'lucide-vue-next'
+import { X, Plus, Minus, Clock, ExternalLink, Heart } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useMenuStore } from '~/stores/menu'
 import { useCartStore } from '~/stores/cart'
+import { useFavoritesStore } from '~/stores/favorites'
 import { usePersian } from '~/composables/usePersian'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import type { CartItemAddOn, ProductAddOnPublic } from '~/types'
@@ -13,7 +14,27 @@ import ProductDetailSkeleton from '~/components/skeletons/ProductDetailSkeleton.
 
 const menuStore = useMenuStore()
 const cartStore = useCartStore()
+const favoritesStore = useFavoritesStore()
 const { toPersianDigits, formatToman } = usePersian()
+
+const isFav = computed(() =>
+  product.value ? favoritesStore.isFavorite(product.value.id) : false
+)
+const isFavBusy = computed(() =>
+  product.value ? favoritesStore.isToggling(product.value.id) : false
+)
+
+const handleToggleFavorite = async () => {
+  if (!product.value) return
+  try {
+    const added = await favoritesStore.toggleFavorite(product.value.id)
+    if (favoritesStore.loaded) {
+      toast.success(added ? 'به علاقه‌مندی‌ها اضافه شد' : 'از علاقه‌مندی‌ها حذف شد')
+    }
+  } catch (err: any) {
+    toast.error(err?.message || 'خطا در به‌روزرسانی علاقه‌مندی‌ها')
+  }
+}
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const quantity = ref(1)
@@ -154,6 +175,27 @@ const handleAddToCart = async () => {
         </div>
 
         <div class="flex items-center gap-2">
+          <button
+            type="button"
+            :disabled="isFavBusy"
+            :aria-pressed="isFav"
+            :aria-label="isFav ? `حذف ${product.name} از علاقه‌مندی‌ها` : `افزودن ${product.name} به علاقه‌مندی‌ها`"
+            @click="handleToggleFavorite"
+            class="touch-target flex h-11 w-11 items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] disabled:opacity-50"
+            :class="
+              isFav
+                ? 'text-[var(--color-brand-red)] bg-[var(--color-brand-red-soft)]'
+                : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]'
+            "
+          >
+            <Heart
+              :size="18"
+              :stroke-width="2"
+              :fill="isFav ? 'currentColor' : 'none'"
+              aria-hidden="true"
+            />
+          </button>
+
           <NuxtLink
             :to="`/products/${product.slug}`"
             @click="requestClose"

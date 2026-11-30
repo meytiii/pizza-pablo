@@ -198,13 +198,15 @@ export const useCartStore = defineStore('cart', {
       deliveryType: DeliveryType,
       addressId: number | null,
       notesToKitchen = '',
-      promoCode?: string | null
+      promoCode?: string | null,
+      customerRewardId?: number | null
     ): OrderCreatePayload {
       return {
         delivery_type: deliveryType,
         address_id: deliveryType === 'DELIVERY' ? addressId : null,
         notes_to_kitchen: notesToKitchen,
         promo_code: promoCode?.trim() ? promoCode.trim() : null,
+        customer_reward_id: customerRewardId ?? null,
         items: this.items.map(item => ({
           product_id: item.productId,
           quantity: item.quantity,

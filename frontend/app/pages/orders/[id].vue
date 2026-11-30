@@ -11,12 +11,15 @@ import {
   Store,
   RotateCcw,
   AlertTriangle,
+  Phone,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import OrderDetailSkeleton from '~/components/skeletons/OrderDetailSkeleton.vue'
 import { storefrontApi, subscribeOrderStream } from '~/services/api'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
+import { useCmsStore } from '~/stores/cms'
+import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
 import type { OrderRead } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
@@ -24,6 +27,8 @@ import GooeyButton from '~/components/ui/GooeyButton.vue'
 const route = useRoute()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
+const cmsStore = useCmsStore()
+const notificationsStore = useNotificationsStore()
 const { formatToman, toPersianDigits, formatTime, formatDateTime, formatCountdown } = usePersian()
 
 const orderId = Number(route.params.id)
@@ -53,11 +58,20 @@ const isLiveStatus = computed(() => {
 
 const canRequestCancellation = computed(() => {
   if (!order.value) return false
+  if (order.value.cancellation_status_info) {
+    return order.value.cancellation_status_info.can_request_cancellation
+  }
   return (
     order.value.payment_status === 'PAID' &&
     (order.value.status === 'PROCESSING' || order.value.status === 'READY') &&
     !order.value.cancellation_requested
   )
+})
+
+const cancellationInfo = computed(() => order.value?.cancellation_status_info ?? null)
+const supportPhoneHref = computed(() => {
+  const clean = cmsStore.supportPhone.replace(/[^\d+]/g, '')
+  return clean ? `tel:${clean}` : ''
 })
 
 const handleReorder = async () => {
@@ -155,20 +169,24 @@ const activeStepIndex = computed(() => {
 })
 
 onMounted(async () => {
-  await authStore.hydrateSession()
+  await Promise.all([cmsStore.fetchAll(), authStore.hydrateSession()])
   if (!authStore.isAuthenticated) {
     loading.value = false
     return
   }
-  await fetchOrder(false)
+  await Promise.all([fetchOrder(false), notificationsStore.fetchUnreadCount()])
   unsubscribeStream = subscribeOrderStream((evt) => {
+    if (evt.event_type === 'notification.created') {
+      notificationsStore.handleStreamEvent(evt)
+    }
     if (evt.order_id === orderId) {
       void fetchOrder(true)
     }
   })
   pollHandle = setInterval(() => {
     if (isLiveStatus.value) {
-      fetchOrder(true)
+      void fetchOrder(true)
+      void notificationsStore.fetchUnreadCount()
     }
   }, 12_000)
   countdownHandle = setInterval(() => {
@@ -262,6 +280,14 @@ useHead(() => ({
                 </span>
               </p>
               <div class="flex flex-wrap items-center justify-end gap-2">
+                <a
+                  v-if="supportPhoneHref"
+                  :href="supportPhoneHref"
+                  class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-white px-4 py-1.5 text-xs font-bold text-[var(--color-text-primary)] hover:border-[var(--color-brand-red)] hover:text-[var(--color-brand-red)] transition-colors"
+                >
+                  <Phone :size="13" aria-hidden="true" />
+                  <span>پشتیبانی: <bdi dir="ltr">{{ toPersianDigits(cmsStore.supportPhone) }}</bdi></span>
+                </a>
                 <button
                   type="button"
                   :disabled="reordering"
@@ -320,14 +346,22 @@ useHead(() => ({
           </div>
 
           <div
-            v-if="order.cancellation_requested && order.status !== 'CANCELED'"
+            v-if="cancellationInfo?.state === 'REQUESTED_PENDING_REVIEW' || (order.cancellation_requested && order.status !== 'CANCELED')"
             role="status"
             class="flex items-start gap-2.5 rounded-2xl border border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)] p-4 text-xs text-[var(--color-warning)]"
           >
             <AlertTriangle :size="18" aria-hidden="true" class="mt-0.5 shrink-0" />
             <div class="space-y-1">
-              <p class="font-bold">درخواست لغو شما ثبت شده و در انتظار بررسی مدیر رستوران است.</p>
+              <p class="font-bold">
+                {{ cancellationInfo?.message || 'درخواست لغو شما ثبت شده و در انتظار بررسی مدیر رستوران است.' }}
+              </p>
               <p v-if="order.cancellation_request_reason">علت ثبت‌شده: {{ order.cancellation_request_reason }}</p>
+              <p v-if="supportPhoneHref" class="pt-0.5">
+                پیگیری تلفنی:
+                <a :href="supportPhoneHref" dir="ltr" class="font-bold underline">
+                  {{ toPersianDigits(cmsStore.supportPhone) }}
+                </a>
+              </p>
             </div>
           </div>
 
@@ -341,11 +375,26 @@ useHead(() => ({
               <span>این سفارش لغو شده است</span>
             </div>
             <p v-if="order.cancellation_reason">علت: {{ order.cancellation_reason }}</p>
-            <p v-if="order.payment_status === 'AWAITING_REFUND'" class="font-bold">
-              وضعیت مالی: در انتظار عودت وجه توسط مدیریت رستوران.
+            <p
+              v-if="cancellationInfo?.state === 'APPROVED_AWAITING_REFUND' || order.payment_status === 'AWAITING_REFUND'"
+              class="font-bold"
+            >
+              {{ cancellationInfo?.message || 'وضعیت مالی: در انتظار عودت وجه توسط مدیریت رستوران.' }}
             </p>
-            <p v-else-if="order.payment_status === 'REFUNDED'" class="font-bold text-[var(--color-brand-success)]">
-              وجه سفارش به کارت <bdi>{{ order.refund_card_number }}</bdi> با کد پیگیری <bdi>{{ order.refund_tracking_code }}</bdi> عودت داده شد.
+            <p
+              v-else-if="cancellationInfo?.state === 'APPROVED_REFUNDED' || order.payment_status === 'REFUNDED'"
+              class="font-bold text-[var(--color-brand-success)]"
+            >
+              {{ cancellationInfo?.message || 'مبلغ سفارش به حساب شما بازگردانده شد.' }}
+              <span v-if="order.refund_card_number || order.refund_tracking_code" class="ms-1">
+                (کارت <bdi>{{ order.refund_card_number }}</bdi>، کد پیگیری <bdi>{{ order.refund_tracking_code }}</bdi>)
+              </span>
+            </p>
+            <p v-if="supportPhoneHref" class="text-[var(--color-text-primary)]">
+              پشتیبانی:
+              <a :href="supportPhoneHref" dir="ltr" class="font-bold underline">
+                {{ toPersianDigits(cmsStore.supportPhone) }}
+              </a>
             </p>
           </div>
 
@@ -425,14 +474,23 @@ useHead(() => ({
                 v-for="item in order.items"
                 :key="item.id"
                 class="flex items-start justify-between gap-4 p-4 text-xs"
+                :class="item.is_reward_item ? 'bg-[#FFFDF7]' : ''"
               >
                 <div class="space-y-1">
-                  <p class="font-bold text-[var(--color-text-primary)]">
-                    {{ item.product_name_snapshot }}
-                    <span class="text-[var(--color-text-secondary)]">
-                      ({{ toPersianDigits(item.quantity) }} × {{ formatToman(item.unit_price_snapshot) }})
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="font-bold text-[var(--color-text-primary)]">
+                      {{ item.product_name_snapshot }}
+                      <span class="text-[var(--color-text-secondary)]">
+                        ({{ toPersianDigits(item.quantity) }} × {{ formatToman(item.unit_price_snapshot) }})
+                      </span>
+                    </p>
+                    <span
+                      v-if="item.is_reward_item"
+                      class="rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-bold text-[#92400E]"
+                    >
+                      جایزه اشتراک
                     </span>
-                  </p>
+                  </div>
                   <p
                     v-for="addon in item.addons"
                     :key="addon.addon_id"
@@ -441,7 +499,10 @@ useHead(() => ({
                     + {{ addon.addon_name_snapshot }} ({{ toPersianDigits(addon.quantity) }} × {{ formatToman(addon.unit_price_snapshot) }})
                   </p>
                 </div>
-                <strong class="text-[var(--color-brand-red)] shrink-0">
+                <strong
+                  class="shrink-0"
+                  :class="item.is_reward_item ? 'text-[#15803D]' : 'text-[var(--color-brand-red)]'"
+                >
                   {{ formatToman(item.line_total) }}
                 </strong>
               </div>
@@ -466,6 +527,15 @@ useHead(() => ({
                   <span v-if="order.promo_code_snapshot">(<bdi dir="ltr">{{ order.promo_code_snapshot }}</bdi>)</span>:
                 </span>
                 <strong>- {{ formatToman(order.discount_amount) }}</strong>
+              </div>
+              <div
+                v-if="(order.reward_discount_amount ?? 0) > 0 || order.reward_title_snapshot"
+                class="flex items-center justify-between text-[#92400E]"
+              >
+                <span>جایزه ({{ order.reward_title_snapshot || 'باشگاه مشتریان' }}):</span>
+                <strong>
+                  {{ (order.reward_discount_amount ?? 0) > 0 ? `- ${formatToman(order.reward_discount_amount!)}` : 'اعمال‌شده' }}
+                </strong>
               </div>
               <div class="flex items-center justify-between pt-2 border-t border-[var(--color-border-subtle)] text-sm font-extrabold text-[var(--color-brand-red)]">
                 <span>مبلغ کل:</span>

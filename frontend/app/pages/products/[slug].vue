@@ -7,6 +7,8 @@ import { useCartStore } from '~/stores/cart'
 import { usePersian } from '~/composables/usePersian'
 import type { CartItemAddOn, ProductAddOnPublic, ProductDetailPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import LazyImage from '~/components/ui/LazyImage.vue'
+import ProductDetailSkeleton from '~/components/skeletons/ProductDetailSkeleton.vue'
 
 const route = useRoute()
 const cartStore = useCartStore()
@@ -114,11 +116,7 @@ useHead(() => ({
         </NuxtLink>
       </div>
 
-      <div
-        v-if="loading"
-        class="h-96 rounded-3xl border border-[var(--color-border-subtle)] bg-white animate-pulse"
-        aria-busy="true"
-      />
+      <ProductDetailSkeleton v-if="loading" />
 
       <div
         v-else-if="error || !product"
@@ -141,13 +139,17 @@ useHead(() => ({
       >
         <div class="grid grid-cols-1 gap-8 md:grid-cols-12 items-start">
           <div class="md:col-span-5 flex items-center justify-center rounded-2xl bg-[var(--color-surface-soft)] p-6 border border-[var(--color-border-subtle)]">
-            <img
-              :src="product.image_url || '/img/placeholder.webp'"
-              :alt="product.name"
-              width="320"
-              height="320"
-              class="aspect-square w-full max-w-[300px] rounded-full object-cover shadow-sm"
-            />
+            <div class="aspect-square w-full max-w-[300px]">
+              <LazyImage
+                :src="product.image_url || '/img/placeholder.webp'"
+                :alt="product.name"
+                width="320"
+                height="320"
+                loading="eager"
+                rounded="full"
+                img-class="h-full w-full rounded-full object-cover shadow-sm"
+              />
+            </div>
           </div>
 
           <div class="md:col-span-7 space-y-5">

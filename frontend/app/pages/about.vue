@@ -2,6 +2,8 @@
 import { computed, onMounted } from 'vue'
 import { Clock, MapPin, Phone, Truck } from 'lucide-vue-next'
 import { useCmsStore } from '~/stores/cms'
+import LazyImage from '~/components/ui/LazyImage.vue'
+import LazySection from '~/components/ui/LazySection.vue'
 
 const cmsStore = useCmsStore()
 const { formatToman, formatTime, toPersianDigits } = usePersian()
@@ -54,14 +56,15 @@ useHead({
         </div>
 
         <div class="lg:col-span-6">
-          <div class="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED]">
-            <img
+          <div class="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED] aspect-4/3">
+            <LazyImage
               v-if="cmsStore.aboutUsSection?.image_url"
               :src="cmsStore.aboutUsSection.image_url"
               :alt="cmsStore.aboutUsSection.title || 'درباره پیتزا پابلو'"
-              class="aspect-4/3 w-full object-cover"
+              loading="eager"
+              img-class="h-full w-full object-cover"
             />
-            <div v-else class="flex aspect-4/3 items-center justify-center">
+            <div v-else class="flex h-full w-full items-center justify-center">
               <img src="/svg/knife_fork.svg" alt="" width="48" height="48" aria-hidden="true" class="h-12 w-12 object-contain" />
             </div>
           </div>
@@ -136,27 +139,32 @@ useHead({
         </div>
       </section>
 
-      <section v-if="galleryAssets.length > 0" aria-labelledby="gallery-heading">
-        <h2 id="gallery-heading" class="mb-6 text-2xl font-extrabold text-[#141414]">
-          نگارخانه فضا و آشپزخانه
-        </h2>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <figure
-            v-for="(asset, idx) in galleryAssets"
-            :key="`${asset.title}-${idx}`"
-            class="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white shadow-sm"
-          >
-            <img
-              :src="asset.url || ''"
-              :alt="asset.alt_text || asset.title"
-              class="aspect-4/3 w-full object-cover"
-            />
-            <figcaption v-if="asset.title" class="px-4 py-3 text-sm font-semibold text-[#141414]">
-              {{ asset.title }}
-            </figcaption>
-          </figure>
-        </div>
-      </section>
+      <LazySection v-if="galleryAssets.length > 0" min-height="280px">
+        <section aria-labelledby="gallery-heading">
+          <h2 id="gallery-heading" class="mb-6 text-2xl font-extrabold text-[#141414]">
+            نگارخانه فضا و آشپزخانه
+          </h2>
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <figure
+              v-for="(asset, idx) in galleryAssets"
+              :key="`${asset.title}-${idx}`"
+              class="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white shadow-sm"
+            >
+              <div class="aspect-4/3 w-full">
+                <LazyImage
+                  :src="asset.url || ''"
+                  :alt="asset.alt_text || asset.title"
+                  loading="lazy"
+                  img-class="h-full w-full object-cover"
+                />
+              </div>
+              <figcaption v-if="asset.title" class="px-4 py-3 text-sm font-semibold text-[#141414]">
+                {{ asset.title }}
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+      </LazySection>
     </div>
   </main>
 </template>

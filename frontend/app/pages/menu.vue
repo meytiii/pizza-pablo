@@ -6,6 +6,7 @@ import { usePersian } from '~/composables/usePersian'
 import type { ProductSortChoice } from '~/types'
 import CategoryNav from '~/components/CategoryNav.vue'
 import ProductCard from '~/components/ProductCard.vue'
+import ProductCardSkeleton from '~/components/skeletons/ProductCardSkeleton.vue'
 import SpecialOffers from '~/components/SpecialOffers.vue'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 
@@ -255,11 +256,7 @@ useHead({
           aria-busy="true"
           aria-label="در حال بارگذاری منو"
         >
-          <div
-            v-for="n in 8"
-            :key="n"
-            class="h-80 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] animate-pulse"
-          />
+          <ProductCardSkeleton v-for="n in 8" :key="n" />
         </div>
 
         <div

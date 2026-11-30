@@ -16,6 +16,8 @@ import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
 import type { UpsellProductPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import LazyImage from '~/components/ui/LazyImage.vue'
+import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
 
 const cartStore = useCartStore()
 const menuStore = useMenuStore()
@@ -161,13 +163,17 @@ const goToCheckout = () => {
               :key="item.id"
               class="flex items-start gap-3.5 rounded-2xl border border-[var(--color-border-subtle)] bg-white p-3.5"
             >
-              <img
-                :src="item.product.image_url || '/img/placeholder.webp'"
-                :alt="item.product.name"
-                width="64"
-                height="64"
-                class="h-16 w-16 rounded-xl object-cover bg-[var(--color-surface-soft)] shrink-0"
-              />
+              <div class="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[var(--color-surface-soft)]">
+                <LazyImage
+                  :src="item.product.image_url || '/img/placeholder.webp'"
+                  :alt="item.product.name"
+                  width="64"
+                  height="64"
+                  loading="lazy"
+                  rounded="xl"
+                  img-class="h-full w-full object-cover"
+                />
+              </div>
 
               <div class="flex-1 min-w-0">
                 <div class="flex items-start justify-between gap-2">
@@ -221,7 +227,27 @@ const goToCheckout = () => {
             </div>
           </div>
 
-          <div v-if="upsellSuggestions.length > 0" class="space-y-2.5 pt-2 border-t border-[var(--color-border-subtle)]">
+          <div v-if="menuStore.upsellLoading && upsellSuggestions.length === 0" class="space-y-2.5 pt-2 border-t border-[var(--color-border-subtle)]" aria-busy="true">
+            <SkeletonBlock variant="text" class="h-3.5 w-44" />
+            <div class="grid grid-cols-1 gap-2">
+              <div
+                v-for="n in 2"
+                :key="n"
+                class="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 p-2.5"
+              >
+                <div class="flex items-center gap-2.5">
+                  <SkeletonBlock variant="rect" class="h-10 w-10 rounded-md" />
+                  <div class="space-y-1.5">
+                    <SkeletonBlock variant="text" class="h-3 w-24" />
+                    <SkeletonBlock variant="text" class="h-2.5 w-16" />
+                  </div>
+                </div>
+                <SkeletonBlock variant="pill" class="h-7 w-16" />
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="upsellSuggestions.length > 0" class="space-y-2.5 pt-2 border-t border-[var(--color-border-subtle)]">
             <h3 class="text-xs font-bold text-[var(--color-text-primary)]">
               پیشنهاد در کنار سفارش (نوشیدنی، سالاد و دسر)
             </h3>
@@ -232,13 +258,17 @@ const goToCheckout = () => {
                 class="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 p-2.5"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <img
-                    :src="upsell.image_url || '/img/placeholder.webp'"
-                    :alt="upsell.name"
-                    width="40"
-                    height="40"
-                    class="h-10 w-10 rounded-lg object-cover bg-white shrink-0"
-                  />
+                  <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white">
+                    <LazyImage
+                      :src="upsell.image_url || '/img/placeholder.webp'"
+                      :alt="upsell.name"
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      rounded="md"
+                      img-class="h-full w-full object-cover"
+                    />
+                  </div>
                   <div class="min-w-0">
                     <p class="text-xs font-bold text-[var(--color-text-primary)] truncate">
                       {{ upsell.name }}

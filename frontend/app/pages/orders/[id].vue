@@ -13,6 +13,7 @@ import {
   AlertTriangle,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
+import OrderDetailSkeleton from '~/components/skeletons/OrderDetailSkeleton.vue'
 import { storefrontApi, subscribeOrderStream } from '~/services/api'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
@@ -225,7 +226,7 @@ useHead(() => ({
         </GooeyButton>
       </div>
 
-      <div v-else-if="loading" class="h-80 rounded-3xl bg-white border border-[var(--color-border-subtle)] animate-pulse" />
+      <OrderDetailSkeleton v-else-if="loading" />
 
       <div
         v-else-if="error || !order"

@@ -6,6 +6,7 @@ import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDia
 import { useAuthStore } from '~/stores/auth'
 import { useCmsStore } from '~/stores/cms'
 import type { CustomerAddress, CustomerAddressPayload } from '~/types'
+import OrderCardSkeleton from '~/components/skeletons/OrderCardSkeleton.vue'
 
 const authStore = useAuthStore()
 const cmsStore = useCmsStore()
@@ -267,9 +268,7 @@ useHead({
             </button>
           </div>
 
-          <div v-if="authStore.loadingAddresses" class="grid gap-4 sm:grid-cols-2">
-            <div v-for="i in 2" :key="i" class="h-40 animate-pulse rounded-2xl bg-[#FAF8F5]" />
-          </div>
+          <OrderCardSkeleton v-if="authStore.loadingAddresses" :count="2" />
 
           <div
             v-else-if="authStore.addresses.length === 0"

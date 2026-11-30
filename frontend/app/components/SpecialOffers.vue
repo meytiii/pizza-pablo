@@ -3,15 +3,17 @@ import { computed } from 'vue'
 import { ArrowLeft } from 'lucide-vue-next'
 import { useMenuStore } from '~/stores/menu'
 import ProductCard from '~/components/ProductCard.vue'
+import ProductCardSkeleton from '~/components/skeletons/ProductCardSkeleton.vue'
 
 const menuStore = useMenuStore()
 
 const specials = computed(() => menuStore.specialOffers.slice(0, 4))
+const isInitialLoading = computed(() => menuStore.menuLoading && !menuStore.menuLoaded)
 </script>
 
 <template>
   <section
-    v-if="specials.length > 0"
+    v-if="isInitialLoading || specials.length > 0"
     id="specials"
     class="bg-[var(--color-brand-black)] py-12 sm:py-16"
     aria-label="پیشنهادهای ویژه منو"
@@ -36,7 +38,16 @@ const specials = computed(() => menuStore.specialOffers.slice(0, 4))
         </a>
       </div>
 
-      <div class="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
+      <div
+        v-if="isInitialLoading"
+        class="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4"
+        aria-busy="true"
+        aria-label="در حال بارگذاری پیشنهادهای ویژه"
+      >
+        <ProductCardSkeleton v-for="n in 4" :key="n" dark />
+      </div>
+
+      <div v-else class="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
         <ProductCard
           v-for="dish in specials"
           :key="dish.id"

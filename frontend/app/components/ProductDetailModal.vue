@@ -8,6 +8,8 @@ import { usePersian } from '~/composables/usePersian'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import type { CartItemAddOn, ProductAddOnPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import LazyImage from '~/components/ui/LazyImage.vue'
+import ProductDetailSkeleton from '~/components/skeletons/ProductDetailSkeleton.vue'
 
 const menuStore = useMenuStore()
 const cartStore = useCartStore()
@@ -27,8 +29,12 @@ const requestClose = async () => {
 useDialogLightDismiss(dialogRef, requestClose)
 
 watch(
-  () => menuStore.selectedProductForModal,
-  (newVal) => {
+  () => [menuStore.selectedProductForModal, menuStore.productModalLoading] as const,
+  ([newVal, isLoading]) => {
+    if (isLoading && !dialogRef.value?.open) {
+      dialogRef.value?.showModal()
+      return
+    }
     if (newVal) {
       quantity.value = 1
       const initialMap: Record<number, number> = {}
@@ -39,10 +45,11 @@ watch(
       if (!dialogRef.value?.open) {
         dialogRef.value?.showModal()
       }
-    } else if (dialogRef.value?.open) {
+    } else if (!isLoading && dialogRef.value?.open) {
       dialogRef.value.close()
     }
-  }
+  },
+  { immediate: true }
 )
 
 const maxProductQty = 99
@@ -112,7 +119,21 @@ const handleAddToCart = async () => {
     @close="menuStore.closeProductModal"
     class="modal-top-layer fixed inset-0 m-auto z-50 w-[95%] max-w-2xl rounded-3xl border border-[var(--color-border-subtle)] bg-white p-0 shadow-[var(--shadow-lg)]"
   >
-    <div v-if="product" class="flex max-h-[90dvh] flex-col overflow-hidden">
+    <div v-if="menuStore.productModalLoading" class="max-h-[90dvh] overflow-y-auto">
+      <div class="flex h-16 items-center justify-between border-b border-[var(--color-border-subtle)] px-6">
+        <span class="text-sm font-bold text-[var(--color-text-secondary)]">در حال بارگذاری...</span>
+        <button
+          type="button"
+          @click="requestClose"
+          class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
+          aria-label="بستن پنجره محصول"
+        >
+          <X :size="20" aria-hidden="true" />
+        </button>
+      </div>
+      <ProductDetailSkeleton in-modal />
+    </div>
+    <div v-else-if="product" class="flex max-h-[90dvh] flex-col overflow-hidden">
       <div class="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-[var(--color-border-subtle)] bg-white/95 px-6 backdrop-blur-xs">
         <div class="flex items-center gap-2">
           <span class="rounded-full bg-[var(--color-surface-soft)] px-3 py-1 text-xs font-bold text-[var(--color-brand-black)]">
@@ -156,12 +177,14 @@ const handleAddToCart = async () => {
       <div class="flex-1 overflow-y-auto overscroll-contain p-6 space-y-6">
         <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
           <div class="relative flex h-52 w-full sm:w-52 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-surface-soft)] p-4 overflow-hidden border border-[var(--color-border-subtle)]">
-            <img
+            <LazyImage
               :src="product.image_url || '/img/placeholder.webp'"
               :alt="product.name"
               width="176"
               height="176"
-              class="h-44 w-44 rounded-full object-cover shadow-sm"
+              loading="eager"
+              rounded="full"
+              img-class="h-44 w-44 rounded-full object-cover shadow-sm"
             />
           </div>
 

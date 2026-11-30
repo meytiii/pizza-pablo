@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, defineAsyncComponent, onMounted } from 'vue'
 import { Toaster } from 'vue-sonner'
 import { useCartStore } from '~/stores/cart'
 import { useCmsStore } from '~/stores/cms'
@@ -7,14 +7,15 @@ import { useAuthStore } from '~/stores/auth'
 import { useMenuStore } from '~/stores/menu'
 import AnnouncementBar from '~/components/AnnouncementBar.vue'
 import TheHeader from '~/components/TheHeader.vue'
-import TheFooter from '~/components/TheFooter.vue'
 import FloatingCartPill from '~/components/FloatingCartPill.vue'
-import CartDrawer from '~/components/CartDrawer.vue'
-import MobileDrawer from '~/components/MobileDrawer.vue'
-import SearchModal from '~/components/SearchModal.vue'
-import ProductDetailModal from '~/components/ProductDetailModal.vue'
-import AuthModal from '~/components/AuthModal.vue'
-import AuroraBackground from '~/components/ui/AuroraBackground.vue'
+
+const TheFooter = defineAsyncComponent(() => import('~/components/TheFooter.vue'))
+const CartDrawer = defineAsyncComponent(() => import('~/components/CartDrawer.vue'))
+const MobileDrawer = defineAsyncComponent(() => import('~/components/MobileDrawer.vue'))
+const SearchModal = defineAsyncComponent(() => import('~/components/SearchModal.vue'))
+const ProductDetailModal = defineAsyncComponent(() => import('~/components/ProductDetailModal.vue'))
+const AuthModal = defineAsyncComponent(() => import('~/components/AuthModal.vue'))
+const AuroraBackground = defineAsyncComponent(() => import('~/components/ui/AuroraBackground.vue'))
 
 const cartStore = useCartStore()
 const cmsStore = useCmsStore()

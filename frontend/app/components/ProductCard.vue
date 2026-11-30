@@ -8,6 +8,7 @@ import { useCartStore } from '~/stores/cart'
 import { usePersian } from '~/composables/usePersian'
 import { storefrontApi } from '~/services/api'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import LazyImage from '~/components/ui/LazyImage.vue'
 
 const props = defineProps<{
   product: ProductSummaryPublic
@@ -96,14 +97,14 @@ const handleQuickAdd = async (e: MouseEvent) => {
         <div
           class="relative mb-3.5 flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--color-surface-soft)] p-2"
         >
-          <img
+          <LazyImage
             :src="product.image_url || '/img/placeholder.webp'"
             :alt="product.name"
             width="300"
             height="300"
             loading="lazy"
-            class="h-full w-full object-cover rounded-full shadow-xs transition-transform duration-250 ease-[var(--ease-out)]"
-            :class="isAvailable ? 'fine-hover-scale' : 'grayscale-[40%]'"
+            rounded="full"
+            :img-class="`h-full w-full object-cover shadow-xs transition-transform duration-250 ease-[var(--ease-out)] ${isAvailable ? 'fine-hover-scale' : 'grayscale-[40%]'}`"
           />
 
           <div

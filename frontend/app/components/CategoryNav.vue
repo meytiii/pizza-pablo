@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useMenuStore } from '~/stores/menu'
 import { usePersian } from '~/composables/usePersian'
+import CategoryNavSkeleton from '~/components/skeletons/CategoryNavSkeleton.vue'
 
 const menuStore = useMenuStore()
 const { toPersianDigits } = usePersian()
@@ -13,7 +14,9 @@ const allProductCount = computed(() => {
 
 <template>
   <div class="w-full">
+    <CategoryNavSkeleton v-if="menuStore.menuLoading && menuStore.topCategories.length === 0" />
     <div
+      v-else
       class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5"
       role="group"
       aria-label="دسته‌بندی‌های اصلی منو"

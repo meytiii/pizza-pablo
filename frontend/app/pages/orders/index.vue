@@ -8,6 +8,7 @@ import { useCartStore } from '~/stores/cart'
 import { usePersian } from '~/composables/usePersian'
 import type { OrderRead, OrderStatus, PaymentStatus } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import OrderCardSkeleton from '~/components/skeletons/OrderCardSkeleton.vue'
 
 const authStore = useAuthStore()
 const cartStore = useCartStore()
@@ -133,13 +134,7 @@ useHead({
         </GooeyButton>
       </div>
 
-      <div v-else-if="loading" class="space-y-3" aria-busy="true">
-        <div
-          v-for="n in 3"
-          :key="n"
-          class="h-28 rounded-2xl border border-[var(--color-border-subtle)] bg-white animate-pulse"
-        />
-      </div>
+      <OrderCardSkeleton v-else-if="loading" :count="3" />
 
       <div
         v-else-if="error"

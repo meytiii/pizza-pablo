@@ -41,7 +41,7 @@ const hasItems = computed(() => cartStore.totalCount > 0)
             />
           </div>
           <span
-            class="absolute -top-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-accent-gold)] px-1 text-[11px] font-bold text-[#12251D] shadow-xs"
+            class="absolute -top-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-accent-yellow)] px-1 text-[11px] font-bold text-[var(--color-brand-black)] shadow-xs"
             aria-live="polite"
           >
             {{ toPersianDigits(cartStore.totalCount) }}

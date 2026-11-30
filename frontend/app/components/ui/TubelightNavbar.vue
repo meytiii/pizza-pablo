@@ -144,18 +144,18 @@ defineExpose({
         aria-hidden="true"
       >
         
-        <div class="h-full w-full rounded-full bg-[var(--color-brand-forest)]/[0.08]" />
+        <div class="h-full w-full rounded-full bg-[var(--color-brand-red)]/[0.08]" />
 
         
         <div
-          class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-t-full bg-[var(--color-brand-forest)] shadow-[0_0_8px_rgba(24,58,45,0.45)]"
+          class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-8 h-1 rounded-t-full bg-[var(--color-brand-red)] shadow-[0_0_8px_rgba(200,30,30,0.45)]"
         >
           
-          <div class="absolute -top-2 -left-2 w-12 h-6 rounded-full bg-[var(--color-brand-forest)]/25 blur-md pointer-events-none" />
+          <div class="absolute -top-2 -left-2 w-12 h-6 rounded-full bg-[var(--color-brand-red)]/25 blur-md pointer-events-none" />
           
-          <div class="absolute -top-1 left-0 w-8 h-6 rounded-full bg-[var(--color-accent-gold)]/30 blur-md pointer-events-none" />
+          <div class="absolute -top-1 left-0 w-8 h-6 rounded-full bg-[var(--color-accent-orange)]/30 blur-md pointer-events-none" />
           
-          <div class="absolute top-0 left-2 w-4 h-4 rounded-full bg-[var(--color-brand-forest)]/40 blur-xs pointer-events-none" />
+          <div class="absolute top-0 left-2 w-4 h-4 rounded-full bg-[var(--color-brand-red)]/40 blur-xs pointer-events-none" />
         </div>
       </div>
 
@@ -171,8 +171,8 @@ defineExpose({
         class="touch-target relative z-10 flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[color,background-color,transform] duration-200 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer select-none"
         :class="
           activeTab === item.name
-            ? 'text-[var(--color-brand-forest)]'
-            : 'text-[var(--color-text-secondary)] hover:text-[var(--color-brand-forest)] hover:bg-[var(--color-surface-cream)]/70'
+            ? 'text-[var(--color-brand-red)]'
+            : 'text-[var(--color-text-secondary)] hover:text-[var(--color-brand-red)] hover:bg-[var(--color-surface-soft)]/70'
         "
       >
         <component

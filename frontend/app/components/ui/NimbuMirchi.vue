@@ -83,7 +83,7 @@ function createNimbuMirchiEngine(opts: NimbuMirchiOptions): { dispose(): void } 
   renderer.setClearColor(0, 0)
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.shadowMap.enabled = shadows
-  renderer.shadowMap.type = THREE.VSMShadowMap
+  renderer.shadowMap.type = THREE.PCFShadowMap
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100)
@@ -114,20 +114,20 @@ function createNimbuMirchiEngine(opts: NimbuMirchiOptions): { dispose(): void } 
   const key = new THREE.DirectionalLight(0xfff1e0, 1.6)
   key.position.set(-3, 4, 5)
   key.castShadow = shadows
-  key.shadow.mapSize.set(1024, 1024)
-  key.shadow.radius = 10
-  key.shadow.blurSamples = 16
+  key.shadow.mapSize.set(512, 512)
+  key.shadow.radius = 5
   key.shadow.bias = -0.0005
-  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 20 })
+  key.shadow.normalBias = 0.01
+  Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 16 })
   const rim = new THREE.DirectionalLight(0xffe3b5, 2.4)
   rim.position.set(2.5, 3, -6)
   scene.add(key, rim)
 
   const wall = new THREE.Mesh(
     track(new THREE.PlaneGeometry(60, 60)),
-    track(new THREE.ShadowMaterial({ color: 0x143527, opacity: 0.28 }))
+    track(new THREE.ShadowMaterial({ color: 0x0b1611, opacity: 0.28, toneMapped: false }))
   )
-  wall.position.z = -1.6
+  wall.position.z = -1.2
   wall.receiveShadow = true
   if (shadows) scene.add(wall)
 
@@ -206,7 +206,7 @@ function createNimbuMirchiEngine(opts: NimbuMirchiOptions): { dispose(): void } 
         clearcoat: 1,
         clearcoatRoughness: 0.1,
         bumpMap: chiliBump,
-        bumpScale: 0.6,
+        bumpScale: 0.035,
         sheen: 0.3,
         sheenColor: new THREE.Color(0x9fdc6a),
       })
@@ -248,7 +248,7 @@ function createNimbuMirchiEngine(opts: NimbuMirchiOptions): { dispose(): void } 
       clearcoat: 0.5,
       clearcoatRoughness: 0.3,
       bumpMap: peelBump,
-      bumpScale: 1.4,
+      bumpScale: 0.045,
     })
   )
 

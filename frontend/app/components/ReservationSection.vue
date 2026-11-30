@@ -51,15 +51,15 @@ const handleReservation = async () => {
 <template>
   <section
     id="reservation"
-    class="relative bg-[var(--color-surface-cream)] py-16 sm:py-24"
+    class="relative bg-[var(--color-surface-warm)] py-16 sm:py-24"
     aria-label="رزرو آنلاین میز"
   >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
         
         <div class="space-y-6 lg:col-span-5">
-          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-forest)] leading-tight">
-            میز خود را در محیط آرام و صمیمی فست‌فودی رزرو کنید
+          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-black)] leading-tight">
+            میز خود را در محیط آرام و صمیمی پیتزا پابلو رزرو کنید
           </h2>
 
           <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
@@ -69,7 +69,7 @@ const handleReservation = async () => {
           
           <div class="space-y-3 pt-2">
             <div class="flex items-center gap-3.5 rounded-2xl bg-white p-4 border border-[var(--color-border-subtle)] shadow-xs">
-              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)]">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-brand-red-soft)] text-[var(--color-brand-red)]">
                 <MapPin :size="20" />
               </div>
               <div class="text-xs">
@@ -79,7 +79,7 @@ const handleReservation = async () => {
             </div>
 
             <div class="flex items-center gap-3.5 rounded-2xl bg-white p-4 border border-[var(--color-border-subtle)] shadow-xs">
-              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)]">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-brand-red-soft)] text-[var(--color-brand-red)]">
                 <Phone :size="20" />
               </div>
               <div class="text-xs">
@@ -89,7 +89,7 @@ const handleReservation = async () => {
             </div>
 
             <div class="flex items-center gap-3.5 rounded-2xl bg-white p-4 border border-[var(--color-border-subtle)] shadow-xs">
-              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)]">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-brand-red-soft)] text-[var(--color-brand-red)]">
                 <Clock :size="20" />
               </div>
               <div class="text-xs">
@@ -117,12 +117,12 @@ const handleReservation = async () => {
                 درخواست رزرو شما ثبت گردید
               </h3>
               <p class="max-w-md text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
-                از انتخاب فست‌فودی سپاسگزاریم. مشخصات رزرو شما بررسی و پیامک تایید نهایی به شماره <strong>{{ form.phone }}</strong> ارسال خواهد شد.
+                از انتخاب پیتزا پابلو سپاسگزاریم. مشخصات رزرو شما بررسی و پیامک تایید نهایی به شماره <strong>{{ form.phone }}</strong> ارسال خواهد شد.
               </p>
               <button
                 type="button"
                 @click="isSubmitted = false"
-                class="touch-target rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] px-6 py-2.5 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-ivory)]"
+                class="touch-target rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] px-6 py-2.5 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-warm)]"
               >
                 ثبت رزرو میز جدید
               </button>
@@ -153,7 +153,7 @@ const handleReservation = async () => {
                       required
                       autocomplete="name"
                       placeholder="مثال: سارا محمدی"
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/50 ps-10 pe-3.5 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-forest)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(24,58,45,0.12)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 ps-10 pe-3.5 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
                     />
                   </div>
                 </div>
@@ -173,7 +173,7 @@ const handleReservation = async () => {
                       autocomplete="tel"
                       placeholder="۰۹۱۲۳۴۵۶۷۸۹"
                       dir="ltr"
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/50 ps-10 pe-3.5 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] text-end focus:border-[var(--color-brand-forest)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(24,58,45,0.12)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 ps-10 pe-3.5 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] text-end focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
                     />
                   </div>
                 </div>
@@ -193,8 +193,8 @@ const handleReservation = async () => {
                     class="touch-target flex h-11 min-w-11 items-center justify-center rounded-xl border px-3 text-xs font-bold transition-[border-color,background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97]"
                     :class="
                       form.guestsCount === count
-                        ? 'border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] text-white shadow-xs'
-                        : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/60 text-[var(--color-text-primary)] hover:border-[var(--color-brand-forest)]'
+                        ? 'border-[var(--color-brand-red)] bg-[var(--color-brand-red)] text-white shadow-xs'
+                        : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 text-[var(--color-text-primary)] hover:border-[var(--color-brand-red)]'
                     "
                   >
                     {{ toPersianDigits(count) }} نفر
@@ -216,8 +216,8 @@ const handleReservation = async () => {
                     class="touch-target flex h-11 items-center justify-center rounded-xl border text-xs font-semibold transition-[border-color,background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97]"
                     :class="
                       form.time === slot
-                        ? 'border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] text-white'
-                        : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/60 text-[var(--color-text-primary)] hover:border-[var(--color-brand-forest)]'
+                        ? 'border-[var(--color-brand-red)] bg-[var(--color-brand-red)] text-white'
+                        : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 text-[var(--color-text-primary)] hover:border-[var(--color-brand-red)]'
                     "
                   >
                     <bdi>{{ slot }}</bdi>
@@ -234,7 +234,7 @@ const handleReservation = async () => {
                   v-model="form.notes"
                   rows="2"
                   placeholder="در صورت داشتن درخواست خاص یا برگزاری جشن تولد اینجا یادداشت بفرمایید..."
-                  class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/50 p-3 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-forest)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(24,58,45,0.12)]"
+                  class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 p-3 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
                 />
               </div>
 

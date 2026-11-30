@@ -28,7 +28,7 @@ const cmsStore = useCmsStore()
 const { toPersianDigits, formatToman, toEnglishDigits } = usePersian()
 
 useHead({
-  title: 'تکمیل و پرداخت سفارش | فست‌فودی',
+  title: 'تکمیل و پرداخت سفارش | پیتزا پابلو',
 })
 
 const deliveryType = ref<DeliveryType>('DELIVERY')
@@ -237,12 +237,12 @@ const submitOrderAndPay = async () => {
 </script>
 
 <template>
-  <main class="min-h-screen bg-[var(--color-surface-cream)]/50 py-8 sm:py-14">
+  <main class="min-h-screen bg-[var(--color-surface-soft)]/50 py-8 sm:py-14">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="mb-6">
         <NuxtLink
           to="/menu"
-          class="inline-flex items-center gap-2 text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-brand-forest)]"
+          class="inline-flex items-center gap-2 text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-brand-red)]"
         >
           <ArrowRight :size="15" aria-hidden="true" class="icon-directional" />
           <span>بازگشت به منوی غذاها</span>
@@ -253,7 +253,7 @@ const submitOrderAndPay = async () => {
         v-if="cartStore.isEmpty"
         class="mx-auto max-w-md rounded-3xl border border-[var(--color-border-subtle)] bg-white p-8 text-center shadow-[var(--shadow-sm)] space-y-4"
       >
-        <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--color-surface-cream)] p-4 border border-[var(--color-border-subtle)]">
+        <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--color-surface-soft)] p-4 border border-[var(--color-border-subtle)]">
           <img src="/svg/cart.svg" alt="" width="48" height="48" aria-hidden="true" class="h-12 w-12 object-contain" />
         </div>
         <h1 class="text-lg font-bold text-[var(--color-text-primary)]">
@@ -264,7 +264,7 @@ const submitOrderAndPay = async () => {
         </p>
         <NuxtLink
           to="/menu"
-          class="touch-target inline-flex items-center justify-center rounded-full bg-[var(--color-brand-forest)] px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[var(--color-brand-forest-light)]"
+          class="touch-target inline-flex items-center justify-center rounded-full bg-[var(--color-brand-red)] px-6 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[var(--color-brand-red-light)]"
         >
           مشاهده منوی غذاها
         </NuxtLink>
@@ -272,7 +272,7 @@ const submitOrderAndPay = async () => {
 
       <div v-else class="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
         <div class="lg:col-span-8 space-y-6">
-          <h1 class="text-2xl font-extrabold text-[var(--color-brand-forest)]">
+          <h1 class="text-2xl font-extrabold text-[var(--color-brand-red)]">
             تکمیل سفارش و اتصال به درگاه پرداخت
           </h1>
 
@@ -301,7 +301,7 @@ const submitOrderAndPay = async () => {
           <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
             <div class="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-3">
               <div class="flex items-center gap-2.5">
-                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)] text-xs font-bold">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-soft)] text-[var(--color-brand-red)] text-xs font-bold">
                   {{ toPersianDigits('1') }}
                 </div>
                 <h2 class="text-base font-bold text-[var(--color-text-primary)]">
@@ -311,7 +311,7 @@ const submitOrderAndPay = async () => {
               <NuxtLink
                 v-if="authStore.isAuthenticated"
                 to="/account"
-                class="text-xs font-bold text-[var(--color-brand-forest)] hover:underline"
+                class="text-xs font-bold text-[var(--color-brand-red)] hover:underline"
               >
                 مدیریت حساب
               </NuxtLink>
@@ -319,10 +319,10 @@ const submitOrderAndPay = async () => {
 
             <div
               v-if="authStore.isAuthenticated && authStore.user"
-              class="flex items-center justify-between rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] px-4 py-3 text-xs"
+              class="flex items-center justify-between rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] px-4 py-3 text-xs"
             >
               <div class="flex items-center gap-3">
-                <User :size="18" aria-hidden="true" class="text-[var(--color-brand-forest)]" />
+                <User :size="18" aria-hidden="true" class="text-[var(--color-brand-red)]" />
                 <div>
                   <p class="font-bold text-[var(--color-text-primary)]">
                     {{ authStore.user.full_name || 'کاربر تاییدشده' }}
@@ -337,7 +337,7 @@ const submitOrderAndPay = async () => {
               </span>
             </div>
 
-            <div v-else class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-dashed border-[var(--color-brand-forest)]/40 bg-[var(--color-surface-cream)] p-4">
+            <div v-else class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-dashed border-[var(--color-brand-red)]/40 bg-[var(--color-surface-soft)] p-4">
               <p class="text-xs text-[var(--color-text-secondary)]">
                 برای ثبت سفارش و انتخاب آدرس ارسال، ابتدا با شماره موبایل خود وارد شوید. سبد خرید شما حفظ می‌شود.
               </p>
@@ -355,7 +355,7 @@ const submitOrderAndPay = async () => {
 
           <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
             <div class="flex items-center gap-2.5 border-b border-[var(--color-border-subtle)] pb-3">
-              <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)] text-xs font-bold">
+              <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-soft)] text-[var(--color-brand-red)] text-xs font-bold">
                 {{ toPersianDigits('2') }}
               </div>
               <h2 class="text-base font-bold text-[var(--color-text-primary)]">
@@ -368,7 +368,7 @@ const submitOrderAndPay = async () => {
                 class="flex items-start gap-3 rounded-2xl border p-4 transition-[border-color,background-color] duration-200 ease-[var(--ease-out)]"
                 :class="
                   deliveryType === 'DELIVERY'
-                    ? 'border-[var(--color-brand-forest)] bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)] ring-2 ring-[var(--color-brand-forest)]/20 font-bold'
+                    ? 'border-[var(--color-brand-red)] bg-[var(--color-surface-soft)] text-[var(--color-brand-red)] ring-2 ring-[var(--color-brand-red)]/20 font-bold'
                     : 'border-[var(--color-border-subtle)] bg-white text-[var(--color-text-primary)]'
                 "
               >
@@ -377,7 +377,7 @@ const submitOrderAndPay = async () => {
                   type="radio"
                   value="DELIVERY"
                   name="delivery_type"
-                  class="mt-1 accent-[var(--color-brand-forest)]"
+                  class="mt-1 accent-[var(--color-brand-red)]"
                 />
                 <div>
                   <span class="flex items-center gap-1.5 text-xs font-bold">
@@ -394,7 +394,7 @@ const submitOrderAndPay = async () => {
                 class="flex items-start gap-3 rounded-2xl border p-4 transition-[border-color,background-color] duration-200 ease-[var(--ease-out)]"
                 :class="
                   deliveryType === 'PICKUP'
-                    ? 'border-[var(--color-brand-forest)] bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)] ring-2 ring-[var(--color-brand-forest)]/20 font-bold'
+                    ? 'border-[var(--color-brand-red)] bg-[var(--color-surface-soft)] text-[var(--color-brand-red)] ring-2 ring-[var(--color-brand-red)]/20 font-bold'
                     : 'border-[var(--color-border-subtle)] bg-white text-[var(--color-text-primary)]'
                 "
               >
@@ -403,7 +403,7 @@ const submitOrderAndPay = async () => {
                   type="radio"
                   value="PICKUP"
                   name="delivery_type"
-                  class="mt-1 accent-[var(--color-brand-forest)]"
+                  class="mt-1 accent-[var(--color-brand-red)]"
                 />
                 <div>
                   <span class="flex items-center gap-1.5 text-xs font-bold">
@@ -417,7 +417,7 @@ const submitOrderAndPay = async () => {
               </label>
             </div>
 
-            <div v-if="deliveryType === 'PICKUP'" class="rounded-2xl bg-[var(--color-surface-cream)] p-4 text-xs text-[var(--color-text-secondary)]">
+            <div v-if="deliveryType === 'PICKUP'" class="rounded-2xl bg-[var(--color-surface-soft)] p-4 text-xs text-[var(--color-text-secondary)]">
               <p class="font-bold text-[var(--color-text-primary)] mb-1">نشانی تحویل حضوری:</p>
               <p>{{ cmsStore.footerSection?.address || 'تهران، خیابان ولیعصر، نرسیده به پارک وی، پلاک ۱۲۴' }}</p>
             </div>
@@ -430,7 +430,7 @@ const submitOrderAndPay = async () => {
                 <button
                   type="button"
                   @click="showNewAddressForm = !showNewAddressForm"
-                  class="touch-target inline-flex items-center gap-1 px-2 text-xs font-bold text-[var(--color-brand-forest)] hover:underline"
+                  class="touch-target inline-flex items-center gap-1 px-2 text-xs font-bold text-[var(--color-brand-red)] hover:underline"
                 >
                   <Plus :size="14" aria-hidden="true" />
                   <span>{{ showNewAddressForm ? 'بستن فرم آدرس' : 'افزودن آدرس جدید' }}</span>
@@ -444,7 +444,7 @@ const submitOrderAndPay = async () => {
                   class="flex items-start gap-3 rounded-2xl border p-4 transition-[border-color,background-color] duration-200 ease-[var(--ease-out)]"
                   :class="
                     selectedAddressId === addr.id
-                      ? 'border-[var(--color-brand-forest)] bg-[var(--color-surface-cream)] ring-2 ring-[var(--color-brand-forest)]/15'
+                      ? 'border-[var(--color-brand-red)] bg-[var(--color-surface-soft)] ring-2 ring-[var(--color-brand-red)]/15'
                       : 'border-[var(--color-border-subtle)] bg-white'
                   "
                 >
@@ -453,13 +453,13 @@ const submitOrderAndPay = async () => {
                     type="radio"
                     :value="addr.id"
                     name="address_id"
-                    class="mt-1 accent-[var(--color-brand-forest)]"
+                    class="mt-1 accent-[var(--color-brand-red)]"
                   />
                   <div class="flex-1 text-xs space-y-1">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <span class="font-bold text-[var(--color-text-primary)]">
                         {{ addr.title || 'آدرس ثبت‌شده' }}
-                        <span v-if="addr.is_default" class="text-[10px] font-semibold text-[var(--color-brand-forest)]">
+                        <span v-if="addr.is_default" class="text-[10px] font-semibold text-[var(--color-brand-red)]">
                           (پیش‌فرض)
                         </span>
                       </span>
@@ -487,9 +487,9 @@ const submitOrderAndPay = async () => {
               <form
                 v-if="showNewAddressForm || authStore.addresses.length === 0"
                 @submit.prevent="handleCreateAddress"
-                class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/60 p-4 space-y-3"
+                class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 p-4 space-y-3"
               >
-                <h4 class="text-xs font-bold text-[var(--color-brand-forest)]">
+                <h4 class="text-xs font-bold text-[var(--color-brand-red)]">
                   ثبت آدرس جدید
                 </h4>
 
@@ -503,7 +503,7 @@ const submitOrderAndPay = async () => {
                       v-model="newAddress.title"
                       type="text"
                       placeholder="منزل یا محل کار"
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs focus:border-[var(--color-brand-forest)] focus:outline-none focus:ring-3 focus:ring-[rgba(24,58,45,0.12)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
                     />
                   </div>
                   <div class="space-y-1">
@@ -516,7 +516,7 @@ const submitOrderAndPay = async () => {
                       type="text"
                       autocomplete="name"
                       placeholder="نام کامل"
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs focus:border-[var(--color-brand-forest)] focus:outline-none focus:ring-3 focus:ring-[rgba(24,58,45,0.12)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
                     />
                   </div>
                   <div class="space-y-1">
@@ -531,7 +531,7 @@ const submitOrderAndPay = async () => {
                       autocomplete="tel"
                       dir="ltr"
                       placeholder="۰۹۱۲..."
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs text-end focus:border-[var(--color-brand-forest)] focus:outline-none focus:ring-3 focus:ring-[rgba(24,58,45,0.12)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs text-end focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
                     />
                   </div>
                 </div>
@@ -553,16 +553,16 @@ const submitOrderAndPay = async () => {
 
                 <div
                   v-if="authStore.isAddressLimitReached"
-                  class="space-y-1.5 rounded-xl border border-[#D6A84B]/50 bg-[#F8F3E8] p-3 text-xs"
+                  class="space-y-1.5 rounded-xl border border-[#F59E0B]/50 bg-[#FFFBEB] p-3 text-xs"
                 >
-                  <p class="font-bold text-[#8A651C]">
+                  <p class="font-bold text-[#B45309]">
                     حداکثر ۴ نشانی ذخیره می‌شود؛ یکی از نشانی‌ها را برای جایگزینی انتخاب کنید:
                   </p>
                   <label for="checkout-replace-addr" class="visually-hidden">انتخاب نشانی برای جایگزینی</label>
                   <select
                     id="checkout-replace-addr"
                     v-model.number="newAddress.replace_address_id"
-                    class="h-10 w-full rounded-xl border border-[#E8E5DC] bg-white px-3 text-xs text-[#292B27]"
+                    class="h-10 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 text-xs text-[#141414]"
                   >
                     <option
                       v-for="addr in authStore.addresses"
@@ -579,7 +579,7 @@ const submitOrderAndPay = async () => {
                     <input
                       v-model="newAddress.is_out_of_zone"
                       type="checkbox"
-                      class="h-4 w-4 accent-[var(--color-brand-forest)]"
+                      class="h-4 w-4 accent-[var(--color-brand-red)]"
                     />
                     <span>آدرس خارج از محدوده اصلی است ({{ formatToman(cmsStore.outZoneFee) }})</span>
                   </label>
@@ -602,7 +602,7 @@ const submitOrderAndPay = async () => {
 
           <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
             <div class="flex items-center gap-2.5 border-b border-[var(--color-border-subtle)] pb-3">
-              <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)] text-xs font-bold">
+              <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-soft)] text-[var(--color-brand-red)] text-xs font-bold">
                 {{ toPersianDigits('3') }}
               </div>
               <h2 class="text-base font-bold text-[var(--color-text-primary)]">
@@ -620,14 +620,14 @@ const submitOrderAndPay = async () => {
                 rows="2"
                 maxlength="300"
                 placeholder="مثال: سس کنار غذا ارسال شود، بدون پیاز..."
-                class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-white p-3 text-xs text-[var(--color-text-primary)] focus:border-[var(--color-brand-forest)] focus:outline-none"
+                class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-white p-3 text-xs text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:outline-none"
               />
             </div>
 
-            <div class="flex items-start gap-3 rounded-2xl border border-[var(--color-brand-forest)] bg-[var(--color-surface-cream)] p-4">
-              <CreditCard :size="20" aria-hidden="true" class="mt-0.5 shrink-0 text-[var(--color-brand-forest)]" />
+            <div class="flex items-start gap-3 rounded-2xl border border-[var(--color-brand-red)] bg-[var(--color-surface-soft)] p-4">
+              <CreditCard :size="20" aria-hidden="true" class="mt-0.5 shrink-0 text-[var(--color-brand-red)]" />
               <div class="text-xs space-y-1">
-                <p class="font-bold text-[var(--color-brand-forest)]">
+                <p class="font-bold text-[var(--color-brand-red)]">
                   پرداخت آنلاین از طریق درگاه زرین‌پال
                 </p>
                 <p class="text-[var(--color-text-secondary)]">
@@ -658,7 +658,7 @@ const submitOrderAndPay = async () => {
               <h2 class="text-sm font-bold text-[var(--color-text-primary)]">
                 خلاصه سفارش ({{ toPersianDigits(cartStore.totalCount) }} مورد)
               </h2>
-              <span class="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-brand-forest)]">
+              <span class="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-brand-red)]">
                 <Clock :size="13" aria-hidden="true" />
                 <span>{{ toPersianDigits(cartStore.estimatedPrepMinutes) }} دقیقه</span>
               </span>
@@ -676,7 +676,7 @@ const submitOrderAndPay = async () => {
                     :alt="item.product.name"
                     width="40"
                     height="40"
-                    class="h-10 w-10 rounded-lg object-cover bg-[var(--color-surface-cream)] shrink-0"
+                    class="h-10 w-10 rounded-lg object-cover bg-[var(--color-surface-soft)] shrink-0"
                   />
                   <div class="min-w-0">
                     <p class="font-bold text-[var(--color-text-primary)] truncate">
@@ -694,7 +694,7 @@ const submitOrderAndPay = async () => {
                     </p>
                   </div>
                 </div>
-                <span class="font-bold text-[var(--color-brand-forest)] shrink-0">
+                <span class="font-bold text-[var(--color-brand-red)] shrink-0">
                   {{ formatToman(item.totalPrice) }}
                 </span>
               </div>
@@ -702,7 +702,7 @@ const submitOrderAndPay = async () => {
 
             <div class="border-t border-[var(--color-border-subtle)] pt-4 space-y-2">
               <label for="checkout-promo-code" class="flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-primary)]">
-                <Tag :size="14" aria-hidden="true" class="text-[var(--color-brand-forest)]" />
+                <Tag :size="14" aria-hidden="true" class="text-[var(--color-brand-red)]" />
                 <span>کد تخفیف</span>
               </label>
 
@@ -712,7 +712,7 @@ const submitOrderAndPay = async () => {
                 </span>
                 <button
                   type="button"
-                  class="touch-target inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold text-[#A61B1B] hover:bg-white/70"
+                  class="touch-target inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold text-[#C81E1E] hover:bg-white/70"
                   @click="clearPromo"
                 >
                   <X :size="13" aria-hidden="true" />
@@ -727,19 +727,19 @@ const submitOrderAndPay = async () => {
                   type="text"
                   dir="ltr"
                   placeholder="WELCOME20"
-                  class="h-10 flex-1 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/60 px-3 text-xs uppercase text-[var(--color-text-primary)] focus:border-[var(--color-brand-forest)] focus:bg-white focus:outline-none"
+                  class="h-10 flex-1 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 px-3 text-xs uppercase text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none"
                   @keydown.enter.prevent="handleApplyPromo"
                 />
                 <button
                   type="button"
                   :disabled="validatingPromo"
-                  class="touch-target rounded-xl bg-[var(--color-brand-forest)] px-4 text-xs font-bold text-white transition-colors hover:bg-[var(--color-brand-forest-light)] disabled:opacity-60"
+                  class="touch-target rounded-xl bg-[var(--color-brand-red)] px-4 text-xs font-bold text-white transition-colors hover:bg-[var(--color-brand-red-light)] disabled:opacity-60"
                   @click="handleApplyPromo"
                 >
                   {{ validatingPromo ? '...' : 'اعمال' }}
                 </button>
               </div>
-              <p v-if="promoError" role="alert" class="text-[11px] font-medium text-[#A61B1B]">
+              <p v-if="promoError" role="alert" class="text-[11px] font-medium text-[#C81E1E]">
                 {{ promoError }}
               </p>
             </div>
@@ -779,7 +779,7 @@ const submitOrderAndPay = async () => {
               <span class="text-sm font-bold text-[var(--color-text-primary)]">
                 مبلغ قابل پرداخت
               </span>
-              <span class="text-lg font-extrabold text-[var(--color-brand-forest)]">
+              <span class="text-lg font-extrabold text-[var(--color-brand-red)]">
                 {{ formatToman(grandTotal) }}
               </span>
             </div>

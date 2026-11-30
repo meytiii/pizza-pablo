@@ -11,7 +11,7 @@ const props = withDefaults(
 )
 
 const auroraGradient =
-  '[--aurora:repeating-linear-gradient(100deg,rgba(24,58,45,0.32)_8%,rgba(214,168,75,0.28)_16%,rgba(34,78,61,0.25)_24%,rgba(244,239,227,0.45)_30%,rgba(24,58,45,0.32)_38%)]'
+  '[--aurora:repeating-linear-gradient(100deg,rgba(200,30,30,0.22)_8%,rgba(234,88,12,0.20)_16%,rgba(245,158,11,0.18)_24%,rgba(250,248,245,0.45)_30%,rgba(200,30,30,0.22)_38%)]'
 </script>
 
 <template>
@@ -41,7 +41,7 @@ const auroraGradient =
 
   <div
     v-else
-    class="relative flex flex-col min-h-screen items-center justify-center bg-[var(--color-surface-cream)] text-[var(--color-text-primary)] transition-colors"
+    class="relative flex flex-col min-h-screen items-center justify-center bg-[var(--color-surface-soft)] text-[var(--color-text-primary)] transition-colors"
   >
     <div class="absolute inset-0 overflow-hidden pointer-events-none">
       <div

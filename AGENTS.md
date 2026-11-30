@@ -1,6 +1,6 @@
-# Fastfoody Agent Directives & Active Skills
+# Pizza Pablo (پیتزا پابلو) — Agent Directives & Active Skills
 
-This document establishes universal operating guidelines, skills suite configuration, and mandatory development standards across the `fastfoody` repository.
+This document establishes universal operating guidelines, skills suite configuration, and mandatory development standards for **پیتزا پابلو (Pizza Pablo)** across the `fastfoody` repository.
 
 ---
 
@@ -27,7 +27,7 @@ This document establishes universal operating guidelines, skills suite configura
 - **Design System:** Scandinavian minimalism, warm ivory (`#F4EFE3`), white dominant (`#FFFFFF`), forest green (`#183A2D`), muted gold (`#D6A84B`).
 - **Active Design Engineering Skill:** `emil-design-eng` (`.agents/skills/emil-design-eng/SKILL.md`, `/emil-design-eng`) is permanently active alongside the frontend skill suite for UI polish, tactile press feedback (`scale(0.97)`), sub-300ms `ease-out` transitions, compositor-only animation (`transform`/`opacity`), origin-aware popovers, and interruptible gestures.
 - **Anti-Slop Directives:** Never use floating pill badges above titles/heroes (e.g. rounded chips with pulsing dots or icons). Keep typography confident and editorial.
-- **Typography & Localization:** Native RTL support, clean modern Persian typography (IranSansX), Persian digits for customer-facing numbers.
+- **Typography & Localization:** Native RTL support, clean modern Persian typography (IRANYekanX / IRANYekan), Persian digits for customer-facing numbers.
 - **Authoritative Source of Truth:** Consult `frontend/DESIGN_SYSTEM.md` before making any visual, styling, or component modifications.
 
 ---

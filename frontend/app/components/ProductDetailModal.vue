@@ -8,6 +8,8 @@ import { usePersian } from '~/composables/usePersian'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import type { CartItemAddOn, ProductAddOnPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import LazyImage from '~/components/ui/LazyImage.vue'
+import ProductDetailSkeleton from '~/components/skeletons/ProductDetailSkeleton.vue'
 
 const menuStore = useMenuStore()
 const cartStore = useCartStore()
@@ -27,8 +29,12 @@ const requestClose = async () => {
 useDialogLightDismiss(dialogRef, requestClose)
 
 watch(
-  () => menuStore.selectedProductForModal,
-  (newVal) => {
+  () => [menuStore.selectedProductForModal, menuStore.productModalLoading] as const,
+  ([newVal, isLoading]) => {
+    if (isLoading && !dialogRef.value?.open) {
+      dialogRef.value?.showModal()
+      return
+    }
     if (newVal) {
       quantity.value = 1
       const initialMap: Record<number, number> = {}
@@ -39,10 +45,11 @@ watch(
       if (!dialogRef.value?.open) {
         dialogRef.value?.showModal()
       }
-    } else if (dialogRef.value?.open) {
+    } else if (!isLoading && dialogRef.value?.open) {
       dialogRef.value.close()
     }
-  }
+  },
+  { immediate: true }
 )
 
 const maxProductQty = 99
@@ -112,15 +119,29 @@ const handleAddToCart = async () => {
     @close="menuStore.closeProductModal"
     class="modal-top-layer fixed inset-0 m-auto z-50 w-[95%] max-w-2xl rounded-3xl border border-[var(--color-border-subtle)] bg-white p-0 shadow-[var(--shadow-lg)]"
   >
-    <div v-if="product" class="flex max-h-[90dvh] flex-col overflow-hidden">
+    <div v-if="menuStore.productModalLoading" class="max-h-[90dvh] overflow-y-auto">
+      <div class="flex h-16 items-center justify-between border-b border-[var(--color-border-subtle)] px-6">
+        <span class="text-sm font-bold text-[var(--color-text-secondary)]">در حال بارگذاری...</span>
+        <button
+          type="button"
+          @click="requestClose"
+          class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
+          aria-label="بستن پنجره محصول"
+        >
+          <X :size="20" aria-hidden="true" />
+        </button>
+      </div>
+      <ProductDetailSkeleton in-modal />
+    </div>
+    <div v-else-if="product" class="flex max-h-[90dvh] flex-col overflow-hidden">
       <div class="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-[var(--color-border-subtle)] bg-white/95 px-6 backdrop-blur-xs">
         <div class="flex items-center gap-2">
-          <span class="rounded-full bg-[var(--color-surface-cream)] px-3 py-1 text-xs font-bold text-[var(--color-brand-forest)]">
+          <span class="rounded-full bg-[var(--color-surface-soft)] px-3 py-1 text-xs font-bold text-[var(--color-brand-black)]">
             {{ product.category.name }}
           </span>
           <span
             v-if="product.is_discounted"
-            class="rounded-full bg-[var(--color-accent-gold-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-accent-gold-text)]"
+            class="rounded-full bg-[var(--color-accent-orange-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-accent-orange-text)]"
           >
             {{ toPersianDigits(product.discount_percent) }}٪ تخفیف
           </span>
@@ -136,7 +157,7 @@ const handleAddToCart = async () => {
           <NuxtLink
             :to="`/products/${product.slug}`"
             @click="requestClose"
-            class="touch-target inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-cream)] hover:text-[var(--color-brand-forest)]"
+            class="touch-target inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
           >
             <ExternalLink :size="14" aria-hidden="true" />
             <span>صفحه مجزا</span>
@@ -145,7 +166,7 @@ const handleAddToCart = async () => {
           <button
             type="button"
             @click="requestClose"
-            class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-cream)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
+            class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
             aria-label="بستن پنجره محصول"
           >
             <X :size="20" aria-hidden="true" />
@@ -155,13 +176,15 @@ const handleAddToCart = async () => {
 
       <div class="flex-1 overflow-y-auto overscroll-contain p-6 space-y-6">
         <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
-          <div class="relative flex h-52 w-full sm:w-52 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-surface-cream)] p-4 overflow-hidden border border-[var(--color-border-subtle)]">
-            <img
+          <div class="relative flex h-52 w-full sm:w-52 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-surface-soft)] p-4 overflow-hidden border border-[var(--color-border-subtle)]">
+            <LazyImage
               :src="product.image_url || '/img/placeholder.webp'"
               :alt="product.name"
               width="176"
               height="176"
-              class="h-44 w-44 rounded-full object-cover shadow-sm"
+              loading="eager"
+              rounded="full"
+              img-class="h-44 w-44 rounded-full object-cover shadow-sm"
             />
           </div>
 
@@ -175,13 +198,13 @@ const handleAddToCart = async () => {
 
             <div class="flex flex-wrap items-center gap-3 text-xs text-[var(--color-text-secondary)]">
               <div class="inline-flex items-center gap-1 font-semibold text-[var(--color-text-primary)]">
-                <Clock :size="14" aria-hidden="true" class="text-[var(--color-brand-forest)]" />
+                <Clock :size="14" aria-hidden="true" class="text-[var(--color-accent-orange)]" />
                 <span>{{ toPersianDigits(product.prep_time_minutes) }} دقیقه آماده‌سازی</span>
               </div>
             </div>
 
             <div class="flex items-baseline gap-2.5">
-              <span class="text-lg font-extrabold text-[var(--color-brand-forest)]">
+              <span class="text-lg font-extrabold text-[var(--color-brand-red)]">
                 {{ formatToman(product.price) }}
               </span>
               <span
@@ -215,7 +238,7 @@ const handleAddToCart = async () => {
               class="flex items-center justify-between gap-2 rounded-2xl border p-3 transition-colors"
               :class="
                 (addonQuantities[addon.addon_id] ?? 0) > 0
-                  ? 'border-[var(--color-brand-forest)] bg-[var(--color-surface-cream)]'
+                  ? 'border-[var(--color-brand-red)] bg-[var(--color-brand-red-soft)]'
                   : 'border-[var(--color-border-subtle)] bg-white'
               "
             >
@@ -233,7 +256,7 @@ const handleAddToCart = async () => {
                   type="button"
                   :disabled="(addonQuantities[addon.addon_id] ?? 0) <= 0"
                   @click="setAddonQty(addon, -1)"
-                  class="touch-target flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-primary)] hover:bg-[var(--color-surface-cream)] disabled:opacity-40"
+                  class="touch-target flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-primary)] hover:bg-[var(--color-surface-soft)] disabled:opacity-40"
                   :aria-label="`کاهش ${addon.name}`"
                 >
                   <Minus :size="14" aria-hidden="true" />
@@ -245,7 +268,7 @@ const handleAddToCart = async () => {
                   type="button"
                   :disabled="(addonQuantities[addon.addon_id] ?? 0) >= addon.max_quantity"
                   @click="setAddonQty(addon, 1)"
-                  class="touch-target flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-primary)] hover:bg-[var(--color-surface-cream)] disabled:opacity-40"
+                  class="touch-target flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-primary)] hover:bg-[var(--color-surface-soft)] disabled:opacity-40"
                   :aria-label="`افزایش ${addon.name}`"
                 >
                   <Plus :size="14" aria-hidden="true" />
@@ -256,13 +279,13 @@ const handleAddToCart = async () => {
         </div>
       </div>
 
-      <div class="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] p-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-3 rounded-full border border-[var(--color-border-subtle)] bg-white px-3 py-1.5 shadow-xs">
           <button
             type="button"
             :disabled="!isAvailable || quantity <= 1"
             @click="quantity = Math.max(1, quantity - 1)"
-            class="touch-target flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-primary)] hover:bg-[var(--color-surface-cream)] disabled:opacity-40"
+            class="touch-target flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-primary)] hover:bg-[var(--color-surface-soft)] disabled:opacity-40"
             aria-label="کاهش تعداد"
           >
             <Minus :size="16" aria-hidden="true" />
@@ -274,7 +297,7 @@ const handleAddToCart = async () => {
             type="button"
             :disabled="!isAvailable || quantity >= maxProductQty"
             @click="quantity = Math.min(maxProductQty, quantity + 1)"
-            class="touch-target flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-primary)] hover:bg-[var(--color-surface-cream)] disabled:opacity-40"
+            class="touch-target flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-primary)] hover:bg-[var(--color-surface-soft)] disabled:opacity-40"
             aria-label="افزایش تعداد"
           >
             <Plus :size="16" aria-hidden="true" />
@@ -300,7 +323,7 @@ const handleAddToCart = async () => {
             />
             <span>{{ isAvailable ? 'افزودن به سبد خرید' : 'این محصول فعلاً ناموجود است' }}</span>
           </div>
-          <span v-if="isAvailable" class="text-sm font-extrabold text-[var(--color-accent-gold-soft)]">
+          <span v-if="isAvailable" class="text-sm font-extrabold text-[var(--color-accent-yellow-soft)]">
             {{ formatToman(totalPrice) }}
           </span>
         </GooeyButton>

@@ -98,7 +98,7 @@ import {
   suggestCorrectedTerm,
 } from './searchEngine'
 
-const ORDER_STREAM_CHANNEL = 'fastfoody_order_events'
+const ORDER_STREAM_CHANNEL = 'pizza_pablo_order_events'
 const orderStreamListeners = new Set<(event: OrderStreamEvent) => void>()
 
 function publishMockOrderEvent(order: MockOrderRecord, eventType: string): void {
@@ -1011,12 +1011,14 @@ export const storefrontApi = {
           throw new MockApiError(404, 'CATEGORY_NOT_FOUND', 'دسته‌بندی مورد نظر یافت نشد.')
         }
       }
+      const excludedSlugs = new Set(['drinks', 'cakes', 'puddings', 'desserts'])
       const products: LuckyWheelProduct[] = db.products
         .filter(
           p =>
             p.status === 'AVAILABLE' &&
             p.is_main_dish &&
             p.category.is_active &&
+            !excludedSlugs.has(p.category.slug) &&
             (!categorySlug || p.category.slug === categorySlug)
         )
         .map(p => ({

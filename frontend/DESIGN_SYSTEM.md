@@ -1,4 +1,4 @@
-# Fastfoody UI/UX Design System & Visual Specification
+# Pizza Pablo (پیتزا پابلو) UI/UX Design System & Visual Specification
 
 > **Version:** 1.0.0  
 > **Status:** Authoritative / Implementation-Ready  
@@ -12,13 +12,13 @@
 
 ## 1. Design Philosophy & Visual Identity
 
-### 1.1. Core Identity: Scandinavian Warmth Meets Persian Hospitality
-The Fastfoody digital experience balances the clean functional elegance of **Scandinavian minimalism** with the warm, generous hospitality of Persian culinary culture. It rejects the hyperactive, saturated, neon-lit clichés of standard fast-food platforms in favor of a calm, curated, and appetizing digital environment.
+### 1.1. Core Identity: Bold Culinary Energy Meets Modern Clarity
+The **Pizza Pablo (پیتزا پابلو)** digital experience pairs crisp, spacious **white-dominant clarity** with bold, appetizing **crimson red** and **obsidian black** brand dominance, accented by **flame orange** and **amber yellow**. It rejects cluttered, neon-lit fast-food clichés in favor of confident typography, structured contrast, and vibrant food photography.
 
-- **White-Dominant Clarity (65–75%):** Spacious, uncrowded canvases with generous whitespace that elevate food photography into art.
-- **Organic Earthiness (15–25%):** Deep Forest Green (`#183A2D`) grounds the brand in natural quality, freshness, and quiet sophistication.
-- **Tactile Warmth:** Warm Ivory (`#F4EFE3`) provides comfortable section alternating, making long browsing sessions easy on the eyes.
-- **Refined Accents (5–10%):** Muted Gold (`#D6A84B`) provides subtle luxury on ratings, badges, and review stars without ever becoming gaudy or overwhelming.
+- **White-Dominant Clarity (65–75%):** Spacious, uncrowded `#FFFFFF` canvases with generous whitespace that elevate food photography.
+- **Dominant Brand Red & Black (15–25%):** Deep Crimson Red (`#C81E1E`) and Charcoal Obsidian Black (`#141414`) drive primary actions, dark hero/footer containers, and authoritative visual hierarchy.
+- **Warm Neutral Surfaces:** Soft Warm White (`#FAF8F5`) and Soft Stone (`#F3F1ED`) provide comfortable section alternating without dulling the white canvas.
+- **Orange & Yellow Accents (5–10%):** Flame Orange (`#EA580C`) and Amber Yellow (`#F59E0B`) highlight ratings, hot tags, promotional badges, and secondary calls-to-action.
 
 ### 1.2. Visual Personality
 - **Appetizing & Fresh:** Real, unpretentious food photography featuring studio lighting, clean circular ceramic plates, and natural ingredients.
@@ -30,7 +30,7 @@ The Fastfoody digital experience balances the clean functional elegance of **Sca
 `reference.png` serves as the primary visual benchmark for layout sequencing, composition, and component architecture:
 1. **Preserved from Reference:**
    - The organic curved hero mask transitioning into food dish display.
-   - High-contrast hero section with dark green brand background and light food presentation.
+   - High-contrast hero section with obsidian black brand background and light food presentation.
    - Category navigation pills with circular icon containers.
    - Product cards featuring circular overhead food photography, clean typography, 5-star rating, price, and CTA.
    - Two-row / 4-column product grid with category filter tabs.
@@ -38,11 +38,11 @@ The Fastfoody digital experience balances the clean functional elegance of **Sca
    - Table reservation form block paired with address and contact details.
    - Customer review cards and carousel presentation.
    - Editorial blog article layout.
-   - Multi-column dark green footer with newsletter subscription and social links.
-2. **Adapted for Fastfoody (`initiation.md` Directives):**
-   - **Color Shift:** The loud orange primary buttons (`#FF6B00`) from the reference are replaced with the authoritative brand **Forest Green (`#183A2D`)** on light backgrounds, with **Muted Gold (`#D6A84B`)** used exclusively for ratings, badges, and delicate highlights.
+   - Multi-column obsidian black footer with newsletter subscription and social links.
+2. **Adapted for Pizza Pablo (`initiation.md` Directives):**
+   - **Color Shift:** Dominant **Crimson Red (`#C81E1E`)** and **Obsidian Black (`#141414`)** establish bold appetite appeal on crisp white surfaces, supported by **Flame Orange (`#EA580C`)** and **Amber Yellow (`#F59E0B`)** for ratings, badges, and energetic highlights.
    - **Navigation Architecture:** Replaced the full-width edge-to-edge navbar with a modern **Floating Island Navigation** container (dock style) on desktop, and a streamlined top bar paired with a floating cart pill on mobile.
-   - **Typography & Localization:** Replaced English Latin display serifs with **IranSansX** — an elegant, geometric modern Persian typeface — supporting native RTL alignment, Persian numerals (`۰-۹`), and Tomans (`تومان`) currency formatting.
+   - **Typography & Localization:** Replaced English Latin display serifs with **IRANYekanX / IRANYekan** — a clean, geometric modern Persian & Latin typeface — supporting native RTL alignment, Persian numerals (`۰-۹`), and Tomans (`تومان`) currency formatting.
    - **Interactive E-Commerce Flows:** Extended beyond the reference's static landing display to define the full interactive e-commerce suite: Slide-out Cart Drawer, Single-Page Checkout, and Product Detail Modals.
 
 ### 1.4. Absolute Anti-Patterns (Banned AI Slop & Outdated Clichés)
@@ -60,26 +60,34 @@ The Fastfoody digital experience balances the clean functional elegance of **Sca
 
 | Token Name | Hex Code | RGB | Purpose & Usage Guidelines |
 | :--- | :--- | :--- | :--- |
-| `--color-brand-forest` | `#183A2D` | `rgb(24, 58, 45)` | **Primary brand color**. Used for dark hero sections, primary buttons on light surfaces, active indicators, and major headers. |
-| `--color-brand-forest-deep` | `#12251D` | `rgb(18, 37, 29)` | Deep forest tone for footer background, high-contrast badges, and dark card hover states. |
-| `--color-brand-forest-light` | `#224E3D` | `rgb(34, 78, 61)` | Hover state for Forest Green buttons, secondary dark accents. |
-| `--color-accent-gold` | `#D6A84B` | `rgb(214, 168, 75)` | **Accent color (5–10%)**. Review stars, promotional badges, selected tab indicator dots, subtle dividers. Never used as massive background fills. |
-| `--color-accent-gold-hover` | `#C4963A` | `rgb(196, 150, 58)` | Hover/pressed state for gold elements and interactive badges. |
-| `--color-accent-gold-soft` | `#F8F3E8` | `rgb(248, 243, 232)` | Soft gold tint for badge backgrounds, highlight pill containers. |
-| `--color-surface-ivory` | `#F4EFE3` | `rgb(244, 239, 227)` | **Warm background sections**. App promo section, reservation background, alternating section fills. |
-| `--color-surface-cream` | `#FAF7F2` | `rgb(250, 247, 242)` | Subtle tinted card background, secondary input backgrounds. |
+| `--color-brand-red` | `#C81E1E` | `rgb(200, 30, 30)` | **Primary dominant brand color**. Used for primary buttons on light surfaces, active indicators, key badges, and focus rings. |
+| `--color-brand-red-deep` | `#991B1B` | `rgb(153, 27, 27)` | Deep ember red for hover/pressed states on red buttons and high-contrast accents. |
+| `--color-brand-red-light` | `#DC2626` | `rgb(220, 38, 38)` | Brighter crimson for subtle highlights and active borders. |
+| `--color-brand-red-soft` | `#FEF2F2` | `rgb(254, 242, 242)` | Soft blush tint for red pill badges and subtle alert containers. |
+| `--color-brand-black` | `#141414` | `rgb(20, 20, 20)` | **Dominant dark brand color**. Used for dark hero sections, primary dark buttons, active cards, and major headers. |
+| `--color-brand-black-deep` | `#0B0B0B` | `rgb(11, 11, 11)` | Deep obsidian tone for footer background and high-contrast dark surfaces. |
+| `--color-brand-black-light` | `#262626` | `rgb(38, 38, 38)` | Hover state for Obsidian Black buttons and dark card surfaces. |
+| `--color-accent-orange` | `#EA580C` | `rgb(234, 88, 12)` | **Secondary accent (Flame Orange)**. Hot tags, secondary CTAs, promotional highlights, and interactive accents. |
+| `--color-accent-orange-hover` | `#C2410C` | `rgb(194, 65, 12)` | Hover/pressed state and accessible text (`5.18:1`) for orange elements. |
+| `--color-accent-orange-soft` | `#FFF7ED` | `rgb(255, 247, 237)` | Soft orange tint for badge backgrounds and callout pills. |
+| `--color-accent-yellow` | `#F59E0B` | `rgb(245, 158, 11)` | **Supporting accent (Amber Yellow)**. Review stars, promotional badges, selected tab highlights, and warm accents. |
+| `--color-accent-yellow-hover` | `#D97706` | `rgb(217, 119, 6)` | Hover/pressed state for yellow elements. |
+| `--color-accent-yellow-text` | `#B45309` | `rgb(180, 83, 9)` | Accessible amber-yellow text (`5.02:1`) on white/light surfaces. |
+| `--color-accent-yellow-soft` | `#FFFBEB` | `rgb(255, 251, 235)` | Soft yellow tint for badge backgrounds and highlight pill containers. |
+| `--color-surface-warm` | `#FAF8F5` | `rgb(250, 248, 245)` | **Warm off-white sections**. App promo section, reservation background, subtle alternating section fills. |
+| `--color-surface-soft` | `#F3F1ED` | `rgb(243, 241, 237)` | Subtle tinted card background and secondary input backgrounds. |
 | `--color-surface-white` | `#FFFFFF` | `rgb(255, 255, 255)` | **Primary canvas background (65–75%)**. Main page fill, product cards, dialogs, forms. |
 
 ### 2.2. Neutral & Text Colors
 
 | Token Name | Hex Code | Purpose |
 | :--- | :--- | :--- |
-| `--color-text-primary` | `#292B27` | Headings, dish names, primary body copy, price tags. High contrast (14.2:1 against white). |
-| `--color-text-secondary` | `#777A73` | Supporting descriptions, ingredients list, category subtitle, metadata. Contrast (4.8:1 against white). |
-| `--color-text-muted` | `#9EA199` | Input placeholders, disabled text, breadcrumb separators. |
-| `--color-text-inverse` | `#FFFFFF` | Text on Forest Green backgrounds, hero section typography. |
-| `--color-border-subtle` | `#E8E5DC` | Primary card borders, table dividers, input boundaries, category pill outlines. |
-| `--color-border-focus` | `#183A2D` | Form input focus ring, selected state borders. |
+| `--color-text-primary` | `#141414` | Headings, dish names, primary body copy, price tags. High contrast (18.5:1 against white). |
+| `--color-text-secondary` | `#525252` | Supporting descriptions, ingredients list, category subtitle, metadata. Contrast (7.7:1 against white). |
+| `--color-text-muted` | `#737373` | Input placeholders, disabled text, breadcrumb separators. Contrast (4.7:1 against white). |
+| `--color-text-inverse` | `#FFFFFF` | Text on Obsidian Black and Crimson Red backgrounds, hero section typography. |
+| `--color-border-subtle` | `#E5E5E5` | Primary card borders, table dividers, input boundaries, category pill outlines. |
+| `--color-border-focus` | `#C81E1E` | Form input focus ring, selected state borders. |
 
 ### 2.3. Semantic & Feedback Colors
 
@@ -87,31 +95,31 @@ The Fastfoody digital experience balances the clean functional elegance of **Sca
 | :--- | :--- | :--- |
 | `--color-success` | `#2E7D32` | Order confirmed badge, item added confirmation, in-stock indicators. |
 | `--color-success-bg` | `#EDF7ED` | Success toast and alert background container. |
-| `--color-warning` | `#ED6C02` | Low stock notices, dietary alerts, pending payment status. |
-| `--color-warning-bg` | `#FFF4E5` | Warning alert container. |
-| `--color-danger` | `#D32F2F` | Form validation errors, remove-from-cart actions, out-of-stock badge. |
-| `--color-danger-bg` | `#FDE8E8` | Error toast and validation message background. |
-| `--color-info` | `#0288D1` | Delivery radius notices, operational info badges. |
+| `--color-warning` | `#EA580C` | Low stock notices, dietary alerts, pending payment status. |
+| `--color-warning-bg` | `#FFF7ED` | Warning alert container. |
+| `--color-danger` | `#C81E1E` | Form validation errors, remove-from-cart actions, out-of-stock badge. |
+| `--color-danger-bg` | `#FEF2F2` | Error toast and validation message background. |
+| `--color-info` | `#026AA7` | Delivery radius notices, operational info badges. |
 | `--color-info-bg` | `#E1F5FE` | Informational callout background. |
 
 ### 2.4. Elevation & Ambient Shadow Tokens
-To prevent heavy, dirty shadows, all elevations utilize ultra-diffused multi-stop shadows with subtle forest-tinted ambient occlusion:
+To prevent heavy, dirty shadows, all elevations utilize ultra-diffused multi-stop shadows with subtle neutral charcoal ambient occlusion:
 
 ```css
 /* Zero-elevation: Flat borders */
 --shadow-flat: none;
 
 /* Low-elevation: Product cards, category pills, buttons */
---shadow-sm: 0 1px 3px rgba(24, 58, 45, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+--shadow-sm: 0 1px 3px rgba(20, 20, 20, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
 
 /* Default-elevation: Card hover, floating island header, quick cart pill */
---shadow-md: 0 4px 16px rgba(24, 58, 45, 0.06), 0 2px 6px rgba(0, 0, 0, 0.03);
+--shadow-md: 0 4px 16px rgba(20, 20, 20, 0.07), 0 2px 6px rgba(0, 0, 0, 0.04);
 
 /* High-elevation: Slide-out cart drawer, product details modal, reservation form */
---shadow-lg: 0 12px 32px rgba(24, 58, 45, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
+--shadow-lg: 0 12px 32px rgba(20, 20, 20, 0.10), 0 4px 12px rgba(0, 0, 0, 0.05);
 
 /* Deep-elevation: Dropdown menus, tooltips, popovers */
---shadow-dropdown: 0 8px 24px rgba(24, 58, 45, 0.10);
+--shadow-dropdown: 0 8px 24px rgba(20, 20, 20, 0.12);
 ```
 
 ---
@@ -119,13 +127,12 @@ To prevent heavy, dirty shadows, all elevations utilize ultra-diffused multi-sto
 ## 3. Typography System
 
 ### 3.1. Font Families & Loading
-1. **Primary Persian Font:** `IranSansX` (or `IRANSans`)
-   - Fallbacks: `Vazirmatn, system-ui, -apple-system, Segoe UI, Tahoma, sans-serif`
-   - Characteristics: Clean, geometric, contemporary legibility, open counters, optimized for digital displays and menus.
-2. **Secondary / Latin Companion Font:** `Plus Jakarta Sans`
-   - Fallbacks: `Inter, system-ui, sans-serif`
-   - Characteristics: Geometric proportions that seamlessly pair with IranSansX for English words, URLs, and brand marks.
-3. **Numerals:** Localized Persian numerals (`۰-۹`) must be rendered for customer-facing prices, preparation times, calorie counts, and phone numbers via `font-feature-settings: "ss01"` or explicit Persian number formatting utilities.
+1. **Unified Website Font (Persian & Latin):** `IRANYekan` / `IRANYekanX`
+   - Stack: `'IRANYekan', 'IRANYekanX', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
+   - Scope: Applied globally across all UI surfaces (`html`, `body`, form controls, buttons, headings, body copy, prices, and Latin/English strings) via `--font-sans`, `--font-persian`, and `--font-latin`.
+   - Characteristics: Clean, geometric, contemporary legibility with balanced Persian and Latin glyph proportions, optimized for digital displays and menus.
+   - Self-Hosting: Hosted locally in `frontend/public/fonts/` (`IRANYekan-Thin.ttf` `100`, `IRANYekan-Light.ttf` `300`, `IRANYekan-Regular.ttf` `400`, `IRANYekan-Medium.ttf` `500`, `IRANYekan-Bold.ttf` `700`, `IRANYekan-ExtraBold.ttf` `800`, `IRANYekan-Black.ttf` `900`, `IRANYekan-ExtraBlack.ttf` `950`) and loaded via `@font-face` with `font-display: swap`.
+2. **Numerals:** Localized Persian numerals (`۰-۹`) must be rendered for customer-facing prices, preparation times, calorie counts, and phone numbers via `font-feature-settings: "ss01"` or explicit Persian number formatting utilities.
 
 ### 3.2. Typographic Hierarchy Scale
 
@@ -195,7 +202,7 @@ All margins, paddings, and component dimensions derive strictly from an incremen
 | **Navigation** | Floating centered island header with full link list, search, cart, and "سفارش آنلاین" CTA. | Condensed floating island header; navigation links collapse into drawer menu. | Fixed minimal top bar (logo + menu toggle) + Floating quick-cart pill (bottom-left in RTL). |
 | **Hero Section** | Split layout: Right side headline & CTAs, left side organic curved mound with cutout plate. | Vertical stack: Headline on top, centered dish plate underneath. | Compact stack: Tight headline, food plate centered with scaled dimensions (max `280px`). |
 | **Category Bar** | Horizontal carousel with next/prev arrows showing 6–8 visible category pills. | Touch-scrollable horizontal carousel with subtle fade indicators. | Native horizontal swipe carousel without visible scrollbars (`scrollbar-none`). |
-| **Special Dishes** | 4-item horizontal card row on dark green background with dot pagination. | 2-item row with pagination. | Horizontal swipe cards with partial peek of the next card (`w-[82vw]`). |
+| **Special Dishes** | 4-item horizontal card row on obsidian black background with dot pagination. | 2-item row with pagination. | Horizontal swipe cards with partial peek of the next card (`w-[82vw]`). |
 | **Menu Grid** | 4 columns (`grid-cols-4`), spacious card layout. | 3 or 2 columns. | Strict 2-column balanced grid (`grid-cols-2 gap-3`). |
 | **Product Detail** | Centered modal dialog or dedicated page view with dual-column layout. | Centered modal with adjusted image ratio. | Bottom sheet drawer opening to `90vh` height with swipe-down dismissal. |
 | **Cart Experience**| Slide-out right-side (in RTL: left-side) drawer (`420px` width) with backdrop dim. | Slide-out drawer (`380px` width). | Full-screen or bottom sheet drawer (`100%` width). |
@@ -209,43 +216,43 @@ All margins, paddings, and component dimensions derive strictly from an incremen
 #### A. Desktop Floating Island Header
 - **Container:** Centered floating container (`max-w-5xl`), placed `16px` below top viewport edge (`top-4`).
 - **Styling:** Background `rgba(255, 255, 255, 0.92)` with `backdrop-filter: blur(12px)`.
-- **Border & Radius:** `border: 1px solid var(--color-border-subtle)` (`#E8E5DC`), `border-radius: 9999px` (full pill shape).
+- **Border & Radius:** `border: 1px solid var(--color-border-subtle)` (`#E5E5E5`), `border-radius: 9999px` (full pill shape).
 - **Shadow:** `var(--shadow-md)` (soft ambient elevation).
 - **Height & Padding:** Height `64px`, horizontal padding `24px` (`px-6`).
 - **Elements (RTL Order):**
-  1. *Right:* Brand Logo (Forest green leaf/plate emblem + "فست‌فودی" in IranSansX Bold).
-  2. *Center:* Navigation items ("صفحه اصلی", "منوی غذا", "درباره ما", "رزرو میز", "تماس"). Neutral text `#292B27`, hover color `#183A2D` with subtle dot indicator.
-  3. *Left:* Search trigger icon button + Cart button with gold badge (`#D6A84B`) + Primary "سفارش آنلاین" pill button.
+  1. *Right:* Brand Logo (Crimson red & black emblem + "پیتزا پابلو" in IRANYekanX Bold).
+  2. *Center:* Navigation items ("صفحه اصلی", "منوی غذا", "درباره ما", "رزرو میز", "تماس"). Neutral text `#141414`, hover color `#C81E1E` with subtle dot indicator.
+  3. *Left:* Search trigger icon button + Cart button with amber yellow badge (`#F59E0B`) + Primary "سفارش آنلاین" pill button.
 
 #### B. Mobile Top Bar & Floating Cart Pill
-- **Top Bar:** Fixed top bar, height `56px`, white background with subtle border-b `#E8E5DC`. Contains Hamburger Menu trigger, centered brand logo, and search icon.
+- **Top Bar:** Fixed top bar, height `56px`, white background with subtle border-b `#E5E5E5`. Contains Hamburger Menu trigger, centered brand logo, and search icon.
 - **Floating Cart Pill:** Fixed at bottom-start (bottom-left in RTL) `16px` above screen bottom.
   - Height: `52px`, Pill radius `9999px`.
-  - Color: Forest Green `#183A2D`, text White `#FFFFFF`.
-  - Content: Cart Icon + Persian item count badge in Gold (`#D6A84B`) + Total price in Tomans.
-  - Shadow: Deep elevation `0 8px 24px rgba(24, 58, 45, 0.25)`.
+  - Color: Crimson Red `#C81E1E`, text White `#FFFFFF`.
+  - Content: Cart Icon + Persian item count badge in Amber Yellow (`#F59E0B`) + Total price in Tomans.
+  - Shadow: Deep elevation `0 8px 24px rgba(200, 30, 30, 0.25)`.
 
 ### 6.2. Hero Section
-- **Background:** Split layout. Right side (RTL start) features a dark Forest Green curved container (`border-radius: 0 0 64px 0` in RTL, inverted from reference), flowing into crisp White canvas on the left.
-- **Customer Social Proof Badge:** Rounded pill with overlapping customer avatars, 5 Muted Gold stars, and bold counter ("+۳٬۵۰۰ نظر رضایت‌بخش").
-- **Headline:** IranSansX Bold, `48px`, White `#FFFFFF`, with line-height `1.25`.
+- **Background:** Split layout. Right side (RTL start) features a dark Obsidian Black (`#141414`) curved container (`border-radius: 0 0 64px 0` in RTL, inverted from reference), flowing into crisp White canvas on the left.
+- **Customer Social Proof Badge:** Rounded pill with overlapping customer avatars, 5 Amber Yellow stars, and bold counter ("+۳٬۵۰۰ نظر رضایت‌بخش").
+- **Headline:** IRANYekanX Bold, `48px`, White `#FFFFFF`, with line-height `1.25`.
 - **Action Buttons:**
-  - Primary CTA: "سفارش آنلاین" (Pill shape, Muted Gold accent or Crisp White on dark surface, bold text).
+  - Primary CTA: "سفارش آنلاین" (Pill shape, Crimson Red `#C81E1E` or Amber Yellow `#F59E0B` accent on dark surface, bold text).
   - Secondary CTA: "مشاهده ویدیو" (Circular outlined play icon + regular text).
-- **Food Display Visual:** Clean cutout ceramic dish with fresh spring rolls / healthy bowl resting on a soft organic ivory mound with subtle shadow.
+- **Food Display Visual:** Clean cutout ceramic dish resting on a soft warm surface mound with subtle shadow.
 
 ### 6.3. Category Navigation Carousel
 - **Container:** White section with horizontal scroll / carousel controls.
 - **Category Pill:**
-  - Container: Rounded-2xl (`16px`), background `#FAF7F2`, border `1px solid #E8E5DC`.
+  - Container: Rounded-2xl (`16px`), background `#F3F1ED`, border `1px solid #E5E5E5`.
   - Content: Top circular icon/illustration container (`48×48px`), bottom category title (e.g. "برگرها", "پاستا", "ساندویچ", "سالادها", "نوشیدنی").
-  - Hover state: Background `#F4EFE3`, subtle border color change.
-  - Active state: Background `#183A2D`, icon background `#FFFFFF`, text `#FFFFFF`.
-  - Carousel Controls: Circular buttons (`40×40px`) with Forest Green outline or fill.
+  - Hover state: Background `#FAF8F5`, subtle border color change.
+  - Active state: Background `#C81E1E`, icon background `#FFFFFF`, text `#FFFFFF`.
+  - Carousel Controls: Circular buttons (`40×40px`) with Crimson Red or Obsidian Black outline or fill.
 
 ### 6.4. Product Cards (Main Menu Grid)
 - **Container Dimensions:** Minimum width `100%`, flex column layout, `border-radius: 16px`.
-- **Surface & Border:** Pure White background (`#FFFFFF`), border `1px solid var(--color-border-subtle)` (`#E8E5DC`).
+- **Surface & Border:** Pure White background (`#FFFFFF`), border `1px solid var(--color-border-subtle)` (`#E5E5E5`).
 - **Padding:** `16px` (`p-4`) on desktop; `12px` (`p-3`) on mobile.
 - **Image Treatment:**
   - Aspect ratio: `1:1` square container.
@@ -253,12 +260,12 @@ All margins, paddings, and component dimensions derive strictly from an incremen
   - Hover micro-interaction: Image smoothly scales up `scale(1.04)` over `200ms` with `overflow: hidden`.
 - **Content Hierarchy:**
   1. *Category / Diet Tag:* Small muted text (e.g. "غذای ارگانیک" / "تند").
-  2. *Product Title:* IranSansX SemiBold `16px` (`14px` mobile), color `#292B27`, single line with ellipsis.
-  3. *Rating:* 5 stars in Muted Gold (`#D6A84B`) + average score in Persian digits (`۴.۸`).
+  2. *Product Title:* IRANYekanX SemiBold `16px` (`14px` mobile), color `#141414`, single line with ellipsis.
+  3. *Rating:* 5 stars in Amber Yellow (`#F59E0B`) + average score in Persian digits (`۴.۸`).
   4. *Price & Action Row:*
-     - Price: IranSansX Bold `17px`, Forest Green `#183A2D` or Main Text `#292B27`, followed by "تومان".
+     - Price: IRANYekanX Bold `17px`, Crimson Red `#C81E1E` or Main Text `#141414`, followed by "تومان".
      - Action Button: Compact pill button "افزودن" (Add) with plus icon, or full-width button.
-     - On desktop: Secondary button transforms to Forest Green on hover.
+     - On desktop: Secondary button transforms to Crimson Red on hover.
      - On mobile: Circular `36×36px` quick-add button with `+` icon for effortless one-tap ordering.
 
 ### 6.5. Product Details Modal / Bottom Sheet
@@ -268,13 +275,13 @@ All margins, paddings, and component dimensions derive strictly from an incremen
 - **Customization Options:**
   - Radio options for size / portion (Single, Double, Combo).
   - Checkboxes for add-ons (extra cheese, special sauce, extra avocado).
-  - Special instructions textarea (`border: 1px solid #E8E5DC`, focus `#183A2D`).
+  - Special instructions textarea (`border: 1px solid #E5E5E5`, focus `#C81E1E`).
 - **Sticky Footer Action:** Stepper quantity counter (`- 1 +`) + "افزودن به سبد خرید" CTA button displaying total calculated price in Persian digits.
 
 ### 6.6. Slide-Out Cart Drawer
 - **Placement:** Opens from the start edge (left side in RTL, right side in LTR).
 - **Width:** `420px` on desktop; `100%` on mobile.
-- **Backdrop:** Semi-transparent dark overlay `rgba(18, 37, 29, 0.45)` with `backdrop-filter: blur(4px)`.
+- **Backdrop:** Semi-transparent dark overlay `rgba(20, 20, 20, 0.50)` with `backdrop-filter: blur(4px)`.
 - **Sections:**
   1. *Drawer Header:* "سبد خرید شما" (Your Cart) + item count badge + close icon.
   2. *Item List (Scrollable):*
@@ -286,7 +293,7 @@ All margins, paddings, and component dimensions derive strictly from an incremen
      - Subtotal row.
      - Delivery fee / Tax row (or "محاسبه در مرحله بعد").
      - Total payable row in bold `20px` typography.
-     - Primary Action Button: "تکمیل و پرداخت" (Checkout) in Forest Green `#183A2D`.
+     - Primary Action Button: "تکمیل و پرداخت" (Checkout) in Crimson Red `#C81E1E`.
 
 ### 6.7. Single-Page Checkout Form
 - **Layout:** 2-column on desktop (`2/3` form details, `1/3` sticky order summary); 1-column stack on mobile.
@@ -296,27 +303,27 @@ All margins, paddings, and component dimensions derive strictly from an incremen
   3. *Delivery Time:* "سریع‌ترین زمان ممکن" (ASAP) or scheduled delivery slot picker.
   4. *Payment Method:* Online payment gateways (Saman, Mellat, ZarinPal), cash on delivery.
 - **Form Input Design:**
-  - Height `48px`, border-radius `12px`, border `1px solid #E8E5DC`.
-  - Background `#FFFFFF` (or `#FAF7F2` in inactive state).
-  - Focus state: `border-color: #183A2D`, box-shadow `0 0 0 3px rgba(24, 58, 45, 0.12)`.
-  - Error state: `border-color: #D32F2F`, error text `12px` below input.
+  - Height `48px`, border-radius `12px`, border `1px solid #E5E5E5`.
+  - Background `#FFFFFF` (or `#F3F1ED` in inactive state).
+  - Focus state: `border-color: #C81E1E`, box-shadow `0 0 0 3px rgba(200, 30, 30, 0.12)`.
+  - Error state: `border-color: #C81E1E`, error text `12px` below input.
 
 ### 6.8. Table Reservation Section
 Directly adapting the reservation card from `reference.png`:
-- **Card Background:** Crisp White (`#FFFFFF`) with subtle border `#E8E5DC` and high ambient shadow `var(--shadow-lg)`.
+- **Card Background:** Crisp White (`#FFFFFF`) with subtle border `#E5E5E5` and high ambient shadow `var(--shadow-lg)`.
 - **Form Fields:** 2-column grid for Name, Email, Phone, Date, Time, Party Size, and Notes textarea.
-- **Submit Button:** Full-width Forest Green `#183A2D` pill button "ثبت درخواست رزرو".
+- **Submit Button:** Full-width Crimson Red `#C81E1E` pill button "ثبت درخواست رزرو".
 - **Companion Column:** Restaurant physical address, phone numbers, working hours, and appetizing roasted food platter photograph.
 
 ### 6.9. Customer Testimonials & Reviews
-- **Section Rhythm:** Warm Ivory background (`#F4EFE3`).
-- **Cards:** Asymmetrical cards — 1 active card in dark Forest Green (`#183A2D` with white text) and companion cards in White (`#FFFFFF`).
-- **Content:** Patron avatar (`48×48px`), decorative quote icon in Muted Gold, review text, patron name, and verified diner badge.
+- **Section Rhythm:** Warm Neutral background (`#FAF8F5`).
+- **Cards:** Asymmetrical cards — 1 active card in Obsidian Black (`#141414` with white text) and companion cards in White (`#FFFFFF`).
+- **Content:** Patron avatar (`48×48px`), decorative quote icon in Flame Orange (`#EA580C`) or Amber Yellow (`#F59E0B`), review text, patron name, and verified diner badge.
 - **Navigation:** Next / Previous circular arrow buttons.
 
 ### 6.10. Footer
-- **Background:** Deep Forest Charcoal (`#12251D`).
-- **Typography:** Headings in Muted Gold `#D6A84B` or White `#FFFFFF`; links and body in `#A0A59C`.
+- **Background:** Deep Obsidian Black (`#0B0B0B`).
+- **Typography:** Headings in Amber Yellow `#F59E0B` or White `#FFFFFF`; links and body in `#A3A3A3`.
 - **Columns (4 Columns on Desktop, 1 on Mobile):**
   1. *Brand Info:* Logo + mission statement + address, email, phone.
   2. *Quick Links:* Menu, About, Table Reservation, FAQ, Terms.
@@ -367,7 +374,7 @@ When `prefers-reduced-motion: reduce` is detected:
   - `--icon-sm`: `18px` (button icons, input field icons)
   - `--icon-md`: `24px` (navigation actions, drawer controls)
   - `--icon-lg`: `32px` (category highlights, feature icons)
-- **Color:** Default icons inherit text color (`currentColor`) or brand Forest Green (`#183A2D`); rating stars use Muted Gold (`#D6A84B`).
+- **Color:** Default icons inherit text color (`currentColor`) or brand Crimson Red (`#C81E1E`); rating stars use Amber Yellow (`#F59E0B`); hot/promo accents use Flame Orange (`#EA580C`).
 
 ### 8.2. Food Photography Directives
 Food imagery is the cornerstone of the entire application:
@@ -382,10 +389,11 @@ Food imagery is the cornerstone of the entire application:
 
 ### 9.1. WCAG 2.1 AA Compliance Requirements
 - **Color Contrast Ratios:**
-  - Normal text (`#292B27` on `#FFFFFF`): **14.2:1** (Exceeds AAA).
-  - Secondary text (`#777A73` on `#FFFFFF`): **4.8:1** (Meets AA).
-  - Forest Green text (`#183A2D` on `#FFFFFF`): **10.5:1** (Exceeds AAA).
-  - Muted Gold accents (`#D6A84B`): Strictly reserved for decorative graphics, stars, and badges paired with dark text; never used for light text on white backgrounds.
+  - Normal text (`#141414` on `#FFFFFF`): **18.5:1** (Exceeds AAA).
+  - Secondary text (`#525252` on `#FFFFFF`): **7.7:1** (Exceeds AAA).
+  - Crimson Red (`#C81E1E` on `#FFFFFF`): **5.65:1** (Meets AA).
+  - Flame Orange text (`#C2410C` on `#FFFFFF`): **5.18:1** (Meets AA).
+  - Amber Yellow (`#F59E0B`): Strictly reserved for decorative graphics, stars, and badges paired with dark text (`#141414`); use `#B45309` for yellow-amber text on white.
 - **Touch Target Sizes:**
   - All interactive elements (buttons, quantity toggles, category pills, form checkboxes) must measure **at least 44×44px** of clickable/tappable area.
 - **Keyboard Navigation & Focus Indicators:**
@@ -393,7 +401,7 @@ Food imagery is the cornerstone of the entire application:
   - Explicit high-visibility focus ring:
     ```css
     :focus-visible {
-      outline: 2px solid var(--color-brand-forest);
+      outline: 2px solid var(--color-brand-red);
       outline-offset: 2px;
     }
     ```
@@ -412,7 +420,7 @@ Food imagery is the cornerstone of the entire application:
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <title>فست‌فودی | طعم اصیل و باکیفیت</title>
+  <title>پیتزا پابلو | طعم اصیل و باکیفیت</title>
 </head>
 ```
 
@@ -447,31 +455,40 @@ Never use hardcoded directional CSS properties. Always use CSS logical propertie
 ```css
 :root {
   /* Brand Colors */
-  --color-brand-forest: #183A2D;
-  --color-brand-forest-deep: #12251D;
-  --color-brand-forest-light: #224E3D;
-  --color-accent-gold: #D6A84B;
-  --color-accent-gold-hover: #C4963A;
-  --color-accent-gold-soft: #F8F3E8;
+  --color-brand-red: #C81E1E;
+  --color-brand-red-deep: #991B1B;
+  --color-brand-red-light: #DC2626;
+  --color-brand-red-soft: #FEF2F2;
+  --color-brand-black: #141414;
+  --color-brand-black-deep: #0B0B0B;
+  --color-brand-black-light: #262626;
+  --color-accent-orange: #EA580C;
+  --color-accent-orange-hover: #C2410C;
+  --color-accent-orange-text: #C2410C;
+  --color-accent-orange-soft: #FFF7ED;
+  --color-accent-yellow: #F59E0B;
+  --color-accent-yellow-hover: #D97706;
+  --color-accent-yellow-text: #B45309;
+  --color-accent-yellow-soft: #FFFBEB;
 
   /* Surfaces & Backgrounds */
   --color-surface-white: #FFFFFF;
-  --color-surface-ivory: #F4EFE3;
-  --color-surface-cream: #FAF7F2;
+  --color-surface-warm: #FAF8F5;
+  --color-surface-soft: #F3F1ED;
 
   /* Neutrals & Text */
-  --color-text-primary: #292B27;
-  --color-text-secondary: #777A73;
-  --color-text-muted: #9EA199;
+  --color-text-primary: #141414;
+  --color-text-secondary: #525252;
+  --color-text-muted: #737373;
   --color-text-inverse: #FFFFFF;
-  --color-border-subtle: #E8E5DC;
-  --color-border-focus: #183A2D;
+  --color-border-subtle: #E5E5E5;
+  --color-border-focus: #C81E1E;
 
   /* Feedback */
   --color-success: #2E7D32;
-  --color-warning: #ED6C02;
-  --color-danger: #D32F2F;
-  --color-info: #0288D1;
+  --color-warning: #EA580C;
+  --color-danger: #C81E1E;
+  --color-info: #026AA7;
 
   /* Spacing Scale */
   --space-1: 4px;
@@ -497,14 +514,14 @@ Never use hardcoded directional CSS properties. Always use CSS logical propertie
   --radius-full: 9999px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(24, 58, 45, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-  --shadow-md: 0 4px 16px rgba(24, 58, 45, 0.06), 0 2px 6px rgba(0, 0, 0, 0.03);
-  --shadow-lg: 0 12px 32px rgba(24, 58, 45, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
-  --shadow-dropdown: 0 8px 24px rgba(24, 58, 45, 0.10);
+  --shadow-sm: 0 1px 3px rgba(20, 20, 20, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 16px rgba(20, 20, 20, 0.07), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 12px 32px rgba(20, 20, 20, 0.10), 0 4px 12px rgba(0, 0, 0, 0.05);
+  --shadow-dropdown: 0 8px 24px rgba(20, 20, 20, 0.12);
 
   /* Typography */
-  --font-family-persian: 'IranSansX', 'IRANSans', 'Vazirmatn', system-ui, sans-serif;
-  --font-family-latin: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-family-persian: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
+  --font-family-latin: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
 
   /* Animation & Physics */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -540,33 +557,41 @@ The complete frontend implementation stack is:
 
 @theme {
   /* Brand Colors */
-  --color-brand-forest: #183A2D;
-  --color-brand-forest-deep: #12251D;
-  --color-brand-forest-light: #224E3D;
-  --color-accent-gold: #D6A84B;
-  --color-accent-gold-hover: #C4963A;
-  --color-accent-gold-soft: #F8F3E8;
+  --color-brand-red: #C81E1E;
+  --color-brand-red-deep: #991B1B;
+  --color-brand-red-light: #DC2626;
+  --color-brand-red-soft: #FEF2F2;
+  --color-brand-black: #141414;
+  --color-brand-black-deep: #0B0B0B;
+  --color-brand-black-light: #262626;
+  --color-accent-orange: #EA580C;
+  --color-accent-orange-hover: #C2410C;
+  --color-accent-orange-soft: #FFF7ED;
+  --color-accent-yellow: #F59E0B;
+  --color-accent-yellow-hover: #D97706;
+  --color-accent-yellow-soft: #FFFBEB;
 
   /* Surface Colors */
   --color-surface-white: #FFFFFF;
-  --color-surface-ivory: #F4EFE3;
-  --color-surface-cream: #FAF7F2;
+  --color-surface-warm: #FAF8F5;
+  --color-surface-soft: #F3F1ED;
 
   /* Neutrals & Text */
-  --color-text-primary: #292B27;
-  --color-text-secondary: #777A73;
-  --color-text-muted: #9EA199;
+  --color-text-primary: #141414;
+  --color-text-secondary: #525252;
+  --color-text-muted: #737373;
   --color-text-inverse: #FFFFFF;
-  --color-border-subtle: #E8E5DC;
+  --color-border-subtle: #E5E5E5;
 
   /* Typography */
-  --font-persian: 'IranSansX', 'IRANSans', 'Vazirmatn', system-ui, sans-serif;
-  --font-latin: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
+  --font-persian: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
+  --font-latin: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
 
   /* Custom Elevation Shadows */
-  --shadow-ambient-sm: 0 1px 3px rgba(24, 58, 45, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-  --shadow-ambient-md: 0 4px 16px rgba(24, 58, 45, 0.06), 0 2px 6px rgba(0, 0, 0, 0.03);
-  --shadow-ambient-lg: 0 12px 32px rgba(24, 58, 45, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
+  --shadow-ambient-sm: 0 1px 3px rgba(20, 20, 20, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-ambient-md: 0 4px 16px rgba(20, 20, 20, 0.07), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --shadow-ambient-lg: 0 12px 32px rgba(20, 20, 20, 0.10), 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 ```
 
@@ -576,8 +601,8 @@ The complete frontend implementation stack is:
 
 ### 12.1. Approved Practices (DO)
 - **DO** maintain 65–75% pure white backgrounds to allow the food photography to stand out vibrantly.
-- **DO** use Forest Green (`#183A2D`) for primary calls-to-action on light sections.
-- **DO** use Muted Gold (`#D6A84B`) with discipline — exclusively on review stars, badges, and subtle highlights.
+- **DO** use Crimson Red (`#C81E1E`) and Obsidian Black (`#141414`) as the dominant brand colors for primary calls-to-action, headers, and dark hero/footer containers.
+- **DO** use Flame Orange (`#EA580C`) and Amber Yellow (`#F59E0B`) with discipline — for ratings, promotional badges, hot tags, and energetic highlights.
 - **DO** use localized Persian numerals (`۰-۹`) for all customer-facing prices and counters.
 - **DO** use CSS logical properties (`margin-inline`, `padding-inline`, `inset-inline`) throughout all stylesheets.
 - **DO** ensure all clickable and tappable elements meet the minimum 44×44px touch target requirement.
@@ -586,7 +611,7 @@ The complete frontend implementation stack is:
 
 ### 12.2. Prohibited Practices (DON'T)
 - **DON'T** introduce colors outside the established palette (no random purples, blues, or neon greens).
-- **DON'T** use loud orange buttons from the reference image — the brand color is Forest Green (`#183A2D`).
+- **DON'T** use overly saturated neon reds or pure `#000000` everywhere — stick to `#C81E1E` and `#141414` on crisp `#FFFFFF` canvases.
 - **DON'T** use glassmorphism with heavy backdrop blurs on nested cards.
 - **DON'T** use thick, dark black drop shadows (`shadow-xl` or `rgba(0,0,0,0.3)`).
 - **DON'T** use hardcoded `left`, `right`, `margin-left`, or `margin-right` in any CSS rule.
@@ -600,14 +625,14 @@ The complete frontend implementation stack is:
 
 Before committing any frontend code or component modification, verify compliance against this checklist:
 
-- [ ] **Color Palette:** Does the component strictly use established color tokens (`#183A2D`, `#D6A84B`, `#F4EFE3`, `#FFFFFF`, `#292B27`)?
+- [ ] **Color Palette:** Does the component strictly use established color tokens (`#C81E1E`, `#141414`, `#EA580C`, `#F59E0B`, `#FAF8F5`, `#FFFFFF`)?
 - [ ] **Whitespace & Scale:** Are all margins, paddings, and heights multiples of 4px from the spacing scale?
-- [ ] **Typography:** Is IranSansX used with appropriate weight (400, 500, 600, 700)?
+- [ ] **Typography:** Is IRANYekanX / IRANYekan used with appropriate weight (400, 500, 600, 700)?
 - [ ] **Numeral Localization:** Are all prices, review counts, and quantities formatted using Persian digits?
 - [ ] **RTL Direction:** Does the layout flow naturally from right to left? Are logical properties (`inline-start`/`inline-end`) used?
 - [ ] **Icon Mirroring:** Are directional arrows mirrored correctly, while non-directional icons remain un-mirrored?
 - [ ] **Touch Targets:** Are all mobile buttons and interactive controls at least 44×44px in size?
-- [ ] **Focus Rings:** Does keyboard navigation reveal a clean `2px solid #183A2D` focus ring?
+- [ ] **Focus Rings:** Does keyboard navigation reveal a clean `2px solid #C81E1E` focus ring?
 - [ ] **Contrast:** Does text meet or exceed the 4.5:1 WCAG AA contrast threshold against its background?
 - [ ] **Motion & Feedback:** Are state changes accompanied by crisp, purposeful spring micro-interactions without violating `prefers-reduced-motion`?
 - [ ] **Empty & Error States:** Are error messages, empty cart states, and loading skeletons accounted for?

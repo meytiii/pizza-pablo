@@ -430,7 +430,7 @@ onMounted(() => {
 })
 
 useHead({
-  title: 'مدیریت کاتالوگ و موجودی | پنل مدیریت فست‌فودی',
+  title: 'مدیریت کاتالوگ و موجودی | پنل مدیریت پیتزا پابلو',
 })
 </script>
 
@@ -450,8 +450,8 @@ useHead({
             class="touch-target rounded-full px-5 py-2.5 text-sm font-bold transition-colors"
             :class="
               activeTab === 'products'
-                ? 'bg-[#183A2D] text-white'
-                : 'border border-[#E8E5DC] bg-white text-[#292B27] hover:bg-[#F4EFE3]'
+                ? 'bg-[#C81E1E] text-white'
+                : 'border border-[#E5E5E5] bg-white text-[#141414] hover:bg-[#FAF8F5]'
             "
             @click="activeTab = 'products'"
           >
@@ -464,8 +464,8 @@ useHead({
             class="touch-target rounded-full px-5 py-2.5 text-sm font-bold transition-colors"
             :class="
               activeTab === 'categories'
-                ? 'bg-[#183A2D] text-white'
-                : 'border border-[#E8E5DC] bg-white text-[#292B27] hover:bg-[#F4EFE3]'
+                ? 'bg-[#C81E1E] text-white'
+                : 'border border-[#E5E5E5] bg-white text-[#141414] hover:bg-[#FAF8F5]'
             "
             @click="activeTab = 'categories'"
           >
@@ -478,8 +478,8 @@ useHead({
             class="touch-target rounded-full px-5 py-2.5 text-sm font-bold transition-colors"
             :class="
               activeTab === 'addons'
-                ? 'bg-[#183A2D] text-white'
-                : 'border border-[#E8E5DC] bg-white text-[#292B27] hover:bg-[#F4EFE3]'
+                ? 'bg-[#C81E1E] text-white'
+                : 'border border-[#E5E5E5] bg-white text-[#141414] hover:bg-[#FAF8F5]'
             "
             @click="activeTab = 'addons'"
           >
@@ -488,27 +488,27 @@ useHead({
         </div>
 
         <section v-if="activeTab === 'products'" class="space-y-4">
-          <div class="flex flex-wrap items-end justify-between gap-3 rounded-3xl border border-[#E8E5DC] bg-white p-4">
+          <div class="flex flex-wrap items-end justify-between gap-3 rounded-3xl border border-[#E5E5E5] bg-white p-4">
             <form class="flex flex-1 flex-wrap items-end gap-3" @submit.prevent="fetchProductsOnly">
               <div class="min-w-48 flex-1">
-                <label for="cat-prod-search" class="mb-1 block text-xs font-semibold text-[#5A5D56]">جستجوی محصول</label>
+                <label for="cat-prod-search" class="mb-1 block text-xs font-semibold text-[#525252]">جستجوی محصول</label>
                 <div class="relative">
                   <input
                     id="cat-prod-search"
                     v-model="productFilters.search"
                     type="search"
                     placeholder="نام یا نامک"
-                    class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] py-2 ps-3 pe-9 text-sm"
+                    class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-2 ps-3 pe-9 text-sm"
                   />
-                  <Search class="pointer-events-none absolute top-2.5 end-3 h-4 w-4 text-[#5A5D56]" />
+                  <Search class="pointer-events-none absolute top-2.5 end-3 h-4 w-4 text-[#525252]" />
                 </div>
               </div>
               <div>
-                <label for="cat-prod-category" class="mb-1 block text-xs font-semibold text-[#5A5D56]">دسته‌بندی</label>
+                <label for="cat-prod-category" class="mb-1 block text-xs font-semibold text-[#525252]">دسته‌بندی</label>
                 <select
                   id="cat-prod-category"
                   v-model="productFilters.category_id"
-                  class="rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3 py-2 text-sm"
+                  class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-sm"
                   @change="fetchProductsOnly"
                 >
                   <option value="">همه</option>
@@ -518,11 +518,11 @@ useHead({
                 </select>
               </div>
               <div>
-                <label for="cat-prod-status" class="mb-1 block text-xs font-semibold text-[#5A5D56]">وضعیت</label>
+                <label for="cat-prod-status" class="mb-1 block text-xs font-semibold text-[#525252]">وضعیت</label>
                 <select
                   id="cat-prod-status"
                   v-model="productFilters.status"
-                  class="rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3 py-2 text-sm"
+                  class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-sm"
                   @change="fetchProductsOnly"
                 >
                   <option value="">همه</option>
@@ -533,7 +533,7 @@ useHead({
               </div>
               <button
                 type="submit"
-                class="touch-target rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-4 py-2 text-sm font-semibold hover:bg-[#F4EFE3]"
+                class="touch-target rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-2 text-sm font-semibold hover:bg-[#FAF8F5]"
               >
                 جستجو
               </button>
@@ -541,7 +541,7 @@ useHead({
 
             <button
               type="button"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#183A2D] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#12251D]"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#C81E1E] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#991B1B]"
               @click="openCreateProduct"
             >
               <Plus class="h-4 w-4" />
@@ -549,13 +549,13 @@ useHead({
             </button>
           </div>
 
-          <div class="rounded-3xl border border-[#E8E5DC] bg-white p-4 shadow-sm">
-            <div v-if="loading" class="h-40 animate-pulse rounded-2xl bg-[#F4EFE3]" />
+          <div class="rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm">
+            <div v-if="loading" class="h-40 animate-pulse rounded-2xl bg-[#FAF8F5]" />
             <div v-else class="table-wrapper">
               <table class="responsive-admin-table w-full border-collapse text-sm">
                 <caption class="visually-hidden">فهرست محصولات کاتالوگ</caption>
                 <thead>
-                  <tr class="border-b border-[#E8E5DC] text-start text-xs font-bold text-[#5A5D56]">
+                  <tr class="border-b border-[#E5E5E5] text-start text-xs font-bold text-[#525252]">
                     <th scope="col" class="px-3 py-3 text-start">محصول</th>
                     <th scope="col" class="px-3 py-3 text-start">دسته</th>
                     <th scope="col" class="px-3 py-3 text-start">قیمت</th>
@@ -563,19 +563,19 @@ useHead({
                     <th scope="col" class="px-3 py-3 text-start">عملیات</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-[#E8E5DC]">
-                  <tr v-for="prod in products" :key="prod.id" class="hover:bg-[#FAF7F2]">
+                <tbody class="divide-y divide-[#E5E5E5]">
+                  <tr v-for="prod in products" :key="prod.id" class="hover:bg-[#F3F1ED]">
                     <td data-label="محصول" class="px-3 py-3">
                       <div class="flex items-center gap-3">
                         <img
                           v-if="prod.image_url"
                           :src="prod.image_url"
                           :alt="prod.name"
-                          class="h-11 w-11 rounded-xl border border-[#E8E5DC] object-cover"
+                          class="h-11 w-11 rounded-xl border border-[#E5E5E5] object-cover"
                         />
                         <div>
-                          <p class="font-bold text-[#292B27]">{{ prod.name }}</p>
-                          <p dir="ltr" class="text-xs text-[#72756E]">{{ prod.slug }}</p>
+                          <p class="font-bold text-[#141414]">{{ prod.name }}</p>
+                          <p dir="ltr" class="text-xs text-[#737373]">{{ prod.slug }}</p>
                         </div>
                       </div>
                     </td>
@@ -583,8 +583,8 @@ useHead({
                       {{ prod.category.name }}
                     </td>
                     <td data-label="قیمت" class="px-3 py-3">
-                      <p class="font-bold text-[#183A2D]">{{ formatToman(prod.price) }}</p>
-                      <p v-if="prod.compare_at_price" class="text-xs text-[#72756E] line-through">
+                      <p class="font-bold text-[#C81E1E]">{{ formatToman(prod.price) }}</p>
+                      <p v-if="prod.compare_at_price" class="text-xs text-[#737373] line-through">
                         {{ formatToman(prod.compare_at_price) }}
                       </p>
                     </td>
@@ -595,8 +595,8 @@ useHead({
                           prod.status === 'AVAILABLE'
                             ? 'bg-[#EDF7ED] text-[#1E5E22]'
                             : prod.status === 'OUT_OF_STOCK'
-                              ? 'bg-[#FDE8E8] text-[#A61B1B]'
-                              : 'bg-[#F4EFE3] text-[#5A5D56]'
+                              ? 'bg-[#FEF2F2] text-[#C81E1E]'
+                              : 'bg-[#FAF8F5] text-[#525252]'
                         "
                       >
                         {{ statusLabels[prod.status] }}
@@ -606,7 +606,7 @@ useHead({
                       <div class="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
-                          class="touch-target inline-flex items-center gap-1 rounded-full border border-[#E8E5DC] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#F4EFE3]"
+                          class="touch-target inline-flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#FAF8F5]"
                           @click="openEditProduct(prod)"
                         >
                           <Pencil class="h-3.5 w-3.5" />
@@ -614,7 +614,7 @@ useHead({
                         </button>
                         <button
                           type="button"
-                          class="touch-target inline-flex items-center gap-1 rounded-full bg-[#FDE8E8] px-3 py-1.5 text-xs font-semibold text-[#A61B1B] hover:bg-[#A61B1B] hover:text-white"
+                          class="touch-target inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white"
                           @click="deleteProduct(prod)"
                         >
                           <Trash2 class="h-3.5 w-3.5" />
@@ -633,7 +633,7 @@ useHead({
           <div class="flex justify-end">
             <button
               type="button"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#183A2D] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#12251D]"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#C81E1E] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#991B1B]"
               @click="openCreateCategory"
             >
               <Plus class="h-4 w-4" />
@@ -641,30 +641,30 @@ useHead({
             </button>
           </div>
 
-          <div class="rounded-3xl border border-[#E8E5DC] bg-white p-4 shadow-sm">
+          <div class="rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm">
             <div class="table-wrapper">
               <table class="responsive-admin-table w-full border-collapse text-sm">
                 <caption class="visually-hidden">فهرست دسته‌بندی‌های منو</caption>
                 <thead>
-                  <tr class="border-b border-[#E8E5DC] text-start text-xs font-bold text-[#5A5D56]">
+                  <tr class="border-b border-[#E5E5E5] text-start text-xs font-bold text-[#525252]">
                     <th scope="col" class="px-3 py-3 text-start">ترتیب</th>
                     <th scope="col" class="px-3 py-3 text-start">عنوان</th>
                     <th scope="col" class="px-3 py-3 text-start">وضعیت</th>
                     <th scope="col" class="px-3 py-3 text-start">عملیات</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-[#E8E5DC]">
-                  <tr v-for="cat in categories" :key="cat.id" class="hover:bg-[#FAF7F2]">
+                <tbody class="divide-y divide-[#E5E5E5]">
+                  <tr v-for="cat in categories" :key="cat.id" class="hover:bg-[#F3F1ED]">
                     <td data-label="ترتیب" class="px-3 py-3 font-bold">{{ toPersianDigits(cat.display_order) }}</td>
                     <td data-label="عنوان" class="px-3 py-3">
-                      <p class="font-bold text-[#292B27]">{{ cat.name }}</p>
-                      <p dir="ltr" class="text-xs text-[#72756E]">{{ cat.slug }}</p>
+                      <p class="font-bold text-[#141414]">{{ cat.name }}</p>
+                      <p dir="ltr" class="text-xs text-[#737373]">{{ cat.slug }}</p>
                     </td>
                     <td data-label="وضعیت" class="px-3 py-3">
                       <button
                         type="button"
                         class="touch-target rounded-full px-3 py-1 text-xs font-bold"
-                        :class="cat.is_active ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FDE8E8] text-[#A61B1B]'"
+                        :class="cat.is_active ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FEF2F2] text-[#C81E1E]'"
                         @click="toggleCategoryActive(cat)"
                       >
                         {{ cat.is_active ? 'فعال' : 'غیرفعال' }}
@@ -674,14 +674,14 @@ useHead({
                       <div class="flex flex-wrap gap-1.5">
                         <button
                           type="button"
-                          class="touch-target rounded-full border border-[#E8E5DC] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#F4EFE3]"
+                          class="touch-target rounded-full border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#FAF8F5]"
                           @click="openEditCategory(cat)"
                         >
                           ویرایش
                         </button>
                         <button
                           type="button"
-                          class="touch-target rounded-full bg-[#FDE8E8] px-3 py-1.5 text-xs font-semibold text-[#A61B1B]"
+                          class="touch-target rounded-full bg-[#FEF2F2] px-3 py-1.5 text-xs font-semibold text-[#C81E1E]"
                           @click="deleteCategory(cat)"
                         >
                           حذف
@@ -699,7 +699,7 @@ useHead({
           <div class="flex justify-end">
             <button
               type="button"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#183A2D] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#12251D]"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#C81E1E] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#991B1B]"
               @click="openCreateAddon"
             >
               <Plus class="h-4 w-4" />
@@ -707,27 +707,27 @@ useHead({
             </button>
           </div>
 
-          <div class="rounded-3xl border border-[#E8E5DC] bg-white p-4 shadow-sm">
+          <div class="rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm">
             <div class="table-wrapper">
               <table class="responsive-admin-table w-full border-collapse text-sm">
                 <caption class="visually-hidden">فهرست افزودنی‌های غذا</caption>
                 <thead>
-                  <tr class="border-b border-[#E8E5DC] text-start text-xs font-bold text-[#5A5D56]">
+                  <tr class="border-b border-[#E5E5E5] text-start text-xs font-bold text-[#525252]">
                     <th scope="col" class="px-3 py-3 text-start">نام افزودنی</th>
                     <th scope="col" class="px-3 py-3 text-start">قیمت</th>
                     <th scope="col" class="px-3 py-3 text-start">توقف اضطراری (موجودی)</th>
                     <th scope="col" class="px-3 py-3 text-start">عملیات</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-[#E8E5DC]">
-                  <tr v-for="addon in addons" :key="addon.id" class="hover:bg-[#FAF7F2]">
-                    <td data-label="نام" class="px-3 py-3 font-bold text-[#292B27]">{{ addon.name }}</td>
-                    <td data-label="قیمت" class="px-3 py-3 font-bold text-[#183A2D]">{{ formatToman(addon.price) }}</td>
+                <tbody class="divide-y divide-[#E5E5E5]">
+                  <tr v-for="addon in addons" :key="addon.id" class="hover:bg-[#F3F1ED]">
+                    <td data-label="نام" class="px-3 py-3 font-bold text-[#141414]">{{ addon.name }}</td>
+                    <td data-label="قیمت" class="px-3 py-3 font-bold text-[#C81E1E]">{{ formatToman(addon.price) }}</td>
                     <td data-label="وضعیت" class="px-3 py-3">
                       <button
                         type="button"
                         class="touch-target rounded-full px-4 py-1.5 text-xs font-bold"
-                        :class="addon.is_available ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FDE8E8] text-[#A61B1B]'"
+                        :class="addon.is_available ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FEF2F2] text-[#C81E1E]'"
                         @click="toggleAddonKillSwitch(addon)"
                       >
                         {{ addon.is_available ? 'موجود (فعال)' : 'توقف موقت (ناموجود)' }}
@@ -737,14 +737,14 @@ useHead({
                       <div class="flex flex-wrap gap-1.5">
                         <button
                           type="button"
-                          class="touch-target rounded-full border border-[#E8E5DC] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#F4EFE3]"
+                          class="touch-target rounded-full border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#FAF8F5]"
                           @click="openEditAddon(addon)"
                         >
                           ویرایش
                         </button>
                         <button
                           type="button"
-                          class="touch-target rounded-full bg-[#FDE8E8] px-3 py-1.5 text-xs font-semibold text-[#A61B1B]"
+                          class="touch-target rounded-full bg-[#FEF2F2] px-3 py-1.5 text-xs font-semibold text-[#C81E1E]"
                           @click="deleteAddon(addon)"
                         >
                           حذف
@@ -764,16 +764,16 @@ useHead({
       ref="productDialogRef"
       closedby="any"
       aria-labelledby="prod-dialog-title"
-      class="modal-top-layer m-auto w-full max-w-2xl rounded-3xl border border-[#E8E5DC] bg-white p-0 text-[#292B27] shadow-[var(--shadow-lg)]"
+      class="modal-top-layer m-auto w-full max-w-2xl rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
     >
       <div class="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
-        <div class="mb-5 flex items-center justify-between gap-4 border-b border-[#E8E5DC] pb-4">
+        <div class="mb-5 flex items-center justify-between gap-4 border-b border-[#E5E5E5] pb-4">
           <h2 id="prod-dialog-title" class="text-xl font-extrabold">
             {{ editingProductId !== null ? 'ویرایش محصول' : 'ایجاد محصول جدید' }}
           </h2>
           <button
             type="button"
-            class="touch-target rounded-full px-3 py-1.5 text-sm font-semibold text-[#5A5D56]"
+            class="touch-target rounded-full px-3 py-1.5 text-sm font-semibold text-[#525252]"
             @click="closeProductDialog"
           >
             بستن
@@ -784,21 +784,21 @@ useHead({
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
               <label for="pf-name" class="mb-1 block font-semibold">نام محصول *</label>
-              <input id="pf-name" v-model="productForm.name" type="text" required class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+              <input id="pf-name" v-model="productForm.name" type="text" required class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
             </div>
             <div>
               <label for="pf-slug" class="mb-1 block font-semibold">نامک (Slug)</label>
-              <input id="pf-slug" v-model="productForm.slug" type="text" dir="ltr" placeholder="auto-from-name" class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+              <input id="pf-slug" v-model="productForm.slug" type="text" dir="ltr" placeholder="auto-from-name" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
             </div>
             <div>
               <label for="pf-cat" class="mb-1 block font-semibold">دسته‌بندی *</label>
-              <select id="pf-cat" v-model.number="productForm.category_id" required class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5">
+              <select id="pf-cat" v-model.number="productForm.category_id" required class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5">
                 <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
               </select>
             </div>
             <div>
               <label for="pf-status" class="mb-1 block font-semibold">وضعیت فروش</label>
-              <select id="pf-status" v-model="productForm.status" class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5">
+              <select id="pf-status" v-model="productForm.status" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5">
                 <option value="AVAILABLE">موجود</option>
                 <option value="OUT_OF_STOCK">ناموجود</option>
                 <option value="HIDDEN">مخفی</option>
@@ -806,35 +806,35 @@ useHead({
             </div>
             <div>
               <label for="pf-price" class="mb-1 block font-semibold">قیمت فروش (تومان) *</label>
-              <input id="pf-price" v-model.number="productForm.price" type="number" min="0" dir="ltr" required class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+              <input id="pf-price" v-model.number="productForm.price" type="number" min="0" dir="ltr" required class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
             </div>
             <div>
               <label for="pf-compare" class="mb-1 block font-semibold">قیمت قبل از تخفیف (اختیاری)</label>
-              <input id="pf-compare" v-model="productForm.compare_at_price" type="number" min="0" dir="ltr" class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+              <input id="pf-compare" v-model="productForm.compare_at_price" type="number" min="0" dir="ltr" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
             </div>
             <div>
               <label for="pf-prep" class="mb-1 block font-semibold">زمان آماده‌سازی (دقیقه)</label>
-              <input id="pf-prep" v-model.number="productForm.prep_time_minutes" type="number" min="0" dir="ltr" class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+              <input id="pf-prep" v-model.number="productForm.prep_time_minutes" type="number" min="0" dir="ltr" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
             </div>
           </div>
 
           <div>
             <label for="pf-desc" class="mb-1 block font-semibold">توضیحات</label>
-            <textarea id="pf-desc" v-model="productForm.description" rows="2" class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+            <textarea id="pf-desc" v-model="productForm.description" rows="2" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
           </div>
 
           <div class="flex flex-wrap items-center gap-4">
             <label class="flex items-center gap-2 font-semibold">
-              <input v-model="productForm.is_main_dish" type="checkbox" class="h-4 w-4 accent-[#183A2D]" />
+              <input v-model="productForm.is_main_dish" type="checkbox" class="h-4 w-4 accent-[#C81E1E]" />
               <span>جزو غذاهای اصلی است (پیش‌نیاز نوشیدنی/پیشنهادی)</span>
             </label>
             <div>
               <label for="pf-order" class="me-2 font-semibold">ترتیب نمایش:</label>
-              <input id="pf-order" v-model.number="productForm.display_order" type="number" dir="ltr" class="w-20 rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-2.5 py-1 text-center" />
+              <input id="pf-order" v-model.number="productForm.display_order" type="number" dir="ltr" class="w-20 rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-2.5 py-1 text-center" />
             </div>
           </div>
 
-          <div class="rounded-2xl border border-[#E8E5DC] bg-[#FAF7F2] p-4">
+          <div class="rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED] p-4">
             <label for="pf-img" class="mb-2 flex items-center gap-2 font-bold">
               <ImagePlus class="h-4 w-4" />
               <span>تصویر محصول (حداکثر ۱۰ مگابایت)</span>
@@ -844,23 +844,23 @@ useHead({
               v-if="uploadedProductImage || existingProductImageUrl"
               :src="uploadedProductImage || existingProductImageUrl || ''"
               alt="پیش‌نمایش تصویر محصول"
-              class="mt-3 h-24 w-36 rounded-xl border border-[#E8E5DC] object-cover"
+              class="mt-3 h-24 w-36 rounded-xl border border-[#E5E5E5] object-cover"
             />
           </div>
 
-          <div v-if="addons.length > 0" class="rounded-2xl border border-[#E8E5DC] bg-[#FAF7F2] p-4">
+          <div v-if="addons.length > 0" class="rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED] p-4">
             <p class="mb-3 font-bold">افزودنی‌های مجاز برای این محصول</p>
             <div class="space-y-2">
               <template v-for="addon in addons" :key="addon.id">
                 <div
                   v-if="selectedAddonMap[addon.id]"
-                  class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8E5DC] bg-white px-3 py-2"
+                  class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E5E5] bg-white px-3 py-2"
                 >
                   <label class="flex items-center gap-2 font-semibold">
                     <input
                       v-model="selectedAddonMap[addon.id]!.enabled"
                       type="checkbox"
-                      class="h-4 w-4 accent-[#183A2D]"
+                      class="h-4 w-4 accent-[#C81E1E]"
                     />
                     <span>{{ addon.name }} ({{ formatToman(addon.price) }})</span>
                   </label>
@@ -872,7 +872,7 @@ useHead({
                       type="number"
                       min="0"
                       dir="ltr"
-                      class="w-14 rounded-lg border border-[#E8E5DC] px-2 py-1 text-center"
+                      class="w-14 rounded-lg border border-[#E5E5E5] px-2 py-1 text-center"
                     />
                     <label :for="`max-${addon.id}`">بیشینه:</label>
                     <input
@@ -881,7 +881,7 @@ useHead({
                       type="number"
                       min="1"
                       dir="ltr"
-                      class="w-14 rounded-lg border border-[#E8E5DC] px-2 py-1 text-center"
+                      class="w-14 rounded-lg border border-[#E5E5E5] px-2 py-1 text-center"
                     />
                   </div>
                 </div>
@@ -890,10 +890,10 @@ useHead({
           </div>
 
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="touch-target rounded-full border border-[#E8E5DC] px-5 py-2.5 font-semibold" @click="closeProductDialog">
+            <button type="button" class="touch-target rounded-full border border-[#E5E5E5] px-5 py-2.5 font-semibold" @click="closeProductDialog">
               انصراف
             </button>
-            <button type="submit" :disabled="savingProduct" class="touch-target rounded-full bg-[#183A2D] px-7 py-2.5 font-bold text-white">
+            <button type="submit" :disabled="savingProduct" class="touch-target rounded-full bg-[#C81E1E] px-7 py-2.5 font-bold text-white">
               {{ savingProduct ? 'در حال ذخیره...' : 'ذخیره محصول' }}
             </button>
           </div>
@@ -905,7 +905,7 @@ useHead({
       ref="categoryDialogRef"
       closedby="any"
       aria-labelledby="cat-dialog-title"
-      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E8E5DC] bg-white p-0 text-[#292B27] shadow-[var(--shadow-lg)]"
+      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
     >
       <div class="p-6 sm:p-7">
         <h2 id="cat-dialog-title" class="mb-4 text-xl font-extrabold">
@@ -914,25 +914,25 @@ useHead({
         <form class="space-y-4 text-sm" @submit.prevent="saveCategory">
           <div>
             <label for="cf-name" class="mb-1 block font-semibold">نام دسته‌بندی *</label>
-            <input id="cf-name" v-model="categoryForm.name" type="text" required class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+            <input id="cf-name" v-model="categoryForm.name" type="text" required class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
           </div>
           <div>
             <label for="cf-slug" class="mb-1 block font-semibold">نامک (Slug)</label>
-            <input id="cf-slug" v-model="categoryForm.slug" type="text" dir="ltr" class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+            <input id="cf-slug" v-model="categoryForm.slug" type="text" dir="ltr" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
           </div>
           <div>
             <label for="cf-order" class="mb-1 block font-semibold">ترتیب نمایش</label>
-            <input id="cf-order" v-model.number="categoryForm.display_order" type="number" dir="ltr" class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+            <input id="cf-order" v-model.number="categoryForm.display_order" type="number" dir="ltr" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
           </div>
           <label class="flex items-center gap-2 font-semibold">
-            <input v-model="categoryForm.is_active" type="checkbox" class="h-4 w-4 accent-[#183A2D]" />
+            <input v-model="categoryForm.is_active" type="checkbox" class="h-4 w-4 accent-[#C81E1E]" />
             <span>دسته‌بندی فعال است</span>
           </label>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="touch-target rounded-full border border-[#E8E5DC] px-5 py-2" @click="closeCategoryDialog">
+            <button type="button" class="touch-target rounded-full border border-[#E5E5E5] px-5 py-2" @click="closeCategoryDialog">
               انصراف
             </button>
-            <button type="submit" :disabled="savingCategory" class="touch-target rounded-full bg-[#183A2D] px-6 py-2 font-bold text-white">
+            <button type="submit" :disabled="savingCategory" class="touch-target rounded-full bg-[#C81E1E] px-6 py-2 font-bold text-white">
               ذخیره
             </button>
           </div>
@@ -944,7 +944,7 @@ useHead({
       ref="addonDialogRef"
       closedby="any"
       aria-labelledby="addon-dialog-title"
-      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E8E5DC] bg-white p-0 text-[#292B27] shadow-[var(--shadow-lg)]"
+      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
     >
       <div class="p-6 sm:p-7">
         <h2 id="addon-dialog-title" class="mb-4 text-xl font-extrabold">
@@ -953,21 +953,21 @@ useHead({
         <form class="space-y-4 text-sm" @submit.prevent="saveAddon">
           <div>
             <label for="af-name" class="mb-1 block font-semibold">نام افزودنی *</label>
-            <input id="af-name" v-model="addonForm.name" type="text" required class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+            <input id="af-name" v-model="addonForm.name" type="text" required class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
           </div>
           <div>
             <label for="af-price" class="mb-1 block font-semibold">قیمت (تومان) *</label>
-            <input id="af-price" v-model.number="addonForm.price" type="number" min="0" dir="ltr" required class="w-full rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5" />
+            <input id="af-price" v-model.number="addonForm.price" type="number" min="0" dir="ltr" required class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
           </div>
           <label class="flex items-center gap-2 font-semibold">
-            <input v-model="addonForm.is_available" type="checkbox" class="h-4 w-4 accent-[#183A2D]" />
+            <input v-model="addonForm.is_available" type="checkbox" class="h-4 w-4 accent-[#C81E1E]" />
             <span>در دسترس و قابل سفارش</span>
           </label>
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="touch-target rounded-full border border-[#E8E5DC] px-5 py-2" @click="closeAddonDialog">
+            <button type="button" class="touch-target rounded-full border border-[#E5E5E5] px-5 py-2" @click="closeAddonDialog">
               انصراف
             </button>
-            <button type="submit" :disabled="savingAddon" class="touch-target rounded-full bg-[#183A2D] px-6 py-2 font-bold text-white">
+            <button type="submit" :disabled="savingAddon" class="touch-target rounded-full bg-[#C81E1E] px-6 py-2 font-bold text-white">
               ذخیره
             </button>
           </div>
@@ -986,7 +986,7 @@ useHead({
   .responsive-admin-table tr {
     display: block;
     margin-bottom: 1rem;
-    border: 1px solid #E8E5DC;
+    border: 1px solid #E5E5E5;
     border-radius: 1rem;
     padding: 0.75rem 1rem;
   }
@@ -997,7 +997,7 @@ useHead({
     align-items: center;
     gap: 0.75rem;
     padding: 0.375rem 0;
-    border-bottom: 1px solid #F4EFE3;
+    border-bottom: 1px solid #FAF8F5;
   }
 
   .responsive-admin-table td:last-child {
@@ -1008,7 +1008,7 @@ useHead({
     content: attr(data-label);
     font-weight: 700;
     font-size: 0.75rem;
-    color: #5A5D56;
+    color: #525252;
   }
 }
 </style>

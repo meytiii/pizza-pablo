@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, defineAsyncComponent, onMounted } from 'vue'
 import { Toaster } from 'vue-sonner'
 import { useCartStore } from '~/stores/cart'
 import { useCmsStore } from '~/stores/cms'
@@ -7,14 +7,15 @@ import { useAuthStore } from '~/stores/auth'
 import { useMenuStore } from '~/stores/menu'
 import AnnouncementBar from '~/components/AnnouncementBar.vue'
 import TheHeader from '~/components/TheHeader.vue'
-import TheFooter from '~/components/TheFooter.vue'
 import FloatingCartPill from '~/components/FloatingCartPill.vue'
-import CartDrawer from '~/components/CartDrawer.vue'
-import MobileDrawer from '~/components/MobileDrawer.vue'
-import SearchModal from '~/components/SearchModal.vue'
-import ProductDetailModal from '~/components/ProductDetailModal.vue'
-import AuthModal from '~/components/AuthModal.vue'
-import AuroraBackground from '~/components/ui/AuroraBackground.vue'
+
+const TheFooter = defineAsyncComponent(() => import('~/components/TheFooter.vue'))
+const CartDrawer = defineAsyncComponent(() => import('~/components/CartDrawer.vue'))
+const MobileDrawer = defineAsyncComponent(() => import('~/components/MobileDrawer.vue'))
+const SearchModal = defineAsyncComponent(() => import('~/components/SearchModal.vue'))
+const ProductDetailModal = defineAsyncComponent(() => import('~/components/ProductDetailModal.vue'))
+const AuthModal = defineAsyncComponent(() => import('~/components/AuthModal.vue'))
+const AuroraBackground = defineAsyncComponent(() => import('~/components/ui/AuroraBackground.vue'))
 
 const cartStore = useCartStore()
 const cmsStore = useCmsStore()
@@ -36,10 +37,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="relative min-h-screen flex flex-col bg-white text-[var(--color-text-primary)] selection:bg-[var(--color-accent-gold-soft)] selection:text-[var(--color-brand-forest)]">
+  <div class="relative min-h-screen flex flex-col bg-white text-[var(--color-text-primary)] selection:bg-[var(--color-brand-red-soft)] selection:text-[var(--color-brand-red)]">
     <a
       href="#main-content"
-      class="visually-hidden focus:fixed focus:top-3 focus:start-3 focus:z-[120] focus:rounded-full focus:bg-[var(--color-brand-forest)] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
+      class="visually-hidden focus:fixed focus:top-3 focus:start-3 focus:z-[120] focus:rounded-full focus:bg-[var(--color-brand-red)] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
     >
       رفتن به محتوای اصلی
     </a>

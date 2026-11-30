@@ -1,13 +1,13 @@
-# Gemini Agent Directives — Fastfoody Repository
+# Gemini Agent Directives — Pizza Pablo (پیتزا پابلو)
 
-This document establishes project-specific instructions and operating rules for Gemini-based AI coding agents working on the `fastfoody` codebase.
+This document establishes project-specific instructions and operating rules for Gemini-based AI coding agents working on **پیتزا پابلو (Pizza Pablo)** in the `fastfoody` codebase.
 
 ---
 
 ## 1. Project Understanding & Repository Architecture
 
 ### 1.1. Project Overview
-Fastfoody is a premium Scandinavian-inspired restaurant and online ordering platform featuring a customer-facing web application and an administrative management dashboard. The user experience is calm, warm, and appetizing, emphasizing high-quality food photography, clean typography, and responsive, fluid interactions.
+**Pizza Pablo (پیتزا پابلو)** is a restaurant and online ordering platform featuring a customer-facing web application and an administrative management dashboard. The user experience emphasizes high-quality food photography, bold crimson-red and obsidian-black accents on a white canvas, clean typography, and responsive, fluid interactions.
 
 ### 1.2. Technology Stack
 - **Frontend (`frontend/`):** Nuxt 4 + Vue 3 + TypeScript + Tailwind CSS 4 + Pinia state management.
@@ -61,7 +61,7 @@ If a user prompt or task requires a pattern not explicitly covered or seemingly 
 
 ### 3.2. RTL & Persian Typography Standards
 - Always enforce `dir="rtl"` and use CSS logical properties (`margin-inline-start`, `padding-inline-end`, `inset-inline-start`). Hardcoded `left`, `right`, `margin-left`, or `margin-right` in stylesheets are prohibited.
-- Use `IranSansX` for Persian text and localized Persian numerals (`۰-۹`) for all prices and quantities.
+- Use `IRANYekanX` / `IRANYekan` for all text and localized Persian numerals (`۰-۹`) for all prices and quantities.
 - Mirror directional icons (progress arrows, forward chevrons) while keeping non-directional icons (search, cart, user, star) un-mirrored.
 
 ### 3.3. Motion & Micro-Interactions (`emil-design-eng` & Emil Kowalski Philosophy)

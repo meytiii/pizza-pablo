@@ -16,7 +16,7 @@ export default defineNuxtConfig({
         lang: 'fa',
         dir: 'rtl',
       },
-      title: 'فست‌فودی | فست‌فود دست‌ساز با مواد اولیه تازه',
+      title: 'پیتزا پابلو | فست‌فود دست‌ساز با مواد اولیه تازه',
       meta: [
         { charset: 'utf-8' },
         {
@@ -25,18 +25,12 @@ export default defineNuxtConfig({
         },
         {
           name: 'description',
-          content: 'تجربه طعم‌های اصیل و سالم؛ برگر، پیتزا ناپلی، پاستا و سالادهای ارگانیک دست‌ساز با ارسال گرم در فست‌فودی',
+          content: 'تجربه طعم‌های اصیل و سالم؛ برگر، پیتزا ناپلی، پاستا و سالادهای ارگانیک دست‌ساز با ارسال گرم در پیتزا پابلو',
         },
-        { name: 'theme-color', content: '#183A2D' },
+        { name: 'theme-color', content: '#C81E1E' },
       ],
       link: [
         { rel: 'icon', type: 'image/png', href: '/favicon.png' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap',
-        },
       ],
     },
   },

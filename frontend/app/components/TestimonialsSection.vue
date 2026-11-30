@@ -35,14 +35,14 @@ const reviews = [
 <template>
   <section
     id="testimonials"
-    class="bg-[var(--color-surface-ivory)] py-16 sm:py-24"
+    class="bg-[var(--color-surface-warm)] py-16 sm:py-24"
     aria-label="نظرات میهمانان و مشتریان"
   >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       
       <div class="mb-12 text-center max-w-2xl mx-auto space-y-3">
-        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-forest)]">
-          آنچه مشتریان درباره طعم‌های فست‌فودی می‌گویند
+        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-black)]">
+          آنچه مشتریان درباره طعم‌های پیتزا پابلو می‌گویند
         </h2>
         <p class="text-xs sm:text-sm text-[var(--color-text-secondary)]">
           بیش از ۳٬۵۰۰ مشتری وفادار هر هفته تازگی و طعم ارگانیک غذاهای ما را تجربه می‌کنند.
@@ -57,7 +57,7 @@ const reviews = [
           class="fine-hover-lift relative flex flex-col justify-between rounded-3xl p-6 sm:p-8 transition-[transform,box-shadow] duration-200 ease-[var(--ease-out)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)]"
           :class="
             review.highlight
-              ? 'bg-[var(--color-brand-forest)] text-white'
+              ? 'bg-[var(--color-brand-black)] text-white'
               : 'border border-[var(--color-border-subtle)] bg-white text-[var(--color-text-primary)]'
           "
         >
@@ -68,12 +68,12 @@ const reviews = [
                 v-for="s in 5"
                 :key="s"
                 :size="15"
-                class="fill-[var(--color-accent-gold)] text-[var(--color-accent-gold)]"
+                class="fill-[var(--color-accent-yellow)] text-[var(--color-accent-yellow)]"
               />
             </div>
             <Quote
               :size="28"
-              :class="review.highlight ? 'text-white/20' : 'text-[var(--color-accent-gold)]/40'"
+              :class="review.highlight ? 'text-white/20' : 'text-[var(--color-accent-orange)]/40'"
             />
           </div>
 
@@ -95,8 +95,8 @@ const reviews = [
                 class="flex h-11 w-11 items-center justify-center rounded-full font-bold text-sm"
                 :class="
                   review.highlight
-                    ? 'bg-white/15 text-white'
-                    : 'bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)]'
+                    ? 'bg-[var(--color-brand-red)] text-white'
+                    : 'bg-[var(--color-surface-soft)] text-[var(--color-brand-red)]'
                 "
               >
                 {{ review.name[0] }}
@@ -119,7 +119,7 @@ const reviews = [
 
             <div
               class="flex items-center gap-1 text-[11px] font-medium"
-              :class="review.highlight ? 'text-[var(--color-accent-gold-soft)]' : 'text-[var(--color-brand-success)]'"
+              :class="review.highlight ? 'text-[var(--color-accent-yellow)]' : 'text-[var(--color-brand-success)]'"
             >
               <CheckCircle2 :size="13" />
               <span>تایید شده</span>

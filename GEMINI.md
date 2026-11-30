@@ -1,6 +1,6 @@
-# Gemini Agent Directives — Fastfoody Repository
+# Gemini Agent Directives — Pizza Pablo (پیتزا پابلو)
 
-Operating rules and directives for Gemini-based agents working in `fastfoody`.
+Operating rules and directives for Gemini-based agents working on **پیتزا پابلو (Pizza Pablo)** in `fastfoody`.
 
 ---
 

@@ -13,6 +13,7 @@ import {
   AlertTriangle,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
+import OrderDetailSkeleton from '~/components/skeletons/OrderDetailSkeleton.vue'
 import { storefrontApi, subscribeOrderStream } from '~/services/api'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
@@ -183,18 +184,18 @@ onUnmounted(() => {
 
 useHead(() => ({
   title: order.value
-    ? `پیگیری سفارش #${toPersianDigits(order.value.daily_number || order.value.id)} | فست‌فودی`
-    : 'جزئیات سفارش | فست‌فودی',
+    ? `پیگیری سفارش #${toPersianDigits(order.value.daily_number || order.value.id)} | پیتزا پابلو`
+    : 'جزئیات سفارش | پیتزا پابلو',
 }))
 </script>
 
 <template>
-  <main class="min-h-screen bg-[var(--color-surface-cream)]/40 py-8 sm:py-14">
+  <main class="min-h-screen bg-[var(--color-surface-soft)]/40 py-8 sm:py-14">
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-6">
       <div class="flex items-center justify-between gap-4">
         <NuxtLink
           to="/orders"
-          class="inline-flex items-center gap-2 text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-brand-forest)]"
+          class="inline-flex items-center gap-2 text-xs font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-brand-red)]"
         >
           <ArrowRight :size="15" aria-hidden="true" class="icon-directional" />
           <span>بازگشت به لیست سفارش‌ها</span>
@@ -205,7 +206,7 @@ useHead(() => ({
           <button
             type="button"
             @click="fetchOrder(false)"
-            class="touch-target inline-flex items-center gap-1 rounded-full border border-[var(--color-border-subtle)] bg-white px-3 py-1.5 font-bold text-[var(--color-brand-forest)]"
+            class="touch-target inline-flex items-center gap-1 rounded-full border border-[var(--color-border-subtle)] bg-white px-3 py-1.5 font-bold text-[var(--color-brand-red)]"
           >
             <RefreshCw :size="13" aria-hidden="true" />
             <span>بروزرسانی</span>
@@ -225,7 +226,7 @@ useHead(() => ({
         </GooeyButton>
       </div>
 
-      <div v-else-if="loading" class="h-80 rounded-3xl bg-white border border-[var(--color-border-subtle)] animate-pulse" />
+      <OrderDetailSkeleton v-else-if="loading" />
 
       <div
         v-else-if="error || !order"
@@ -233,7 +234,7 @@ useHead(() => ({
         class="rounded-3xl border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] p-8 text-center space-y-3"
       >
         <p class="text-sm font-bold text-[var(--color-danger)]">{{ error || 'سفارش یافت نشد' }}</p>
-        <NuxtLink to="/orders" class="text-xs font-bold text-[var(--color-brand-forest)] underline">
+        <NuxtLink to="/orders" class="text-xs font-bold text-[var(--color-brand-red)] underline">
           بازگشت به سفارش‌های من
         </NuxtLink>
       </div>
@@ -242,7 +243,7 @@ useHead(() => ({
         <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 sm:p-8 shadow-[var(--shadow-sm)] space-y-6">
           <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border-subtle)] pb-5">
             <div class="space-y-1">
-              <h1 class="text-xl sm:text-2xl font-extrabold text-[var(--color-brand-forest)]">
+              <h1 class="text-xl sm:text-2xl font-extrabold text-[var(--color-brand-red)]">
                 {{ order.daily_number ? `سفارش نوبت #${toPersianDigits(order.daily_number)}` : `سفارش #${toPersianDigits(order.id)}` }}
               </h1>
               <p class="text-xs text-[var(--color-text-secondary)]">
@@ -251,7 +252,7 @@ useHead(() => ({
             </div>
 
             <div class="flex flex-col items-end gap-2 text-end">
-              <p class="text-lg font-extrabold text-[var(--color-brand-forest)]">
+              <p class="text-lg font-extrabold text-[var(--color-brand-red)]">
                 {{ formatToman(order.total_amount) }}
               </p>
               <p class="text-xs text-[var(--color-text-secondary)]">
@@ -264,7 +265,7 @@ useHead(() => ({
                 <button
                   type="button"
                   :disabled="reordering"
-                  class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-forest)]/30 bg-[var(--color-surface-cream)] px-4 py-1.5 text-xs font-bold text-[var(--color-brand-forest)] hover:bg-[var(--color-brand-forest)] hover:text-white transition-colors disabled:opacity-60"
+                  class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-red)]/30 bg-[var(--color-surface-soft)] px-4 py-1.5 text-xs font-bold text-[var(--color-brand-red)] hover:bg-[var(--color-brand-red)] hover:text-white transition-colors disabled:opacity-60"
                   @click="handleReorder"
                 >
                   <RotateCcw :size="13" aria-hidden="true" />
@@ -273,7 +274,7 @@ useHead(() => ({
                 <button
                   v-if="canRequestCancellation"
                   type="button"
-                  class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#A61B1B]/25 bg-[#FDE8E8] px-4 py-1.5 text-xs font-bold text-[#A61B1B] hover:bg-[#A61B1B] hover:text-white transition-colors"
+                  class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#C81E1E]/25 bg-[#FEF2F2] px-4 py-1.5 text-xs font-bold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition-colors"
                   @click="showCancelRequestForm = !showCancelRequestForm"
                 >
                   <XCircle :size="13" aria-hidden="true" />
@@ -285,9 +286,9 @@ useHead(() => ({
 
           <div
             v-if="showCancelRequestForm && canRequestCancellation"
-            class="rounded-2xl border border-[#A61B1B]/25 bg-[#FDE8E8]/50 p-4 space-y-3 text-xs"
+            class="rounded-2xl border border-[#C81E1E]/25 bg-[#FEF2F2]/50 p-4 space-y-3 text-xs"
           >
-            <p class="font-bold text-[#A61B1B]">
+            <p class="font-bold text-[#C81E1E]">
               ثبت درخواست لغو سفارش پرداخت‌شده (پس از تایید مدیر رستوران مبلغ عودت داده می‌شود)
             </p>
             <label for="order-cancel-reason" class="visually-hidden">دلیل درخواست لغو</label>
@@ -297,12 +298,12 @@ useHead(() => ({
               rows="2"
               maxlength="250"
               placeholder="دلیل درخواست لغو خود را بنویسید (اختیاری)..."
-              class="w-full rounded-xl border border-[#E8E5DC] bg-white p-3 text-xs text-[#292B27] focus:border-[#A61B1B] focus:outline-none"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-white p-3 text-xs text-[#141414] focus:border-[#C81E1E] focus:outline-none"
             />
             <div class="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                class="touch-target rounded-full border border-[#E8E5DC] bg-white px-4 py-1.5 font-semibold text-[#292B27]"
+                class="touch-target rounded-full border border-[#E5E5E5] bg-white px-4 py-1.5 font-semibold text-[#141414]"
                 @click="showCancelRequestForm = false"
               >
                 انصراف
@@ -310,7 +311,7 @@ useHead(() => ({
               <button
                 type="button"
                 :disabled="requestingCancel"
-                class="touch-target rounded-full bg-[#A61B1B] px-5 py-1.5 font-bold text-white hover:opacity-90 disabled:opacity-60"
+                class="touch-target rounded-full bg-[#C81E1E] px-5 py-1.5 font-bold text-white hover:opacity-90 disabled:opacity-60"
                 @click="handleRequestCancellation"
               >
                 {{ requestingCancel ? 'در حال ارسال...' : 'ارسال درخواست لغو' }}
@@ -355,7 +356,7 @@ useHead(() => ({
               class="rounded-2xl border p-3.5 text-xs transition-colors"
               :class="
                 idx <= activeStepIndex
-                  ? 'border-[var(--color-brand-forest)] bg-[var(--color-surface-cream)] text-[var(--color-brand-forest)] font-bold'
+                  ? 'border-[var(--color-brand-red)] bg-[var(--color-surface-soft)] text-[var(--color-brand-red)] font-bold'
                   : 'border-[var(--color-border-subtle)] bg-white text-[var(--color-text-muted)]'
               "
             >
@@ -393,10 +394,10 @@ useHead(() => ({
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div class="rounded-2xl bg-[var(--color-surface-cream)] p-4 space-y-1.5">
+            <div class="rounded-2xl bg-[var(--color-surface-soft)] p-4 space-y-1.5">
               <p class="font-bold text-[var(--color-text-primary)] flex items-center gap-1.5">
-                <MapPin v-if="order.delivery_type === 'DELIVERY'" :size="15" aria-hidden="true" class="text-[var(--color-brand-forest)]" />
-                <Store v-else :size="15" aria-hidden="true" class="text-[var(--color-brand-forest)]" />
+                <MapPin v-if="order.delivery_type === 'DELIVERY'" :size="15" aria-hidden="true" class="text-[var(--color-brand-red)]" />
+                <Store v-else :size="15" aria-hidden="true" class="text-[var(--color-brand-red)]" />
                 <span>{{ order.delivery_type === 'DELIVERY' ? 'ارسال با پیک' : 'تحویل حضوری' }}</span>
               </p>
               <p v-if="order.delivery_address_snapshot" class="text-[var(--color-text-secondary)] leading-relaxed">
@@ -407,7 +408,7 @@ useHead(() => ({
               </p>
             </div>
 
-            <div class="rounded-2xl bg-[var(--color-surface-cream)] p-4 space-y-1.5">
+            <div class="rounded-2xl bg-[var(--color-surface-soft)] p-4 space-y-1.5">
               <p class="font-bold text-[var(--color-text-primary)]">یادداشت برای آشپزخانه</p>
               <p class="text-[var(--color-text-secondary)]">
                 {{ order.notes_to_kitchen || 'یادداشتی ثبت نشده است.' }}
@@ -440,13 +441,13 @@ useHead(() => ({
                     + {{ addon.addon_name_snapshot }} ({{ toPersianDigits(addon.quantity) }} × {{ formatToman(addon.unit_price_snapshot) }})
                   </p>
                 </div>
-                <strong class="text-[var(--color-brand-forest)] shrink-0">
+                <strong class="text-[var(--color-brand-red)] shrink-0">
                   {{ formatToman(item.line_total) }}
                 </strong>
               </div>
             </div>
 
-            <div class="rounded-2xl bg-[var(--color-surface-cream)] p-4 space-y-1.5 text-xs">
+            <div class="rounded-2xl bg-[var(--color-surface-soft)] p-4 space-y-1.5 text-xs">
               <div class="flex items-center justify-between text-[var(--color-text-secondary)]">
                 <span>جمع اقلام:</span>
                 <strong>{{ formatToman(order.subtotal) }}</strong>
@@ -466,7 +467,7 @@ useHead(() => ({
                 </span>
                 <strong>- {{ formatToman(order.discount_amount) }}</strong>
               </div>
-              <div class="flex items-center justify-between pt-2 border-t border-[var(--color-border-subtle)] text-sm font-extrabold text-[var(--color-brand-forest)]">
+              <div class="flex items-center justify-between pt-2 border-t border-[var(--color-border-subtle)] text-sm font-extrabold text-[var(--color-brand-red)]">
                 <span>مبلغ کل:</span>
                 <span>{{ formatToman(order.total_amount) }}</span>
               </div>

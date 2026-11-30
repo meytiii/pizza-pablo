@@ -1,13 +1,13 @@
-# Agent Directives & Engineering Standards — Fastfoody Repository
+# Agent Directives & Engineering Standards — Pizza Pablo (پیتزا پابلو)
 
-This document establishes universal development standards, architecture rules, and operational guidelines for all AI coding assistants working in the `fastfoody` repository.
+This document establishes universal development standards, architecture rules, and operational guidelines for all AI coding assistants working on **پیتزا پابلو (Pizza Pablo)** in the `fastfoody` repository.
 
 ---
 
 ## 1. Project Overview & Architecture
 
 ### 1.1. Project Summary
-Fastfoody is a modern restaurant and food ordering web application combining Scandinavian minimalism with Persian culinary culture. The architecture consists of a mobile-first customer web interface, an administrative dashboard, and a robust RESTful API backend.
+**Pizza Pablo (پیتزا پابلو)** is a modern restaurant and food ordering web application combining bold crimson-red and obsidian-black brand dominance on a crisp white canvas with Persian culinary culture. The architecture consists of a mobile-first customer web interface, an administrative dashboard, and a robust RESTful API backend.
 
 ### 1.2. Architecture & Separation of Concerns
 - **Frontend (`frontend/`):**

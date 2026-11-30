@@ -16,6 +16,8 @@ import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
 import type { UpsellProductPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import LazyImage from '~/components/ui/LazyImage.vue'
+import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
 
 const cartStore = useCartStore()
 const menuStore = useMenuStore()
@@ -76,7 +78,7 @@ const goToCheckout = () => {
   >
     <div
       v-if="cartStore.isOpen"
-      class="fixed inset-0 z-50 bg-[rgba(18,37,29,0.45)] backdrop-blur-xs"
+      class="fixed inset-0 z-50 bg-[rgba(20,20,20,0.45)] backdrop-blur-xs"
       @click="cartStore.closeCart"
     />
   </Transition>
@@ -97,7 +99,7 @@ const goToCheckout = () => {
     >
       <div class="flex h-18 items-center justify-between border-b border-[var(--color-border-subtle)] px-6">
         <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-cream)] p-2">
+          <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-soft)] p-2">
             <img src="/svg/cart.svg" alt="" width="24" height="24" aria-hidden="true" class="h-6 w-6 object-contain" />
           </div>
           <div>
@@ -113,7 +115,7 @@ const goToCheckout = () => {
         <button
           type="button"
           @click="cartStore.closeCart"
-          class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-cream)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
+          class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-soft)] active:scale-[0.97] transition-[background-color,transform] duration-150 ease-[var(--ease-out)]"
           aria-label="بستن سبد خرید"
         >
           <X :size="20" aria-hidden="true" />
@@ -133,14 +135,14 @@ const goToCheckout = () => {
           v-if="cartStore.isEmpty"
           class="flex h-full flex-col items-center justify-center py-12 text-center"
         >
-          <div class="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-[var(--color-surface-cream)] p-4 shadow-2xs border border-[var(--color-border-subtle)]">
+          <div class="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-[var(--color-surface-soft)] p-4 shadow-2xs border border-[var(--color-border-subtle)]">
             <img src="/svg/cart.svg" alt="" width="56" height="56" aria-hidden="true" class="h-14 w-14 object-contain" />
           </div>
           <h3 class="text-base font-bold text-[var(--color-text-primary)]">
             سبد خرید شما هنوز خالی است
           </h3>
           <p class="mt-1.5 max-w-[260px] text-xs text-[var(--color-text-secondary)]">
-            غذاهای تازه و دست‌ساز فست‌فودی را مرور کنید و سفارش خود را ثبت نمایید.
+            غذاهای تازه و دست‌ساز پیتزا پابلو را مرور کنید و سفارش خود را ثبت نمایید.
           </p>
           <GooeyButton
             variant="primary"
@@ -161,13 +163,17 @@ const goToCheckout = () => {
               :key="item.id"
               class="flex items-start gap-3.5 rounded-2xl border border-[var(--color-border-subtle)] bg-white p-3.5"
             >
-              <img
-                :src="item.product.image_url || '/img/placeholder.webp'"
-                :alt="item.product.name"
-                width="64"
-                height="64"
-                class="h-16 w-16 rounded-xl object-cover bg-[var(--color-surface-cream)] shrink-0"
-              />
+              <div class="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[var(--color-surface-soft)]">
+                <LazyImage
+                  :src="item.product.image_url || '/img/placeholder.webp'"
+                  :alt="item.product.name"
+                  width="64"
+                  height="64"
+                  loading="lazy"
+                  rounded="xl"
+                  img-class="h-full w-full object-cover"
+                />
+              </div>
 
               <div class="flex-1 min-w-0">
                 <div class="flex items-start justify-between gap-2">
@@ -191,11 +197,11 @@ const goToCheckout = () => {
                 </div>
 
                 <div class="mt-3 flex items-center justify-between">
-                  <span class="text-xs font-bold text-[var(--color-brand-forest)]">
+                  <span class="text-xs font-bold text-[var(--color-brand-red)]">
                     {{ formatToman(item.totalPrice) }}
                   </span>
 
-                  <div class="flex items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)] px-1.5 py-0.5">
+                  <div class="flex items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] px-1.5 py-0.5">
                     <button
                       type="button"
                       @click="cartStore.updateQuantity(item.id, -1)"
@@ -221,7 +227,27 @@ const goToCheckout = () => {
             </div>
           </div>
 
-          <div v-if="upsellSuggestions.length > 0" class="space-y-2.5 pt-2 border-t border-[var(--color-border-subtle)]">
+          <div v-if="menuStore.upsellLoading && upsellSuggestions.length === 0" class="space-y-2.5 pt-2 border-t border-[var(--color-border-subtle)]" aria-busy="true">
+            <SkeletonBlock variant="text" class="h-3.5 w-44" />
+            <div class="grid grid-cols-1 gap-2">
+              <div
+                v-for="n in 2"
+                :key="n"
+                class="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 p-2.5"
+              >
+                <div class="flex items-center gap-2.5">
+                  <SkeletonBlock variant="rect" class="h-10 w-10 rounded-md" />
+                  <div class="space-y-1.5">
+                    <SkeletonBlock variant="text" class="h-3 w-24" />
+                    <SkeletonBlock variant="text" class="h-2.5 w-16" />
+                  </div>
+                </div>
+                <SkeletonBlock variant="pill" class="h-7 w-16" />
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="upsellSuggestions.length > 0" class="space-y-2.5 pt-2 border-t border-[var(--color-border-subtle)]">
             <h3 class="text-xs font-bold text-[var(--color-text-primary)]">
               پیشنهاد در کنار سفارش (نوشیدنی، سالاد و دسر)
             </h3>
@@ -229,21 +255,25 @@ const goToCheckout = () => {
               <div
                 v-for="upsell in upsellSuggestions"
                 :key="upsell.id"
-                class="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/60 p-2.5"
+                class="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 p-2.5"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <img
-                    :src="upsell.image_url || '/img/placeholder.webp'"
-                    :alt="upsell.name"
-                    width="40"
-                    height="40"
-                    class="h-10 w-10 rounded-lg object-cover bg-white shrink-0"
-                  />
+                  <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white">
+                    <LazyImage
+                      :src="upsell.image_url || '/img/placeholder.webp'"
+                      :alt="upsell.name"
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      rounded="md"
+                      img-class="h-full w-full object-cover"
+                    />
+                  </div>
                   <div class="min-w-0">
                     <p class="text-xs font-bold text-[var(--color-text-primary)] truncate">
                       {{ upsell.name }}
                     </p>
-                    <p class="text-[11px] font-semibold text-[var(--color-brand-forest)]">
+                    <p class="text-[11px] font-semibold text-[var(--color-brand-red)]">
                       {{ formatToman(upsell.price) }}
                     </p>
                   </div>
@@ -251,7 +281,7 @@ const goToCheckout = () => {
                 <button
                   type="button"
                   @click="addUpsellItem(upsell)"
-                  class="touch-target inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-forest)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--color-brand-forest)] hover:bg-[var(--color-brand-forest)] hover:text-white transition-colors shrink-0"
+                  class="touch-target inline-flex items-center gap-1 rounded-full border border-[var(--color-brand-red)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--color-brand-red)] hover:bg-[var(--color-brand-red)] hover:text-white transition-colors shrink-0"
                 >
                   <Plus :size="13" aria-hidden="true" />
                   <span>افزودن</span>
@@ -264,7 +294,7 @@ const goToCheckout = () => {
 
       <div
         v-if="!cartStore.isEmpty"
-        class="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-cream)]/85 p-6 space-y-2.5"
+        class="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/85 p-6 space-y-2.5"
       >
         <div class="flex items-center justify-between text-xs text-[var(--color-text-secondary)]">
           <span>مجموع اقلام</span>

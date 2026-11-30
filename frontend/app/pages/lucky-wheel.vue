@@ -20,7 +20,6 @@ const cmsStore = useCmsStore()
 const menuStore = useMenuStore()
 const { formatToman, toPersianDigits } = usePersian()
 
-const selectedCategorySlug = ref<string>('')
 const products = ref<LuckyWheelProduct[]>([])
 const loading = ref(true)
 const errorMessage = ref('')
@@ -42,17 +41,17 @@ let pointerSpring: PointerSpringState = { angleDeg: 0, velocityDegPerSec: 0 }
 const visibleSlices = computed(() => products.value.slice(0, 12))
 
 const slicePalette = [
-  { bg: '#183A2D', text: '#FFFFFF' },
-  { bg: '#F4EFE3', text: '#183A2D' },
-  { bg: '#224E3D', text: '#FFFFFF' },
-  { bg: '#FFFFFF', text: '#183A2D' },
+  { bg: '#C81E1E', text: '#FFFFFF' },
+  { bg: '#FAF8F5', text: '#141414' },
+  { bg: '#141414', text: '#FFFFFF' },
+  { bg: '#EA580C', text: '#FFFFFF' },
 ]
 
 function resolveSliceColors(idx: number, count: number) {
   if (count >= 2 && count % 2 === 1 && idx === count - 1) {
-    return { bg: '#D6A84B', text: '#12251D' }
+    return { bg: '#F59E0B', text: '#141414' }
   }
-  return slicePalette[idx % slicePalette.length] ?? { bg: '#183A2D', text: '#FFFFFF' }
+  return slicePalette[idx % slicePalette.length] ?? { bg: '#C81E1E', text: '#FFFFFF' }
 }
 
 function formatSliceLines(name: string, count: number): string[] {
@@ -181,26 +180,31 @@ function cancelActiveAnimations() {
   }
 }
 
-async function loadWheelProducts(slug = '') {
+function shuffleProducts(items: LuckyWheelProduct[]): LuckyWheelProduct[] {
+  const copy = [...items]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const temp = copy[i]!
+    copy[i] = copy[j]!
+    copy[j] = temp
+  }
+  return copy
+}
+
+async function loadWheelProducts() {
   loading.value = true
   errorMessage.value = ''
   winner.value = null
   winningSliceIndex.value = null
   showWinnerPulse.value = false
   try {
-    const res = await storefrontApi.catalog.getLuckyWheel(slug || undefined)
-    products.value = res.products
+    const res = await storefrontApi.catalog.getLuckyWheel()
+    products.value = shuffleProducts(res.products)
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : 'خطا در دریافت محصولات گردونه شانس'
   } finally {
     loading.value = false
   }
-}
-
-function selectCategory(slug: string) {
-  if (isSpinning.value) return
-  selectedCategorySlug.value = slug
-  loadWheelProducts(slug)
 }
 
 function finalizeSpin(expectedIndex: number, chosen: LuckyWheelProduct) {
@@ -321,34 +325,34 @@ onMounted(async () => {
   reducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   await Promise.all([cmsStore.fetchAll(), menuStore.fetchMenu()])
   if (cmsStore.luckyWheelSection?.is_active !== false) {
-    await loadWheelProducts('')
+    await loadWheelProducts()
   } else {
     loading.value = false
   }
 })
 
 useHead({
-  title: 'گردونه شانس غذا | فست‌فودی',
+  title: 'گردونه شانس غذا | پیتزا پابلو',
 })
 </script>
 
 <template>
-  <main class="min-h-screen bg-[#FAF7F2] py-10 sm:py-16">
+  <main class="min-h-screen bg-[#F3F1ED] py-10 sm:py-16">
     <div class="container mx-auto max-w-6xl px-4">
       <header class="mb-10 text-center">
-        <h1 class="text-3xl font-extrabold text-[#292B27] sm:text-4xl">
+        <h1 class="text-3xl font-extrabold text-[#141414] sm:text-4xl">
           {{ cmsStore.luckyWheelSection?.title || 'انتخاب تصادفی با گردونه شانس' }}
         </h1>
-        <p class="mx-auto mt-3 max-w-2xl text-base text-[#5A5D56]">
-          {{ cmsStore.luckyWheelSection?.subtitle || 'نمی‌دانید امشب چه غذایی سفارش دهید؟ دسته‌بندی دلخواه را انتخاب کنید و گردونه را بچرخانید.' }}
+        <p class="mx-auto mt-3 max-w-2xl text-base text-[#525252]">
+          {{ cmsStore.luckyWheelSection?.subtitle || 'نمی‌دانید امشب چه غذایی سفارش دهید؟ گردونه را بچرخانید تا یک غذای تصادفی برایتان انتخاب شود.' }}
         </p>
       </header>
 
       <section
         v-if="cmsStore.luckyWheelSection && !cmsStore.luckyWheelSection.is_active"
-        class="mx-auto max-w-xl rounded-3xl border border-[#E8E5DC] bg-white p-8 text-center shadow-sm"
+        class="mx-auto max-w-xl rounded-3xl border border-[#E5E5E5] bg-white p-8 text-center shadow-sm"
       >
-        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4EFE3]">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FAF8F5]">
           <img
             src="/svg/lucky_wheel.svg"
             alt=""
@@ -358,13 +362,13 @@ useHead({
             class="h-8 w-8 object-contain"
           />
         </div>
-        <h2 class="text-xl font-bold text-[#292B27]">گردونه شانس موقتاً غیرفعال است</h2>
-        <p class="mt-2 text-sm text-[#5A5D56]">
+        <h2 class="text-xl font-bold text-[#141414]">گردونه شانس موقتاً غیرفعال است</h2>
+        <p class="mt-2 text-sm text-[#525252]">
           می‌توانید تمامی غذاهای موجود را مستقیماً در منوی رستوران بررسی و انتخاب کنید.
         </p>
         <NuxtLink
           to="/menu"
-          class="touch-target mt-6 inline-flex items-center justify-center rounded-full bg-[#183A2D] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#12251D]"
+          class="touch-target mt-6 inline-flex items-center justify-center rounded-full bg-[#C81E1E] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B]"
         >
           مشاهده منوی کامل
         </NuxtLink>
@@ -372,44 +376,9 @@ useHead({
 
       <template v-else>
         <div
-          class="mb-10 flex flex-wrap items-center justify-center gap-2"
-          role="group"
-          aria-label="فیلتر دسته‌بندی گردونه"
-        >
-          <button
-            type="button"
-            class="touch-target rounded-full px-5 py-2.5 text-sm font-medium transition-colors"
-            :class="
-              selectedCategorySlug === ''
-                ? 'bg-[#183A2D] text-white shadow-sm'
-                : 'border border-[#E8E5DC] bg-white text-[#292B27] hover:bg-[#F4EFE3]'
-            "
-            :disabled="isSpinning"
-            @click="selectCategory('')"
-          >
-            همه غذاها
-          </button>
-          <button
-            v-for="cat in menuStore.topCategories"
-            :key="cat.id"
-            type="button"
-            class="touch-target rounded-full px-5 py-2.5 text-sm font-medium transition-colors"
-            :class="
-              selectedCategorySlug === cat.slug
-                ? 'bg-[#183A2D] text-white shadow-sm'
-                : 'border border-[#E8E5DC] bg-white text-[#292B27] hover:bg-[#F4EFE3]'
-            "
-            :disabled="isSpinning"
-            @click="selectCategory(cat.slug)"
-          >
-            {{ cat.name }}
-          </button>
-        </div>
-
-        <div
           v-if="errorMessage"
           role="alert"
-          class="mx-auto mb-8 max-w-xl rounded-2xl border border-[#A61B1B]/25 bg-[#FDE8E8] p-4 text-center text-sm font-medium text-[#A61B1B]"
+          class="mx-auto mb-8 max-w-xl rounded-2xl border border-[#C81E1E]/25 bg-[#FEF2F2] p-4 text-center text-sm font-medium text-[#C81E1E]"
         >
           {{ errorMessage }}
         </div>
@@ -419,23 +388,23 @@ useHead({
           class="grid items-center gap-10 lg:grid-cols-12"
         >
           <div class="flex justify-center lg:col-span-7">
-            <div class="h-[300px] w-[300px] animate-pulse rounded-full bg-[#E8E5DC] sm:h-[420px] sm:w-[420px]" />
+            <div class="h-[300px] w-[300px] animate-pulse rounded-full bg-[#E5E5E5] sm:h-[420px] sm:w-[420px]" />
           </div>
-          <div class="mx-auto w-full max-w-[340px] space-y-4 rounded-3xl border border-[#E8E5DC] bg-white p-5 lg:col-span-5">
-            <div class="h-5 w-1/2 animate-pulse rounded-lg bg-[#E8E5DC]" />
-            <div class="aspect-[3/4] w-full animate-pulse rounded-2xl bg-[#F4EFE3]" />
-            <div class="h-6 w-2/3 animate-pulse rounded-lg bg-[#E8E5DC]" />
-            <div class="h-11 w-full animate-pulse rounded-full bg-[#E8E5DC]" />
+          <div class="mx-auto w-full max-w-[340px] space-y-4 rounded-3xl border border-[#E5E5E5] bg-white p-5 lg:col-span-5">
+            <div class="h-5 w-1/2 animate-pulse rounded-lg bg-[#E5E5E5]" />
+            <div class="aspect-[3/4] w-full animate-pulse rounded-2xl bg-[#FAF8F5]" />
+            <div class="h-6 w-2/3 animate-pulse rounded-lg bg-[#E5E5E5]" />
+            <div class="h-11 w-full animate-pulse rounded-full bg-[#E5E5E5]" />
           </div>
         </div>
 
         <div
           v-else-if="visibleSlices.length === 0"
-          class="mx-auto max-w-xl rounded-3xl border border-[#E8E5DC] bg-white p-10 text-center shadow-sm"
+          class="mx-auto max-w-xl rounded-3xl border border-[#E5E5E5] bg-white p-10 text-center shadow-sm"
         >
           <img src="/svg/knife_fork.svg" alt="" width="40" height="40" aria-hidden="true" class="mx-auto mb-3 h-10 w-10 object-contain" />
-          <h2 class="text-lg font-bold text-[#292B27]">غذای آماده‌ای در این دسته یافت نشد</h2>
-          <p class="mt-2 text-sm text-[#5A5D56]">
+          <h2 class="text-lg font-bold text-[#141414]">غذای آماده‌ای در این دسته یافت نشد</h2>
+          <p class="mt-2 text-sm text-[#525252]">
             دسته‌بندی دیگری را انتخاب کنید یا به منوی کامل سر بزنید.
           </p>
         </div>
@@ -448,7 +417,7 @@ useHead({
             <div class="relative flex max-w-full items-center justify-center">
               <div
                 aria-hidden="true"
-                class="pointer-events-none absolute -inset-2 rounded-full border-2 border-[#D6A84B]/55 transition-opacity duration-200"
+                class="pointer-events-none absolute -inset-2 rounded-full border-2 border-[#F59E0B]/60 transition-opacity duration-200"
                 :style="rimGlowStyle"
               />
               <div
@@ -459,14 +428,14 @@ useHead({
                 <svg width="34" height="40" viewBox="0 0 34 40" fill="none">
                   <path
                     d="M17 40L2.27757 14.5C0.737971 11.8333 2.66247 8.5 5.74167 8.5H28.2583C31.3375 8.5 33.262 11.8333 31.7224 14.5L17 40Z"
-                    fill="#D6A84B"
-                    stroke="#183A2D"
+                    fill="#F59E0B"
+                    stroke="#141414"
                     stroke-width="2.5"
                   />
                 </svg>
               </div>
 
-              <div class="relative rounded-full border-[6px] border-[#183A2D] bg-[#183A2D] p-1 shadow-[var(--shadow-lg)] sm:border-8">
+              <div class="relative rounded-full border-[6px] border-[#141414] bg-[#141414] p-1 shadow-[var(--shadow-lg)] sm:border-8">
                 <svg
                   viewBox="0 0 440 440"
                   class="h-[272px] w-[272px] sm:h-[420px] sm:w-[420px] lg:h-[440px] lg:w-[440px]"
@@ -516,18 +485,18 @@ useHead({
                   <path
                     v-if="showWinnerPulse && winningSlicePath"
                     :d="winningSlicePath"
-                    fill="#D6A84B"
+                    fill="#F59E0B"
                     class="wheel-winner-pulse pointer-events-none"
                   />
-                  <circle cx="220" cy="220" r="28" fill="#FFFFFF" stroke="#D6A84B" stroke-width="5" />
-                  <circle cx="220" cy="220" r="6" fill="#183A2D" />
+                  <circle cx="220" cy="220" r="28" fill="#FFFFFF" stroke="#F59E0B" stroke-width="5" />
+                  <circle cx="220" cy="220" r="6" fill="#141414" />
                 </svg>
               </div>
             </div>
 
             <button
               type="button"
-              class="touch-target mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-[#183A2D] px-8 py-4 text-base font-bold text-white shadow-md transition-colors hover:bg-[#12251D] disabled:cursor-not-allowed disabled:opacity-60"
+              class="touch-target mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-[#C81E1E] px-8 py-4 text-base font-bold text-white shadow-md transition-colors hover:bg-[#991B1B] disabled:cursor-not-allowed disabled:opacity-60"
               :disabled="isSpinning"
               @click="spinWheel"
             >
@@ -539,14 +508,14 @@ useHead({
           <div class="min-w-0 lg:col-span-5">
             <div
               aria-live="polite"
-              class="mx-auto w-full rounded-3xl border border-[#E8E5DC] bg-white shadow-sm"
+              class="mx-auto w-full rounded-3xl border border-[#E5E5E5] bg-white shadow-sm"
               :class="winner ? 'max-w-[340px] p-4 sm:p-5' : 'max-w-md p-6 sm:p-8'"
             >
               <template v-if="winner">
-                <span class="inline-block rounded-full bg-[#F8F3E8] px-3 py-1 text-xs font-bold text-[#8A651C]">
+                <span class="inline-block rounded-full bg-[#FFFBEB] px-3 py-1 text-xs font-bold text-[#B45309]">
                   پیشنهاد گردونه برای شما
                 </span>
-                <div class="mt-3 overflow-hidden rounded-2xl border border-[#E8E5DC] bg-[#FAF7F2]">
+                <div class="mt-3 overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED]">
                   <img
                     v-if="winner.image_url"
                     :src="winner.image_url"
@@ -559,23 +528,23 @@ useHead({
                     <img src="/svg/knife_fork.svg" alt="" width="40" height="40" aria-hidden="true" class="h-10 w-10 object-contain" />
                   </div>
                 </div>
-                <h2 class="mt-3.5 text-lg font-extrabold text-[#292B27] leading-snug">
+                <h2 class="mt-3.5 text-lg font-extrabold text-[#141414] leading-snug">
                   {{ winner.name }}
                 </h2>
-                <p class="mt-1 text-base font-bold text-[#183A2D]">
+                <p class="mt-1 text-base font-bold text-[#C81E1E]">
                   {{ formatToman(winner.price) }}
                 </p>
                 <div class="mt-4 flex items-center gap-2">
                   <button
                     type="button"
-                    class="touch-target flex-1 whitespace-nowrap rounded-full bg-[#183A2D] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#12251D] sm:text-[13px]"
+                    class="touch-target flex-1 whitespace-nowrap rounded-full bg-[#C81E1E] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#991B1B] sm:text-[13px]"
                     @click="openWinnerModal"
                   >
                     مشاهده و افزودن به سبد
                   </button>
                   <NuxtLink
                     :to="`/products/${winner.slug}`"
-                    class="touch-target inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2.5 text-xs font-semibold text-[#292B27] transition-colors hover:bg-[#F4EFE3] sm:text-[13px]"
+                    class="touch-target inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5 text-xs font-semibold text-[#141414] transition-colors hover:bg-[#FAF8F5] sm:text-[13px]"
                   >
                     صفحه محصول
                   </NuxtLink>
@@ -583,21 +552,21 @@ useHead({
               </template>
 
               <template v-else>
-                <h2 class="text-xl font-bold text-[#292B27]">
+                <h2 class="text-xl font-bold text-[#141414]">
                   {{ isSpinning ? 'در حال انتخاب تصادفی...' : 'آماده چرخش هستید؟' }}
                 </h2>
-                <p class="mt-2 text-sm leading-7 text-[#5A5D56]">
+                <p class="mt-2 text-sm leading-7 text-[#525252]">
                   {{
                     isSpinning
                       ? 'لطفاً چند لحظه صبر کنید تا گردونه روی انتخاب بعدی شما بایستد.'
                       : `در حال حاضر ${toPersianDigits(visibleSlices.length)} غذای موجود در این گردونه قرار دارد. برای شروع دکمه چرخاندن را بزنید.`
                   }}
                 </p>
-                <ul class="mt-5 grid grid-cols-2 gap-2 text-xs text-[#5A5D56]">
+                <ul class="mt-5 grid grid-cols-2 gap-2 text-xs text-[#525252]">
                   <li
                     v-for="item in visibleSlices.slice(0, 6)"
                     :key="item.id"
-                    class="truncate rounded-xl border border-[#E8E5DC] bg-[#FAF7F2] px-3 py-2 font-medium text-[#292B27]"
+                    class="truncate rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 font-medium text-[#141414]"
                   >
                     {{ item.name }}
                   </li>

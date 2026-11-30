@@ -86,29 +86,29 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#FAF7F2] text-[#292B27]">
+  <div class="min-h-screen bg-[#F3F1ED] text-[#141414]">
     <div
       v-if="!backofficeStore.hydrated || !backofficeStore.isAuthenticated"
       class="flex min-h-screen items-center justify-center p-6"
     >
-      <div class="w-full max-w-sm rounded-3xl border border-[#E8E5DC] bg-white p-8 text-center shadow-sm">
-        <div class="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#F4EFE3] border-t-[#183A2D]" />
-        <p class="text-sm font-semibold text-[#5A5D56]">در حال بررسی نشست مدیریت...</p>
+      <div class="w-full max-w-sm rounded-3xl border border-[#E5E5E5] bg-white p-8 text-center shadow-sm">
+        <div class="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#FAF8F5] border-t-[#C81E1E]" />
+        <p class="text-sm font-semibold text-[#525252]">در حال بررسی نشست مدیریت...</p>
       </div>
     </div>
 
     <template v-else>
-      <header class="no-print border-b border-[#E8E5DC] bg-white">
+      <header class="no-print border-b border-[#262626] bg-[#141414] text-white">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div class="flex items-center gap-3">
-            <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#183A2D] text-white">
+            <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C81E1E] text-white">
               <ChefHat class="h-6 w-6" />
             </div>
             <div>
-              <p class="text-base font-extrabold text-[#292B27]">پنل مدیریت فست‌فودی</p>
-              <p class="text-xs text-[#5A5D56]">
+              <p class="text-base font-extrabold text-white">پنل مدیریت پیتزا پابلو</p>
+              <p class="text-xs text-white/70">
                 {{ backofficeStore.staff?.full_name || 'مدیر رستوران' }}
-                <span dir="ltr" class="me-1.5 font-semibold">({{ toPersianDigits(backofficeStore.staff?.phone) }})</span>
+                <span dir="ltr" class="me-1.5 font-semibold text-[#F59E0B]">({{ toPersianDigits(backofficeStore.staff?.phone) }})</span>
               </p>
             </div>
           </div>
@@ -116,7 +116,7 @@ onMounted(async () => {
           <div class="flex flex-wrap items-center gap-2">
             <span
               class="rounded-full px-3.5 py-1.5 text-xs font-bold"
-              :class="cmsStore.isOpen ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FDE8E8] text-[#A61B1B]'"
+              :class="cmsStore.isOpen ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#C81E1E] text-white'"
             >
               {{ cmsStore.isOpen ? 'رستوران باز است' : 'رستوران بسته است' }}
             </span>
@@ -124,7 +124,7 @@ onMounted(async () => {
             <button
               type="button"
               :disabled="resetting"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#E8E5DC] bg-[#FAF7F2] px-3.5 py-2 text-xs font-semibold text-[#292B27] transition-colors hover:bg-[#F4EFE3] disabled:opacity-60"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-60"
               @click="handleResetDemoData"
             >
               <RotateCcw class="h-3.5 w-3.5" />
@@ -133,7 +133,7 @@ onMounted(async () => {
 
             <NuxtLink
               to="/"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#E8E5DC] bg-white px-3.5 py-2 text-xs font-semibold text-[#183A2D] transition-colors hover:bg-[#F4EFE3]"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-[#F59E0B] transition-colors hover:bg-white/20"
             >
               <ExternalLink class="h-3.5 w-3.5" />
               <span>مشاهده فروشگاه</span>
@@ -141,7 +141,7 @@ onMounted(async () => {
 
             <button
               type="button"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#A61B1B]/25 bg-[#FDE8E8] px-3.5 py-2 text-xs font-semibold text-[#A61B1B] transition-colors hover:bg-[#A61B1B] hover:text-white"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#C81E1E]/60 bg-[#C81E1E]/20 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C81E1E]"
               @click="handleLogout"
             >
               <LogOut class="h-3.5 w-3.5" />
@@ -152,7 +152,7 @@ onMounted(async () => {
 
         <nav
           aria-label="منوی مدیریت"
-          class="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto border-t border-[#E8E5DC] px-4 py-2.5 sm:px-6"
+          class="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto border-t border-white/10 px-4 py-2.5 sm:px-6"
         >
           <NuxtLink
             v-for="item in navItems"
@@ -161,8 +161,8 @@ onMounted(async () => {
             class="touch-target inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors"
             :class="
               isActiveNav(item.to)
-                ? 'bg-[#183A2D] text-white'
-                : 'text-[#5A5D56] hover:bg-[#F4EFE3] hover:text-[#292B27]'
+                ? 'bg-[#C81E1E] text-white'
+                : 'text-white/75 hover:bg-white/10 hover:text-white'
             "
           >
             <img
@@ -172,7 +172,7 @@ onMounted(async () => {
               width="16"
               height="16"
               aria-hidden="true"
-              class="h-4 w-4 shrink-0 object-contain"
+              class="h-4 w-4 shrink-0 object-contain filter brightness-0 invert"
             />
             <component :is="item.icon" v-else-if="item.icon" class="h-4 w-4" />
             <span>{{ item.label }}</span>
@@ -183,8 +183,8 @@ onMounted(async () => {
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         <div class="no-print mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 class="text-2xl font-extrabold text-[#292B27] sm:text-3xl">{{ title }}</h1>
-            <p v-if="subtitle" class="mt-1 text-sm text-[#5A5D56]">{{ subtitle }}</p>
+            <h1 class="text-2xl font-extrabold text-[#141414] sm:text-3xl">{{ title }}</h1>
+            <p v-if="subtitle" class="mt-1 text-sm text-[#525252]">{{ subtitle }}</p>
           </div>
           <slot name="header-actions" />
         </div>

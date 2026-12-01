@@ -37,6 +37,14 @@ export const useCmsStore = defineStore('cms', {
       return state.restaurantStatus?.prep_time_buffer_minutes ?? 5
     },
 
+    supportPhone: (state): string => {
+      return state.restaurantStatus?.support_phone?.trim() ?? ''
+    },
+
+    subscriptionMinOrders: (state): number => {
+      return state.restaurantStatus?.subscription_min_orders ?? 5
+    },
+
     announcement: (state) => {
       return state.siteSections?.announcement ?? { text: '', is_active: false, link: '' }
     },

@@ -3,18 +3,28 @@ import type {
   AddOnWritePayload,
   AddonLinkInput,
   AnalyticsPeriod,
+  CancellationStatusInfo,
+  CancellationStatusState,
   CategoryAdmin,
   CategoryPublic,
   CategoryWritePayload,
   Customer360Detail,
   CustomerAddress,
   CustomerAddressPayload,
+  CustomerListParams,
   CustomerListRow,
   CustomerNote,
   CustomerNoteSnapshot,
+  CustomerNotification,
+  CustomerNotificationKind,
   CustomerProfile,
+  CustomerProfileUpdatePayload,
+  CustomerRewardBackoffice,
+  CustomerRewardStorefront,
   CustomerUpdatePayload,
   DailyTrendStat,
+  DeliveryType,
+  FavoriteProductResponse,
   LeastSellingProductStat,
   LiveOrderBackoffice,
   LuckyWheelProduct,
@@ -24,11 +34,14 @@ import type {
   MediaAssetPublic,
   MenuCategoryPublic,
   MenuProductPublic,
+  NotificationReadAllResponse,
+  NotificationUnreadCountResponse,
   OTPRequestPayload,
   OTPRequestResponse,
   OTPVerifyPayload,
   OTPVerifyResponse,
   OrderBackofficeListParams,
+  OrderCreateItemPayload,
   OrderCreatePayload,
   OrderDetailBackoffice,
   OrderItemAddOnSnapshot,
@@ -41,6 +54,9 @@ import type {
   PaymentPublic,
   PaymentStartResponse,
   PeakHourStat,
+  PreviewRewardFreeItem,
+  PreviewRewardPayload,
+  PreviewRewardResponse,
   ProductAdmin,
   ProductDetailAdmin,
   ProductDetailPublic,
@@ -58,6 +74,11 @@ import type {
   ReorderResponse,
   RestaurantSettings,
   RestaurantStatus,
+  RewardAssignPayload,
+  RewardAssignResponse,
+  RewardState,
+  RewardTemplateAdmin,
+  RewardTemplateWritePayload,
   SalesAnalyticsParams,
   SalesAnalyticsResponse,
   SiteSectionKey,
@@ -85,8 +106,12 @@ import {
 } from './mockDatabase'
 import {
   resolveProductAddons,
+  type MockCustomerRecord,
+  type MockCustomerRewardRow,
   type MockDatabaseState,
+  type MockNotificationRow,
   type MockOrderRecord,
+  type MockRewardTemplateRow,
 } from './mockSeed'
 import {
   computeRelevanceScore,
@@ -101,17 +126,7 @@ import {
 const ORDER_STREAM_CHANNEL = 'pizza_pablo_order_events'
 const orderStreamListeners = new Set<(event: OrderStreamEvent) => void>()
 
-function publishMockOrderEvent(order: MockOrderRecord, eventType: string): void {
-  const payload: OrderStreamEvent = {
-    event_type: eventType,
-    order_id: order.id,
-    daily_number: order.daily_number,
-    status: order.status,
-    payment_status: order.payment_status,
-    expected_ready_at: order.expected_ready_at,
-    cancellation_requested: order.cancellation_requested,
-    timestamp: new Date().toISOString(),
-  }
+function publishStreamPayload(payload: OrderStreamEvent): void {
   for (const listener of orderStreamListeners) {
     listener(payload)
   }
@@ -123,6 +138,126 @@ function publishMockOrderEvent(order: MockOrderRecord, eventType: string): void 
     } catch {
       return
     }
+  }
+}
+
+function publishMockOrderEvent(order: MockOrderRecord, eventType: string): void {
+  publishStreamPayload({
+    event_type: eventType,
+    order_id: order.id,
+    daily_number: order.daily_number,
+    status: order.status,
+    payment_status: order.payment_status,
+    expected_ready_at: order.expected_ready_at,
+    cancellation_requested: order.cancellation_requested,
+    timestamp: new Date().toISOString(),
+  })
+}
+
+function publishMockNotificationEvent(notification: MockNotificationRow): void {
+  if (notification.order_id === null) return
+  publishStreamPayload({
+    event_type: 'notification.created',
+    order_id: notification.order_id,
+    notification_id: notification.id,
+    kind: notification.kind,
+    title: notification.title,
+    message: notification.message,
+    is_read: notification.is_read,
+    created_at: notification.created_at,
+    timestamp: new Date().toISOString(),
+  })
+}
+
+function createCustomerNotification(
+  db: MockDatabaseState,
+  params: {
+    customerId: number
+    kind: CustomerNotificationKind
+    title: string
+    message: string
+    orderId?: number | null
+  }
+): MockNotificationRow {
+  const row: MockNotificationRow = {
+    id: db.nextIds.notification++,
+    customer_id: params.customerId,
+    kind: params.kind,
+    title: params.title,
+    message: params.message,
+    order_id: params.orderId ?? null,
+    is_read: false,
+    read_at: null,
+    created_at: new Date().toISOString(),
+  }
+  db.notifications.unshift(row)
+  return row
+}
+
+function toCustomerNotification(row: MockNotificationRow): CustomerNotification {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    message: row.message,
+    order_id: row.order_id,
+    is_read: row.is_read,
+    read_at: row.read_at,
+    created_at: row.created_at,
+  }
+}
+
+function toCustomerProfile(customer: MockCustomerRecord): CustomerProfile {
+  return {
+    id: customer.id,
+    phone: customer.phone,
+    full_name: customer.full_name,
+    birth_date: customer.birth_date ?? null,
+    subscription_code: customer.subscription_code ?? null,
+    subscription_issued_at: customer.subscription_issued_at ?? null,
+    is_blocked: customer.is_blocked,
+    date_joined: customer.date_joined,
+    created_at: customer.created_at,
+  }
+}
+
+function computeCancellationStatusInfo(order: MockOrderRecord): CancellationStatusInfo {
+  const canRequest =
+    order.payment_status === 'PAID' &&
+    (order.status === 'PROCESSING' || order.status === 'READY') &&
+    !order.cancellation_requested
+
+  let state: CancellationStatusState
+  let message: string
+
+  if (order.payment_status === 'REFUNDED') {
+    state = 'APPROVED_REFUNDED'
+    message = 'مبلغ سفارش به حساب شما بازگردانده شد.'
+  } else if (order.payment_status === 'AWAITING_REFUND') {
+    state = 'APPROVED_AWAITING_REFUND'
+    message = 'سفارش لغو شده و مبلغ آن در صف بازپرداخت کارت‌به‌کارت قرار دارد.'
+  } else if (order.status === 'COMPLETED') {
+    state = 'REJECTED_OR_COMPLETED'
+    message = 'سفارش تکمیل شده است و درخواست لغو آن قابل اعمال نیست.'
+  } else if (order.cancellation_requested) {
+    if (order.status === 'PROCESSING' || order.status === 'READY') {
+      state = 'REQUESTED_PENDING_REVIEW'
+      message = 'درخواست لغو شما ثبت شده و در انتظار بررسی مدیر رستوران است.'
+    } else {
+      state = 'REJECTED_OR_COMPLETED'
+      message = 'سفارش تکمیل شده است و درخواست لغو آن قابل اعمال نیست.'
+    }
+  } else {
+    state = 'NONE'
+    message = canRequest
+      ? 'در صورت نیاز می‌توانید درخواست لغو سفارش را ثبت کنید.'
+      : 'در وضعیت فعلی امکان درخواست لغو وجود ندارد.'
+  }
+
+  return {
+    can_request_cancellation: canRequest,
+    state,
+    message,
   }
 }
 
@@ -202,6 +337,8 @@ function toOrderRead(order: MockOrderRecord): OrderRead {
     packaging_fee: order.packaging_fee ?? 0,
     promo_code_snapshot: order.promo_code_snapshot ?? '',
     discount_amount: order.discount_amount ?? 0,
+    reward_title_snapshot: order.reward_title_snapshot ?? '',
+    reward_discount_amount: order.reward_discount_amount ?? 0,
     total_amount: order.total_amount,
     prep_time_minutes: order.prep_time_minutes,
     expected_ready_at: order.expected_ready_at,
@@ -213,11 +350,12 @@ function toOrderRead(order: MockOrderRecord): OrderRead {
     cancellation_requested: order.cancellation_requested ?? false,
     cancellation_request_reason: order.cancellation_request_reason ?? '',
     cancellation_requested_at: order.cancellation_requested_at ?? null,
+    cancellation_status_info: computeCancellationStatusInfo(order),
     refund_card_number: order.refund_card_number,
     refund_tracking_code: order.refund_tracking_code,
     refunded_at: order.refunded_at,
     created_at: order.created_at,
-    items: order.items,
+    items: order.items.map(i => ({ ...i, is_reward_item: Boolean(i.is_reward_item) })),
   }
 }
 
@@ -248,6 +386,545 @@ function releasePromoUsage(db: MockDatabaseState, orderId: number): void {
   }
 }
 
+function releaseRewardUsage(db: MockDatabaseState, orderId: number): void {
+  const nowIso = new Date().toISOString()
+  for (const usage of db.customerRewardUsages) {
+    if (usage.order_id === orderId && usage.deleted_at === null) {
+      usage.deleted_at = nowIso
+      const reward = db.customerRewards.find(r => r.id === usage.customer_reward_id)
+      if (reward && reward.uses_count > 0) {
+        reward.uses_count -= 1
+        reward.updated_at = nowIso
+      }
+    }
+  }
+}
+
+function getRewardState(
+  reward: MockCustomerRewardRow,
+  template: MockRewardTemplateRow | undefined,
+  nowMs = Date.now()
+): RewardState {
+  if (!reward.is_active || !template || !template.is_active || template.deleted_at) {
+    return 'INACTIVE'
+  }
+  if (nowMs < new Date(reward.valid_from).getTime()) {
+    return 'NOT_STARTED'
+  }
+  if (nowMs > new Date(reward.valid_until).getTime()) {
+    return 'EXPIRED'
+  }
+  if (reward.max_uses !== null && reward.uses_count >= reward.max_uses) {
+    return 'USED'
+  }
+  return 'AVAILABLE'
+}
+
+function isRewardUsable(
+  reward: MockCustomerRewardRow,
+  template: MockRewardTemplateRow | undefined,
+  nowMs = Date.now()
+): boolean {
+  return getRewardState(reward, template, nowMs) === 'AVAILABLE'
+}
+
+function nextSubscriptionNumber(db: MockDatabaseState): number {
+  let highest = 1000
+  for (const c of db.customers) {
+    if (c.subscription_code && c.subscription_code.startsWith('VIP-')) {
+      const parsed = Number.parseInt(c.subscription_code.slice(4), 10)
+      if (Number.isFinite(parsed)) {
+        highest = Math.max(highest, parsed)
+      }
+    }
+  }
+  return highest + 1
+}
+
+function assignSubscriptionCodeToCustomer(
+  db: MockDatabaseState,
+  customer: MockCustomerRecord
+): MockNotificationRow | null {
+  if (customer.subscription_code) return null
+  const code = `VIP-${nextSubscriptionNumber(db)}`
+  customer.subscription_code = code
+  customer.subscription_issued_at = new Date().toISOString()
+  return createCustomerNotification(db, {
+    customerId: customer.id,
+    kind: 'SYSTEM',
+    title: 'دریافت کد اشتراک ویژه',
+    message: `تبریک! کد اشتراک شما ${code} صادر شد و از این پس می‌توانید از تشویقی‌های ویژه بهره‌مند شوید.`,
+  })
+}
+
+function maybeIssueSubscriptionCode(
+  db: MockDatabaseState,
+  customer: MockCustomerRecord
+): MockNotificationRow | null {
+  const minimum = db.restaurantSettings.subscription_min_orders ?? 0
+  if (minimum <= 0 || customer.subscription_code) return null
+  const paidCount = db.orders.filter(
+    o =>
+      o.customer_id === customer.id &&
+      (o.payment_status === 'PAID' || o.payment_status === 'AWAITING_REFUND')
+  ).length
+  if (paidCount < minimum) return null
+  return assignSubscriptionCodeToCustomer(db, customer)
+}
+
+const SECONDS_PER_MONTH = 2_629_746
+
+function computeCustomerKpis(db: MockDatabaseState, customer: MockCustomerRecord) {
+  const custOrders = db.orders.filter(o => o.customer_id === customer.id)
+  const paidOrders = custOrders.filter(
+    o => o.payment_status === 'PAID' || o.payment_status === 'AWAITING_REFUND'
+  )
+  const paidOrdersCount = paidOrders.length
+  const totalSpent = paidOrders.reduce((sum, o) => sum + o.total_amount, 0)
+  const paidDates = paidOrders
+    .map(o => o.paid_at || o.created_at)
+    .filter(Boolean)
+    .sort()
+  const firstPaidAt = paidDates[0] ?? customer.date_joined
+  const lastPaidAt = paidDates.length > 0 ? paidDates[paidDates.length - 1]! : null
+  const elapsedSeconds = Math.max((Date.now() - new Date(firstPaidAt).getTime()) / 1000, 0)
+  const monthsActive = Math.max(elapsedSeconds / SECONDS_PER_MONTH, 1.0)
+  const avgOrdersPerMonth = Math.round((paidOrdersCount / monthsActive) * 100) / 100
+  const averageOrderValue = paidOrdersCount > 0 ? totalSpent / paidOrdersCount : 0
+
+  const templateById = new Map(db.rewardTemplates.map(t => [t.id, t]))
+  const nowMs = Date.now()
+  const activeRewardsCount = db.customerRewards.filter(
+    r => r.customer_id === customer.id && isRewardUsable(r, templateById.get(r.template_id), nowMs)
+  ).length
+
+  return {
+    ordersCount: custOrders.length,
+    completedOrdersCount: custOrders.filter(o => o.status === 'COMPLETED').length,
+    paidOrdersCount,
+    totalSpent,
+    avgOrdersPerMonth,
+    averageOrderValue,
+    lastPaidAt,
+    lastOrderAt:
+      custOrders.length > 0
+        ? custOrders.map(o => o.created_at).sort().reverse()[0] ?? null
+        : null,
+    activeRewardsCount,
+  }
+}
+
+function filterCustomersForCrm(
+  db: MockDatabaseState,
+  params: Omit<CustomerListParams, 'limit' | 'offset'>
+): MockCustomerRecord[] {
+  let rows = db.customers.filter(c => !c.is_staff)
+  if (params.is_blocked !== undefined) {
+    rows = rows.filter(c => c.is_blocked === params.is_blocked)
+  }
+  if (params.search?.trim()) {
+    const q = params.search.trim().toLowerCase()
+    rows = rows.filter(
+      c =>
+        c.phone.includes(q) ||
+        c.full_name.toLowerCase().includes(q) ||
+        (c.subscription_code || '').toLowerCase().includes(q)
+    )
+  }
+  if (params.has_subscription !== undefined) {
+    rows = rows.filter(c =>
+      params.has_subscription ? Boolean(c.subscription_code) : !c.subscription_code
+    )
+  }
+
+  const nowMs = Date.now()
+  rows = rows.filter(c => {
+    const kpi = computeCustomerKpis(db, c)
+    if (params.min_orders !== undefined && kpi.paidOrdersCount < params.min_orders) return false
+    if (params.max_orders !== undefined && kpi.paidOrdersCount > params.max_orders) return false
+    if (
+      params.min_total_spent !== undefined &&
+      (kpi.paidOrdersCount === 0 || kpi.totalSpent < params.min_total_spent)
+    ) {
+      return false
+    }
+    if (
+      params.min_aov !== undefined &&
+      (kpi.paidOrdersCount === 0 || kpi.averageOrderValue < params.min_aov)
+    ) {
+      return false
+    }
+    if (
+      params.min_avg_orders_per_month !== undefined &&
+      (kpi.paidOrdersCount === 0 || kpi.avgOrdersPerMonth < params.min_avg_orders_per_month)
+    ) {
+      return false
+    }
+    if (params.product_id !== undefined) {
+      const targetProduct = db.products.find(p => p.id === params.product_id)
+      const threshold = params.min_product_purchases ?? 1
+      const matchingOrdersCount = db.orders.filter(
+        o =>
+          o.customer_id === c.id &&
+          (o.payment_status === 'PAID' || o.payment_status === 'AWAITING_REFUND') &&
+          o.items.some(
+            item =>
+              !item.is_reward_item &&
+              targetProduct &&
+              item.product_name_snapshot === targetProduct.name
+          )
+      ).length
+      if (matchingOrdersCount < threshold) return false
+    }
+    if (params.inactive_days !== undefined) {
+      if (!kpi.lastPaidAt) return false
+      const cutoffMs = nowMs - params.inactive_days * 86_400_000
+      if (new Date(kpi.lastPaidAt).getTime() >= cutoffMs) return false
+    }
+    return true
+  })
+
+  return rows.sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
+
+function toRewardTemplateAdmin(
+  db: MockDatabaseState,
+  t: MockRewardTemplateRow
+): RewardTemplateAdmin {
+  const product = t.target_product_id
+    ? db.products.find(p => p.id === t.target_product_id) ?? null
+    : null
+  return {
+    id: t.id,
+    title: t.title,
+    description: t.description,
+    reward_type: t.reward_type,
+    discount_type: t.discount_type,
+    discount_value: t.discount_value,
+    max_discount_amount: t.max_discount_amount,
+    target_product: t.target_product_id,
+    target_product_name: product ? product.name : null,
+    free_quantity: t.free_quantity,
+    min_order_amount: t.min_order_amount,
+    default_duration_days: t.default_duration_days,
+    default_max_uses: t.default_max_uses,
+    is_active: t.is_active,
+    created_at: t.created_at,
+    updated_at: t.updated_at,
+  }
+}
+
+function toCustomerRewardStorefront(
+  db: MockDatabaseState,
+  r: MockCustomerRewardRow
+): CustomerRewardStorefront {
+  const t = db.rewardTemplates.find(row => row.id === r.template_id)!
+  const product = t?.target_product_id
+    ? db.products.find(p => p.id === t.target_product_id) ?? null
+    : null
+  return {
+    id: r.id,
+    template_id: r.template_id,
+    template_title: t?.title ?? '',
+    description: t?.description ?? '',
+    reward_type: t?.reward_type ?? 'FIXED_DISCOUNT',
+    discount_type: t?.discount_type ?? 'FIXED',
+    discount_value: t?.discount_value ?? 0,
+    max_discount_amount: t?.max_discount_amount ?? null,
+    target_product_id: t?.target_product_id ?? null,
+    target_product_name: product ? product.name : null,
+    free_quantity: t?.free_quantity ?? 1,
+    min_order_amount: t?.min_order_amount ?? 0,
+    valid_from: r.valid_from,
+    valid_until: r.valid_until,
+    max_uses: r.max_uses,
+    uses_count: r.uses_count,
+    is_active: r.is_active,
+    state: getRewardState(r, t),
+    created_at: r.created_at,
+  }
+}
+
+function toCustomerRewardBackoffice(
+  db: MockDatabaseState,
+  r: MockCustomerRewardRow
+): CustomerRewardBackoffice {
+  const t = db.rewardTemplates.find(row => row.id === r.template_id)!
+  const product = t?.target_product_id
+    ? db.products.find(p => p.id === t.target_product_id) ?? null
+    : null
+  return {
+    id: r.id,
+    customer_id: r.customer_id,
+    template_id: r.template_id,
+    template_title: t?.title ?? '',
+    description: t?.description ?? '',
+    reward_type: t?.reward_type ?? 'FIXED_DISCOUNT',
+    discount_value: t?.discount_value ?? 0,
+    target_product_id: t?.target_product_id ?? null,
+    target_product_name: product ? product.name : null,
+    free_quantity: t?.free_quantity ?? 1,
+    min_order_amount: t?.min_order_amount ?? 0,
+    valid_from: r.valid_from,
+    valid_until: r.valid_until,
+    max_uses: r.max_uses,
+    uses_count: r.uses_count,
+    is_active: r.is_active,
+    state: getRewardState(r, t),
+    is_usable: isRewardUsable(r, t),
+    assigned_by_phone: r.assigned_by_phone,
+    created_at: r.created_at,
+  }
+}
+
+function validateAndPriceItems(
+  db: MockDatabaseState,
+  rawItems: OrderCreateItemPayload[]
+): {
+  subtotal: number
+  productTotals: Map<number, number>
+  maxPrep: number
+  builtItems: OrderItemSnapshot[]
+} {
+  let maxPrep = 0
+  let subtotal = 0
+  const productTotals = new Map<number, number>()
+  const builtItems: OrderItemSnapshot[] = []
+
+  for (const rawItem of rawItems) {
+    const product = db.products.find(p => p.id === rawItem.product_id)
+    if (!product || product.status === 'HIDDEN') {
+      throw new MockApiError(422, 'VALIDATION_ERROR', 'محصول انتخاب‌شده در دسترس نیست.', {
+        product_id: rawItem.product_id,
+      })
+    }
+    if (product.status !== 'AVAILABLE') {
+      throw new MockApiError(
+        422,
+        'VALIDATION_ERROR',
+        `محصول «${product.name}» در حال حاضر موجود نیست.`,
+        { product_id: product.id, status: product.status }
+      )
+    }
+    if (!product.category.is_active) {
+      throw new MockApiError(
+        422,
+        'VALIDATION_ERROR',
+        `دسته‌بندی محصول «${product.name}» غیرفعال است.`,
+        { product_id: product.id }
+      )
+    }
+    if (rawItem.quantity <= 0) {
+      throw new MockApiError(422, 'VALIDATION_ERROR', 'تعداد محصول باید بزرگ‌تر از صفر باشد.')
+    }
+
+    maxPrep = Math.max(maxPrep, product.prep_time_minutes)
+    const productLinks = resolveProductAddons(product.id, db.productAddons, db.addons, true)
+    const linkMap = new Map(productLinks.map(l => [l.addon_id, l]))
+
+    let addonsTotal = 0
+    const builtAddons: OrderItemAddOnSnapshot[] = []
+
+    for (const rawAddon of rawItem.addons ?? []) {
+      const link = linkMap.get(rawAddon.addon_id)
+      if (!link) {
+        throw new MockApiError(
+          422,
+          'VALIDATION_ERROR',
+          `افزودنی برای محصول «${product.name}» تعریف نشده است.`
+        )
+      }
+      if (!link.is_available) {
+        throw new MockApiError(
+          422,
+          'VALIDATION_ERROR',
+          `افزودنی «${link.name}» در حال حاضر موجود نیست.`
+        )
+      }
+      if (rawAddon.quantity < 0 || rawAddon.quantity > link.max_quantity) {
+        throw new MockApiError(
+          422,
+          'VALIDATION_ERROR',
+          `تعداد افزودنی «${link.name}» نامعتبر است.`
+        )
+      }
+      if (rawAddon.quantity === 0) continue
+
+      const addonLine = rawAddon.quantity * link.price
+      addonsTotal += addonLine
+      builtAddons.push({
+        addon_id: link.addon_id,
+        addon_name_snapshot: link.name,
+        unit_price_snapshot: link.price,
+        quantity: rawAddon.quantity,
+        line_total: addonLine,
+      })
+    }
+
+    const lineTotal = product.price * rawItem.quantity + addonsTotal
+    subtotal += lineTotal
+    productTotals.set(product.id, (productTotals.get(product.id) ?? 0) + lineTotal)
+    builtItems.push({
+      id: db.nextIds.orderItem++,
+      product_name_snapshot: product.name,
+      unit_price_snapshot: product.price,
+      quantity: rawItem.quantity,
+      addons_total: addonsTotal,
+      line_total: lineTotal,
+      is_reward_item: false,
+      addons: builtAddons,
+    })
+  }
+
+  return { subtotal, productTotals, maxPrep, builtItems }
+}
+
+function resolveRewardFreeProduct(
+  db: MockDatabaseState,
+  template: MockRewardTemplateRow
+): ProductAdmin {
+  const product = template.target_product_id
+    ? db.products.find(p => p.id === template.target_product_id) ?? null
+    : null
+  if (!product || product.status === 'HIDDEN') {
+    throw new MockApiError(
+      422,
+      'REWARD_PRODUCT_UNAVAILABLE',
+      'محصول جایزه در حال حاضر در دسترس نیست.'
+    )
+  }
+  if (product.status !== 'AVAILABLE') {
+    throw new MockApiError(
+      422,
+      'REWARD_PRODUCT_UNAVAILABLE',
+      `محصول جایزه «${product.name}» در حال حاضر موجود نیست.`,
+      { product_id: product.id, status: product.status }
+    )
+  }
+  if (!product.category.is_active) {
+    throw new MockApiError(
+      422,
+      'REWARD_PRODUCT_UNAVAILABLE',
+      `دسته‌بندی محصول جایزه «${product.name}» غیرفعال است.`,
+      { product_id: product.id }
+    )
+  }
+  return product
+}
+
+function validateAndComputeReward(
+  db: MockDatabaseState,
+  params: {
+    customerId: number
+    rewardId: number
+    subtotal: number
+    promoDiscount: number
+    deliveryType: DeliveryType
+    deliveryFee: number
+    productTotals: Map<number, number>
+  }
+): {
+  reward: MockCustomerRewardRow
+  template: MockRewardTemplateRow
+  rewardDiscount: number
+  deliveryDiscount: number
+  freeProduct: ProductAdmin | null
+} {
+  const reward = db.customerRewards.find(
+    r => r.id === params.rewardId && r.customer_id === params.customerId
+  )
+  if (!reward) {
+    throw new MockApiError(404, 'REWARD_NOT_FOUND', 'جایزه یافت نشد.')
+  }
+  const template = db.rewardTemplates.find(t => t.id === reward.template_id)
+  if (!reward.is_active || !template || !template.is_active || template.deleted_at) {
+    throw new MockApiError(422, 'REWARD_INACTIVE', 'این جایزه در حال حاضر فعال نیست.', {
+      customer_reward_id: reward.id,
+    })
+  }
+  const nowMs = Date.now()
+  if (nowMs < new Date(reward.valid_from).getTime()) {
+    throw new MockApiError(422, 'REWARD_NOT_STARTED', 'زمان استفاده از این جایزه هنوز شروع نشده است.', {
+      customer_reward_id: reward.id,
+    })
+  }
+  if (nowMs > new Date(reward.valid_until).getTime()) {
+    throw new MockApiError(422, 'REWARD_EXPIRED', 'این جایزه منقضی شده است.', {
+      customer_reward_id: reward.id,
+    })
+  }
+  if (reward.max_uses !== null && reward.uses_count >= reward.max_uses) {
+    throw new MockApiError(422, 'REWARD_USES_EXHAUSTED', 'سهمیه استفاده از این جایزه تکمیل شده است.', {
+      customer_reward_id: reward.id,
+    })
+  }
+  if (params.subtotal < template.min_order_amount) {
+    throw new MockApiError(
+      422,
+      'REWARD_MIN_ORDER',
+      `حداقل مبلغ سفارش برای استفاده از این جایزه ${template.min_order_amount.toLocaleString('en-US')} تومان است.`,
+      { min_order_amount: template.min_order_amount, subtotal: params.subtotal }
+    )
+  }
+  if (template.reward_type === 'FREE_DELIVERY' && params.deliveryType !== 'DELIVERY') {
+    throw new MockApiError(
+      422,
+      'REWARD_DELIVERY_ONLY',
+      'این جایزه فقط برای سفارش‌های ارسال (Delivery) قابل استفاده است.',
+      { delivery_type: params.deliveryType }
+    )
+  }
+  if (
+    template.reward_type === 'PRODUCT_DISCOUNT' &&
+    (!template.target_product_id || !params.productTotals.has(template.target_product_id))
+  ) {
+    throw new MockApiError(
+      422,
+      'REWARD_PRODUCT_NOT_IN_CART',
+      'محصول هدف این جایزه در سبد خرید شما وجود ندارد.',
+      { product_id: template.target_product_id }
+    )
+  }
+
+  let freeProduct: ProductAdmin | null = null
+  if (template.reward_type === 'FREE_PRODUCT') {
+    freeProduct = resolveRewardFreeProduct(db, template)
+  }
+
+  const deliveryDiscount = template.reward_type === 'FREE_DELIVERY' ? params.deliveryFee : 0
+  const eligible = Math.max(0, params.subtotal - params.promoDiscount)
+  let rewardDiscount = 0
+
+  if (template.reward_type === 'PERCENTAGE_DISCOUNT') {
+    rewardDiscount = Math.floor((eligible * template.discount_value) / 100)
+    if (template.max_discount_amount !== null) {
+      rewardDiscount = Math.min(rewardDiscount, template.max_discount_amount)
+    }
+  } else if (template.reward_type === 'FIXED_DISCOUNT') {
+    rewardDiscount = template.discount_value
+  } else if (template.reward_type === 'PRODUCT_DISCOUNT') {
+    const lineTotal = params.productTotals.get(template.target_product_id ?? 0) ?? 0
+    rewardDiscount =
+      template.discount_type === 'PERCENTAGE'
+        ? Math.floor((lineTotal * template.discount_value) / 100)
+        : template.discount_value
+    if (template.max_discount_amount !== null) {
+      rewardDiscount = Math.min(rewardDiscount, template.max_discount_amount)
+    }
+    rewardDiscount = Math.min(rewardDiscount, lineTotal)
+  }
+
+  rewardDiscount = Math.max(0, Math.min(rewardDiscount, eligible))
+
+  return {
+    reward,
+    template,
+    rewardDiscount,
+    deliveryDiscount,
+    freeProduct,
+  }
+}
+
 function normalizePromoCode(raw: string): string {
   return (raw || '').trim().toUpperCase()
 }
@@ -266,6 +943,7 @@ function expireStalePendingOrders(): void {
       order.canceled_at = new Date().toISOString()
       order.cancellation_reason = 'auto: payment timeout'
       releasePromoUsage(db, order.id)
+      releaseRewardUsage(db, order.id)
       publishMockOrderEvent(order, 'order.status_changed')
       changed = true
     }
@@ -576,6 +1254,9 @@ export const storefrontApi = {
           id: db.nextIds.customer++,
           phone: normalized,
           full_name: '',
+          birth_date: null,
+          subscription_code: null,
+          subscription_issued_at: null,
           is_blocked: false,
           is_active: true,
           is_staff: false,
@@ -602,14 +1283,7 @@ export const storefrontApi = {
       writeMockAuthSession(auth)
 
       return {
-        user: {
-          id: customer.id,
-          phone: customer.phone,
-          full_name: customer.full_name,
-          is_blocked: customer.is_blocked,
-          date_joined: customer.date_joined,
-          created_at: customer.created_at,
-        },
+        user: toCustomerProfile(customer),
         access,
         refresh,
       }
@@ -650,14 +1324,41 @@ export const storefrontApi = {
     async me(): Promise<CustomerProfile> {
       await delayMock(60)
       const { customer } = requireAuthenticatedCustomer()
-      return {
-        id: customer.id,
-        phone: customer.phone,
-        full_name: customer.full_name,
-        is_blocked: customer.is_blocked,
-        date_joined: customer.date_joined,
-        created_at: customer.created_at,
+      return toCustomerProfile(customer)
+    },
+
+    async updateMe(payload: CustomerProfileUpdatePayload): Promise<CustomerProfile> {
+      await delayMock(80)
+      const { db, customer } = requireAuthenticatedCustomer()
+      if (payload.full_name !== undefined) {
+        const trimmedName = payload.full_name.trim()
+        if (!trimmedName) {
+          throw new MockApiError(422, 'VALIDATION_ERROR', 'نام و نام خانوادگی نمی‌تواند خالی باشد.', {
+            full_name: 'نام و نام خانوادگی نمی‌تواند خالی باشد.',
+          })
+        }
+        customer.full_name = trimmedName
       }
+      if (payload.birth_date !== undefined) {
+        if (payload.birth_date === null || payload.birth_date === '') {
+          customer.birth_date = null
+        } else {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(payload.birth_date)) {
+            throw new MockApiError(422, 'VALIDATION_ERROR', 'فرمت تاریخ تولد نامعتبر است.', {
+              birth_date: 'فرمت تاریخ باید YYYY-MM-DD باشد.',
+            })
+          }
+          const today = new Date().toISOString().slice(0, 10)
+          if (payload.birth_date > today) {
+            throw new MockApiError(422, 'VALIDATION_ERROR', 'تاریخ تولد نمی‌تواند در آینده باشد.', {
+              birth_date: 'تاریخ تولد نمی‌تواند در آینده باشد.',
+            })
+          }
+          customer.birth_date = payload.birth_date
+        }
+      }
+      writeMockDb(db)
+      return toCustomerProfile(customer)
     },
 
     async listAddresses(): Promise<CustomerAddress[]> {
@@ -1031,6 +1732,141 @@ export const storefrontApi = {
         }))
       return { products }
     },
+
+    async listFavorites(): Promise<ProductSummaryPublic[]> {
+      await delayMock(60)
+      const { db, customer } = requireAuthenticatedCustomer()
+      const activeCategoryIds = new Set(db.categories.filter(c => c.is_active).map(c => c.id))
+      return db.favorites
+        .filter(f => f.customer_id === customer.id && !f.deleted_at)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(f => {
+          const p = db.products.find(
+            prod =>
+              prod.id === f.product_id &&
+              prod.status !== 'HIDDEN' &&
+              activeCategoryIds.has(prod.category.id)
+          )
+          return p ? toProductSummaryPublic(p) : null
+        })
+        .filter((row): row is ProductSummaryPublic => row !== null)
+    },
+
+    async addFavorite(productId: number): Promise<FavoriteProductResponse> {
+      await delayMock(60)
+      const { db, customer } = requireAuthenticatedCustomer()
+      const product = db.products.find(
+        p => p.id === productId && p.status !== 'HIDDEN' && p.category.is_active
+      )
+      if (!product) {
+        throw new MockApiError(404, 'PRODUCT_NOT_FOUND', 'محصول مورد نظر یافت نشد.')
+      }
+      const existing = db.favorites.find(
+        f => f.customer_id === customer.id && f.product_id === product.id
+      )
+      if (!existing) {
+        db.favorites.unshift({
+          id: db.nextIds.favorite++,
+          customer_id: customer.id,
+          product_id: product.id,
+          deleted_at: null,
+          created_at: new Date().toISOString(),
+        })
+        writeMockDb(db)
+      } else if (existing.deleted_at) {
+        existing.deleted_at = null
+        existing.created_at = new Date().toISOString()
+        writeMockDb(db)
+      }
+      return {
+        product_id: product.id,
+        is_favorite: true,
+      }
+    },
+
+    async removeFavorite(productId: number): Promise<void> {
+      await delayMock(50)
+      const { db, customer } = requireAuthenticatedCustomer()
+      const existing = db.favorites.find(
+        f => f.customer_id === customer.id && f.product_id === productId && !f.deleted_at
+      )
+      if (existing) {
+        existing.deleted_at = new Date().toISOString()
+        writeMockDb(db)
+      }
+    },
+  },
+
+  notifications: {
+    async list(
+      params: { is_read?: boolean; limit?: number; offset?: number } = {}
+    ): Promise<PaginatedResponse<CustomerNotification>> {
+      await delayMock(60)
+      const { db, customer } = requireAuthenticatedCustomer()
+      let rows = db.notifications.filter(n => n.customer_id === customer.id)
+      if (params.is_read !== undefined) {
+        rows = rows.filter(n => n.is_read === params.is_read)
+      }
+      rows.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+      return paginateSlice(rows.map(toCustomerNotification), params.limit ?? 20, params.offset ?? 0)
+    },
+
+    async unreadCount(): Promise<NotificationUnreadCountResponse> {
+      await delayMock(40)
+      const { db, customer } = requireAuthenticatedCustomer()
+      const unread_count = db.notifications.filter(
+        n => n.customer_id === customer.id && !n.is_read
+      ).length
+      return { unread_count }
+    },
+
+    async markRead(notificationId: number): Promise<CustomerNotification> {
+      await delayMock(50)
+      const { db, customer } = requireAuthenticatedCustomer()
+      const row = db.notifications.find(
+        n => n.id === notificationId && n.customer_id === customer.id
+      )
+      if (!row) {
+        throw new MockApiError(404, 'NOTIFICATION_NOT_FOUND', 'اعلان مورد نظر یافت نشد.')
+      }
+      if (!row.is_read) {
+        row.is_read = true
+        row.read_at = new Date().toISOString()
+        writeMockDb(db)
+      }
+      return toCustomerNotification(row)
+    },
+
+    async markAllRead(): Promise<NotificationReadAllResponse> {
+      await delayMock(50)
+      const { db, customer } = requireAuthenticatedCustomer()
+      const nowIso = new Date().toISOString()
+      let updated_count = 0
+      for (const n of db.notifications) {
+        if (n.customer_id === customer.id && !n.is_read) {
+          n.is_read = true
+          n.read_at = nowIso
+          updated_count += 1
+        }
+      }
+      if (updated_count > 0) {
+        writeMockDb(db)
+      }
+      return { updated_count }
+    },
+  },
+
+  rewards: {
+    async list(status: 'available' | 'all' = 'available'): Promise<CustomerRewardStorefront[]> {
+      await delayMock(60)
+      const { db, customer } = requireAuthenticatedCustomer()
+      const templateById = new Map(db.rewardTemplates.map(t => [t.id, t]))
+      const rows = db.customerRewards
+        .filter(r => r.customer_id === customer.id)
+        .filter(r => (status === 'all' ? true : isRewardUsable(r, templateById.get(r.template_id))))
+        .sort((a, b) => a.valid_until.localeCompare(b.valid_until) || b.id - a.id)
+      return rows.map(r => toCustomerRewardStorefront(db, r))
+    },
   },
 
   cms: {
@@ -1043,11 +1879,13 @@ export const storefrontApi = {
         is_temporarily_closed: s.is_temporarily_closed,
         open_time: s.open_time,
         close_time: s.close_time,
+        support_phone: s.support_phone || '',
         in_zone_delivery_fee: s.in_zone_delivery_fee,
         out_zone_delivery_fee: s.out_zone_delivery_fee,
         min_delivery_order_amount: s.min_delivery_order_amount ?? 0,
         packaging_fee: s.packaging_fee ?? 0,
         prep_time_buffer_minutes: s.prep_time_buffer_minutes,
+        subscription_min_orders: s.subscription_min_orders ?? 5,
       }
     },
 
@@ -1177,6 +2015,7 @@ export const storefrontApi = {
       }
 
       for (const orderItem of order.items) {
+        if (orderItem.is_reward_item) continue
         const product = db.products.find(p => p.name === orderItem.product_name_snapshot)
         if (!product || product.status !== 'AVAILABLE') {
           pushWarning(
@@ -1243,6 +2082,87 @@ export const storefrontApi = {
       return { items, warnings }
     },
 
+    async previewReward(payload: PreviewRewardPayload): Promise<PreviewRewardResponse> {
+      await delayMock(70)
+      const { db, customer } = requireAuthenticatedCustomer()
+      const settings = db.restaurantSettings
+      if (payload.delivery_type !== 'PICKUP' && payload.delivery_type !== 'DELIVERY') {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'نوع تحویل نامعتبر است.', {
+          delivery_type: 'نوع تحویل نامعتبر است.',
+        })
+      }
+      if (!payload.items || payload.items.length === 0) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'سبد خرید خالی است.', {
+          items: 'حداقل یک آیتم لازم است.',
+        })
+      }
+
+      let deliveryFee = 0
+      let deliveryFeeEstimated = false
+      if (payload.delivery_type === 'DELIVERY') {
+        if (payload.address_id) {
+          const resolvedAddress = db.addresses.find(
+            a => a.id === payload.address_id && a.customer_id === customer.id
+          )
+          if (!resolvedAddress) {
+            throw new MockApiError(404, 'ADDRESS_NOT_FOUND', 'آدرس یافت نشد.')
+          }
+          deliveryFee = resolvedAddress.is_out_of_zone
+            ? settings.out_zone_delivery_fee
+            : settings.in_zone_delivery_fee
+        } else {
+          deliveryFee = settings.in_zone_delivery_fee
+          deliveryFeeEstimated = true
+        }
+      }
+
+      const { subtotal, productTotals } = validateAndPriceItems(db, payload.items)
+      let promoDiscount = 0
+      if (payload.promo_code && payload.promo_code.trim()) {
+        promoDiscount = evaluatePromoCode(db, customer.id, payload.promo_code, subtotal).discountAmount
+      }
+
+      const computed = validateAndComputeReward(db, {
+        customerId: customer.id,
+        rewardId: payload.customer_reward_id,
+        subtotal,
+        promoDiscount,
+        deliveryType: payload.delivery_type,
+        deliveryFee,
+        productTotals,
+      })
+
+      const packagingFee = settings.packaging_fee ?? 0
+      const effectiveDeliveryFee = Math.max(0, deliveryFee - computed.deliveryDiscount)
+      const totalAmount =
+        Math.max(0, subtotal - promoDiscount - computed.rewardDiscount) +
+        effectiveDeliveryFee +
+        packagingFee
+
+      return {
+        customer_reward_id: computed.reward.id,
+        title: computed.template.title,
+        reward_type: computed.template.reward_type,
+        subtotal,
+        promo_discount: promoDiscount,
+        reward_discount: computed.rewardDiscount,
+        delivery_discount_amount: computed.deliveryDiscount,
+        delivery_fee: effectiveDeliveryFee,
+        delivery_fee_estimated: deliveryFeeEstimated,
+        packaging_fee: packagingFee,
+        total_amount: totalAmount,
+        free_item: computed.freeProduct
+          ? {
+              product_id: computed.freeProduct.id,
+              name: `${computed.freeProduct.name} (جایزه اشتراک)`,
+              quantity: computed.template.free_quantity,
+              unit_price: 0,
+              line_total: 0,
+            }
+          : null,
+      }
+    },
+
     async createOrder(payload: OrderCreatePayload): Promise<OrderRead> {
       expireStalePendingOrders()
       await delayMock(140)
@@ -1283,7 +2203,7 @@ export const storefrontApi = {
         }
       }
 
-      const deliveryFee =
+      const baseDeliveryFee =
         payload.delivery_type === 'DELIVERY' && resolvedAddress
           ? resolvedAddress.is_out_of_zone
             ? settings.out_zone_delivery_fee
@@ -1301,93 +2221,11 @@ export const storefrontApi = {
       }
 
       const packagingFee = settings.packaging_fee ?? 0
-
-      let maxPrep = 0
-      let subtotal = 0
-      const builtItems: OrderItemSnapshot[] = []
-
-      for (const rawItem of payload.items) {
-        const product = db.products.find(p => p.id === rawItem.product_id)
-        if (!product || product.status === 'HIDDEN') {
-          throw new MockApiError(422, 'VALIDATION_ERROR', 'محصول انتخاب‌شده در دسترس نیست.', {
-            product_id: rawItem.product_id,
-          })
-        }
-        if (product.status !== 'AVAILABLE') {
-          throw new MockApiError(
-            422,
-            'VALIDATION_ERROR',
-            `محصول «${product.name}» در حال حاضر موجود نیست.`,
-            { product_id: product.id, status: product.status }
-          )
-        }
-        if (!product.category.is_active) {
-          throw new MockApiError(
-            422,
-            'VALIDATION_ERROR',
-            `دسته‌بندی محصول «${product.name}» غیرفعال است.`,
-            { product_id: product.id }
-          )
-        }
-        if (rawItem.quantity <= 0) {
-          throw new MockApiError(422, 'VALIDATION_ERROR', 'تعداد محصول باید بزرگ‌تر از صفر باشد.')
-        }
-
-        maxPrep = Math.max(maxPrep, product.prep_time_minutes)
-        const productLinks = resolveProductAddons(product.id, db.productAddons, db.addons, true)
-        const linkMap = new Map(productLinks.map(l => [l.addon_id, l]))
-
-        let addonsTotal = 0
-        const builtAddons: OrderItemAddOnSnapshot[] = []
-
-        for (const rawAddon of rawItem.addons ?? []) {
-          const link = linkMap.get(rawAddon.addon_id)
-          if (!link) {
-            throw new MockApiError(
-              422,
-              'VALIDATION_ERROR',
-              `افزودنی برای محصول «${product.name}» تعریف نشده است.`
-            )
-          }
-          if (!link.is_available) {
-            throw new MockApiError(
-              422,
-              'VALIDATION_ERROR',
-              `افزودنی «${link.name}» در حال حاضر موجود نیست.`
-            )
-          }
-          if (rawAddon.quantity < 0 || rawAddon.quantity > link.max_quantity) {
-            throw new MockApiError(
-              422,
-              'VALIDATION_ERROR',
-              `تعداد افزودنی «${link.name}» نامعتبر است.`
-            )
-          }
-          if (rawAddon.quantity === 0) continue
-
-          const addonLine = rawAddon.quantity * link.price
-          addonsTotal += addonLine
-          builtAddons.push({
-            addon_id: link.addon_id,
-            addon_name_snapshot: link.name,
-            unit_price_snapshot: link.price,
-            quantity: rawAddon.quantity,
-            line_total: addonLine,
-          })
-        }
-
-        const lineTotal = product.price * rawItem.quantity + addonsTotal
-        subtotal += lineTotal
-        builtItems.push({
-          id: db.nextIds.orderItem++,
-          product_name_snapshot: product.name,
-          unit_price_snapshot: product.price,
-          quantity: rawItem.quantity,
-          addons_total: addonsTotal,
-          line_total: lineTotal,
-          addons: builtAddons,
-        })
-      }
+      const { subtotal, productTotals, maxPrep: baseMaxPrep, builtItems } = validateAndPriceItems(
+        db,
+        payload.items
+      )
+      let maxPrep = baseMaxPrep
 
       const minDeliveryAmount = settings.min_delivery_order_amount ?? 0
       if (payload.delivery_type === 'DELIVERY' && subtotal < minDeliveryAmount) {
@@ -1409,7 +2247,43 @@ export const storefrontApi = {
         appliedPromoId = promoResult.promo.id
       }
 
+      let rewardTitleSnapshot = ''
+      let rewardDiscountAmount = 0
+      let rewardFreeItemSnapshot = ''
+      let deliveryFee = baseDeliveryFee
+      let appliedReward: MockCustomerRewardRow | null = null
+      if (payload.customer_reward_id !== undefined && payload.customer_reward_id !== null) {
+        const computed = validateAndComputeReward(db, {
+          customerId: customer.id,
+          rewardId: payload.customer_reward_id,
+          subtotal,
+          promoDiscount: discountAmount,
+          deliveryType: payload.delivery_type,
+          deliveryFee: baseDeliveryFee,
+          productTotals,
+        })
+        appliedReward = computed.reward
+        rewardTitleSnapshot = computed.template.title
+        rewardDiscountAmount = computed.rewardDiscount
+        deliveryFee = Math.max(0, baseDeliveryFee - computed.deliveryDiscount)
+        if (computed.freeProduct) {
+          rewardFreeItemSnapshot = `${computed.template.free_quantity}x ${computed.freeProduct.name}`
+          maxPrep = Math.max(maxPrep, computed.freeProduct.prep_time_minutes)
+          builtItems.push({
+            id: db.nextIds.orderItem++,
+            product_name_snapshot: `${computed.freeProduct.name} (جایزه اشتراک)`,
+            unit_price_snapshot: 0,
+            quantity: computed.template.free_quantity,
+            addons_total: 0,
+            line_total: 0,
+            is_reward_item: true,
+            addons: [],
+          })
+        }
+      }
+
       const now = new Date()
+      const nowIso = now.toISOString()
       const expiresAt = new Date(now.getTime() + 15 * 60_000).toISOString()
       const prepTimeMinutes = maxPrep + settings.prep_time_buffer_minutes
       const orderId = db.nextIds.order++
@@ -1422,6 +2296,21 @@ export const storefrontApi = {
           order_id: orderId,
           discount_amount: discountAmount,
           deleted_at: null,
+        })
+      }
+
+      if (appliedReward !== null) {
+        appliedReward.uses_count += 1
+        appliedReward.updated_at = nowIso
+        db.customerRewardUsages.push({
+          id: db.nextIds.customerRewardUsage++,
+          customer_reward_id: appliedReward.id,
+          order_id: orderId,
+          discount_amount: rewardDiscountAmount,
+          delivery_discount_amount: baseDeliveryFee - deliveryFee,
+          free_item_snapshot: rewardFreeItemSnapshot,
+          deleted_at: null,
+          created_at: nowIso,
         })
       }
 
@@ -1450,7 +2339,12 @@ export const storefrontApi = {
         packaging_fee: packagingFee,
         promo_code_snapshot: promoSnapshot,
         discount_amount: discountAmount,
-        total_amount: Math.max(0, subtotal - discountAmount) + deliveryFee + packagingFee,
+        reward_title_snapshot: rewardTitleSnapshot,
+        reward_discount_amount: rewardDiscountAmount,
+        total_amount:
+          Math.max(0, subtotal - discountAmount - rewardDiscountAmount) +
+          deliveryFee +
+          packagingFee,
         prep_time_minutes: prepTimeMinutes,
         expected_ready_at: null,
         paid_at: null,
@@ -1467,7 +2361,7 @@ export const storefrontApi = {
         refund_card_number: '',
         refund_tracking_code: '',
         refunded_at: null,
-        created_at: now.toISOString(),
+        created_at: nowIso,
         items: builtItems,
         customer_notes: buildCustomerNotesSnapshot(db, customer.id),
       }
@@ -1581,8 +2475,22 @@ export const storefrontApi = {
       order.is_printed = false
       assignDailyNumber(db, order)
 
+      const paidNotification = createCustomerNotification(db, {
+        customerId: order.customer_id,
+        kind: 'ORDER_PAID',
+        title: `پرداخت سفارش #${order.daily_number ?? order.id} تایید شد`,
+        message: 'سفارش شما ثبت و برای آماده‌سازی به آشپزخانه ارسال شد.',
+        orderId: order.id,
+      })
+      const orderCustomer = db.customers.find(c => c.id === order.customer_id)
+      const subNotification = orderCustomer ? maybeIssueSubscriptionCode(db, orderCustomer) : null
+
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.payment_verified')
+      publishMockNotificationEvent(paidNotification)
+      if (subNotification) {
+        publishMockNotificationEvent(subNotification)
+      }
       return { status: 'success', authority: payment.authority, orderId: payment.order_id }
     },
 
@@ -1698,6 +2606,8 @@ export const backofficeApi = {
           delivery_type: o.delivery_type,
           customer_phone: o.customer.phone,
           delivery_address_snapshot: o.delivery_address_snapshot,
+          reward_title_snapshot: o.reward_title_snapshot ?? '',
+          reward_discount_amount: o.reward_discount_amount ?? 0,
           total_amount: o.total_amount,
           prep_time_minutes: o.prep_time_minutes,
           expected_ready_at: o.expected_ready_at,
@@ -1709,7 +2619,7 @@ export const backofficeApi = {
           cancellation_request_reason: o.cancellation_request_reason ?? '',
           cancellation_requested_at: o.cancellation_requested_at ?? null,
           created_at: o.created_at,
-          items: o.items,
+          items: o.items.map(i => ({ ...i, is_reward_item: Boolean(i.is_reward_item) })),
           customer_notes: buildCustomerNotesSnapshot(db, o.customer_id),
         }))
     },
@@ -1730,12 +2640,16 @@ export const backofficeApi = {
       }
       if (params.search?.trim()) {
         const q = params.search.trim().toLowerCase()
+        const subMap = new Map(
+          db.customers.map(c => [c.id, (c.subscription_code || '').toLowerCase()])
+        )
         rows = rows.filter(
           o =>
             String(o.id).includes(q) ||
             String(o.daily_number ?? '').includes(q) ||
             o.customer.phone.includes(q) ||
-            o.customer.full_name.toLowerCase().includes(q)
+            o.customer.full_name.toLowerCase().includes(q) ||
+            (subMap.get(o.customer_id) || '').includes(q)
         )
       }
       if (params.date_from) {
@@ -1801,8 +2715,19 @@ export const backofficeApi = {
         throw new MockApiError(409, 'INVALID_ORDER_STATE', 'فقط سفارش در حال آماده‌سازی می‌تواند آماده شود.')
       }
       order.status = 'READY'
+      const notification = createCustomerNotification(db, {
+        customerId: order.customer_id,
+        kind: 'ORDER_READY',
+        title: `سفارش #${order.daily_number ?? order.id} آماده شد`,
+        message:
+          order.delivery_type === 'PICKUP'
+            ? 'سفارش شما آماده تحویل حضوری است.'
+            : 'سفارش شما آماده شده و در حال ارسال است.',
+        orderId: order.id,
+      })
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.status_changed')
+      publishMockNotificationEvent(notification)
       return backofficeApi.orders.getOrder(order.id)
     },
 
@@ -1834,8 +2759,16 @@ export const backofficeApi = {
       order.prep_time_minutes = prepTimeMinutes
       const anchor = order.paid_at ? new Date(order.paid_at) : new Date(order.created_at)
       order.expected_ready_at = new Date(anchor.getTime() + prepTimeMinutes * 60_000).toISOString()
+      const notification = createCustomerNotification(db, {
+        customerId: order.customer_id,
+        kind: 'ORDER_PREP_TIME_CHANGED',
+        title: `تغییر زمان آماده‌سازی سفارش #${order.daily_number ?? order.id}`,
+        message: `زمان تخمینی آماده‌سازی سفارش به ${prepTimeMinutes} دقیقه تغییر یافت.`,
+        orderId: order.id,
+      })
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.prep_time_updated')
+      publishMockNotificationEvent(notification)
       return backofficeApi.orders.getOrder(order.id)
     },
 
@@ -1851,13 +2784,27 @@ export const backofficeApi = {
       order.canceled_at = new Date().toISOString()
       order.canceled_by_id = staff.id
       order.cancellation_reason = reason.trim()
+      let cancelNotification: MockNotificationRow | null = null
       if (order.payment_status === 'UNPAID') {
         releasePromoUsage(db, order.id)
+        releaseRewardUsage(db, order.id)
       } else if (order.payment_status === 'PAID') {
         order.payment_status = 'AWAITING_REFUND'
+        cancelNotification = createCustomerNotification(db, {
+          customerId: order.customer_id,
+          kind: 'ORDER_CANCELED',
+          title: `سفارش #${order.daily_number ?? order.id} لغو شد`,
+          message: reason.trim()
+            ? `سفارش شما لغو شد (${reason.trim()}) و مبلغ آن در صف بازپرداخت قرار گرفت.`
+            : 'سفارش شما لغو شد و مبلغ آن در صف بازپرداخت قرار گرفت.',
+          orderId: order.id,
+        })
       }
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.status_changed')
+      if (cancelNotification) {
+        publishMockNotificationEvent(cancelNotification)
+      }
       return backofficeApi.orders.getOrder(order.id)
     },
 
@@ -1876,8 +2823,17 @@ export const backofficeApi = {
       order.refund_card_number = payload.card_number.trim()
       order.refund_tracking_code = payload.tracking_code.trim()
       order.refunded_at = new Date().toISOString()
+      const refundNotification = createCustomerNotification(db, {
+        customerId: order.customer_id,
+        kind: 'ORDER_REFUNDED',
+        title: `بازپرداخت سفارش #${order.daily_number ?? order.id} انجام شد`,
+        message: `مبلغ سفارش با کد پیگیری ${order.refund_tracking_code} بازگردانده شد.`,
+        orderId: order.id,
+      })
       writeMockDb(db)
-      return structuredClone(order)
+      publishMockOrderEvent(order, 'order.status_changed')
+      publishMockNotificationEvent(refundNotification)
+      return backofficeApi.orders.getOrder(order.id)
     },
   },
 
@@ -1892,28 +2848,28 @@ export const backofficeApi = {
   },
 
   crm: {
-    async listCustomers(params: { search?: string; is_blocked?: boolean; limit?: number; offset?: number } = {}): Promise<PaginatedResponse<CustomerListRow>> {
+    async listCustomers(params: CustomerListParams = {}): Promise<PaginatedResponse<CustomerListRow>> {
       await delayMock(70)
       const { db } = requireStaffSession()
-      let rows = db.customers.filter(c => !c.is_staff)
-      if (params.is_blocked !== undefined) {
-        rows = rows.filter(c => c.is_blocked === params.is_blocked)
-      }
-      if (params.search?.trim()) {
-        const q = params.search.trim().toLowerCase()
-        rows = rows.filter(
-          c => c.phone.includes(q) || c.full_name.toLowerCase().includes(q)
-        )
-      }
-      const mapped: CustomerListRow[] = rows.map(c => ({
-        id: c.id,
-        phone: c.phone,
-        full_name: c.full_name,
-        is_blocked: c.is_blocked,
-        is_active: c.is_active,
-        date_joined: c.date_joined,
-        created_at: c.created_at,
-      }))
+      const rows = filterCustomersForCrm(db, params)
+      const mapped: CustomerListRow[] = rows.map(c => {
+        const kpi = computeCustomerKpis(db, c)
+        return {
+          id: c.id,
+          phone: c.phone,
+          full_name: c.full_name,
+          is_blocked: c.is_blocked,
+          is_active: c.is_active,
+          subscription_code: c.subscription_code ?? null,
+          subscription_issued_at: c.subscription_issued_at ?? null,
+          paid_orders_count: kpi.paidOrdersCount,
+          total_spent: kpi.totalSpent,
+          avg_orders_per_month: kpi.avgOrdersPerMonth,
+          active_rewards_count: kpi.activeRewardsCount,
+          date_joined: c.date_joined,
+          created_at: c.created_at,
+        }
+      })
       return paginateSlice(mapped, params.limit ?? 20, params.offset ?? 0)
     },
 
@@ -1929,15 +2885,7 @@ export const backofficeApi = {
         .filter(n => n.customer_id === c.id)
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map(({ customer_id: _cid, ...rest }) => rest)
-      const custOrders = db.orders.filter(o => o.customer_id === c.id)
-      const completed = custOrders.filter(o => o.status === 'COMPLETED')
-      const ltv = custOrders
-        .filter(o => o.payment_status === 'PAID')
-        .reduce((sum, o) => sum + o.total_amount, 0)
-      const lastOrderAt =
-        custOrders.length > 0
-          ? custOrders.map(o => o.created_at).sort().reverse()[0] ?? null
-          : null
+      const kpi = computeCustomerKpis(db, c)
 
       return {
         id: c.id,
@@ -1945,14 +2893,20 @@ export const backofficeApi = {
         full_name: c.full_name,
         is_blocked: c.is_blocked,
         is_active: c.is_active,
+        subscription_code: c.subscription_code ?? null,
+        subscription_issued_at: c.subscription_issued_at ?? null,
         date_joined: c.date_joined,
         created_at: c.created_at,
         addresses,
         notes,
-        orders_count: custOrders.length,
-        completed_orders_count: completed.length,
-        lifetime_value: ltv,
-        last_order_at: lastOrderAt,
+        orders_count: kpi.ordersCount,
+        completed_orders_count: kpi.completedOrdersCount,
+        lifetime_value: kpi.totalSpent,
+        paid_orders_count: kpi.paidOrdersCount,
+        total_spent: kpi.totalSpent,
+        avg_orders_per_month: kpi.avgOrdersPerMonth,
+        active_rewards_count: kpi.activeRewardsCount,
+        last_order_at: kpi.lastOrderAt,
       }
     },
 
@@ -1965,15 +2919,65 @@ export const backofficeApi = {
       if (payload.is_blocked !== undefined) c.is_blocked = payload.is_blocked
       if (payload.is_active !== undefined) c.is_active = payload.is_active
       writeMockDb(db)
+      const kpi = computeCustomerKpis(db, c)
       return {
         id: c.id,
         phone: c.phone,
         full_name: c.full_name,
         is_blocked: c.is_blocked,
         is_active: c.is_active,
+        subscription_code: c.subscription_code ?? null,
+        subscription_issued_at: c.subscription_issued_at ?? null,
+        paid_orders_count: kpi.paidOrdersCount,
+        total_spent: kpi.totalSpent,
+        avg_orders_per_month: kpi.avgOrdersPerMonth,
+        active_rewards_count: kpi.activeRewardsCount,
         date_joined: c.date_joined,
         created_at: c.created_at,
       }
+    },
+
+    async issueSubscription(customerId: number): Promise<CustomerListRow> {
+      await delayMock(80)
+      const { db } = requireStaffSession()
+      const c = db.customers.find(row => row.id === customerId && !row.is_staff)
+      if (!c) throw new MockApiError(404, 'CUSTOMER_NOT_FOUND', 'مشتری یافت نشد.')
+      if (c.subscription_code) {
+        throw new MockApiError(
+          422,
+          'ALREADY_HAS_SUBSCRIPTION',
+          'این مشتری هم‌اکنون دارای کد اشتراک VIP است.'
+        )
+      }
+      assignSubscriptionCodeToCustomer(db, c)
+      writeMockDb(db)
+      const kpi = computeCustomerKpis(db, c)
+      return {
+        id: c.id,
+        phone: c.phone,
+        full_name: c.full_name,
+        is_blocked: c.is_blocked,
+        is_active: c.is_active,
+        subscription_code: c.subscription_code ?? null,
+        subscription_issued_at: c.subscription_issued_at ?? null,
+        paid_orders_count: kpi.paidOrdersCount,
+        total_spent: kpi.totalSpent,
+        avg_orders_per_month: kpi.avgOrdersPerMonth,
+        active_rewards_count: kpi.activeRewardsCount,
+        date_joined: c.date_joined,
+        created_at: c.created_at,
+      }
+    },
+
+    async listCustomerRewards(customerId: number): Promise<CustomerRewardBackoffice[]> {
+      await delayMock(60)
+      const { db } = requireStaffSession()
+      const c = db.customers.find(row => row.id === customerId)
+      if (!c) throw new MockApiError(404, 'CUSTOMER_NOT_FOUND', 'مشتری یافت نشد.')
+      return db.customerRewards
+        .filter(r => r.customer_id === c.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+        .map(r => toCustomerRewardBackoffice(db, r))
     },
 
     async createCustomerNote(customerId: number, text: string): Promise<CustomerNote> {
@@ -2702,6 +3706,220 @@ export const backofficeApi = {
         peak_hours: peakHours,
         daily_trend: dailyTrend,
       }
+    },
+  },
+
+  rewards: {
+    async listTemplates(isActive?: boolean): Promise<RewardTemplateAdmin[]> {
+      await delayMock(60)
+      const { db } = requireStaffSession()
+      return db.rewardTemplates
+        .filter(t => !t.deleted_at && (isActive === undefined ? true : t.is_active === isActive))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+        .map(t => toRewardTemplateAdmin(db, t))
+    },
+
+    async createTemplate(payload: RewardTemplateWritePayload): Promise<RewardTemplateAdmin> {
+      await delayMock(80)
+      const { db } = requireStaffSession()
+      const title = payload.title.trim()
+      if (!title) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'عنوان قالب جایزه الزامی است.', {
+          title: 'عنوان الزامی است.',
+        })
+      }
+      const rewardType = payload.reward_type
+      const discountType =
+        rewardType === 'PERCENTAGE_DISCOUNT'
+          ? 'PERCENTAGE'
+          : rewardType === 'FIXED_DISCOUNT'
+            ? 'FIXED'
+            : payload.discount_type ?? 'FIXED'
+      const discountValue = payload.discount_value ?? 0
+      if (
+        (rewardType === 'PERCENTAGE_DISCOUNT' ||
+          rewardType === 'FIXED_DISCOUNT' ||
+          rewardType === 'PRODUCT_DISCOUNT') &&
+        discountValue <= 0
+      ) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'مقدار تخفیف باید بزرگ‌تر از صفر باشد.', {
+          discount_value: 'مقدار تخفیف نامعتبر است.',
+        })
+      }
+      if (
+        (rewardType === 'PERCENTAGE_DISCOUNT' ||
+          (rewardType === 'PRODUCT_DISCOUNT' && discountType === 'PERCENTAGE')) &&
+        discountValue > 100
+      ) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'درصد تخفیف نمی‌تواند بیشتر از ۱۰۰ باشد.', {
+          discount_value: 'درصد باید بین ۱ تا ۱۰۰ باشد.',
+        })
+      }
+      if (
+        (rewardType === 'PRODUCT_DISCOUNT' || rewardType === 'FREE_PRODUCT') &&
+        !payload.target_product
+      ) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'انتخاب محصول هدف الزامی است.', {
+          target_product: 'محصول هدف الزامی است.',
+        })
+      }
+
+      const nowIso = new Date().toISOString()
+      const row: MockRewardTemplateRow = {
+        id: db.nextIds.rewardTemplate++,
+        title,
+        description: (payload.description ?? '').trim(),
+        reward_type: rewardType,
+        discount_type: discountType,
+        discount_value: rewardType === 'FREE_DELIVERY' || rewardType === 'FREE_PRODUCT' ? 0 : discountValue,
+        max_discount_amount: payload.max_discount_amount ?? null,
+        target_product_id:
+          rewardType === 'PRODUCT_DISCOUNT' || rewardType === 'FREE_PRODUCT'
+            ? (payload.target_product ?? null)
+            : null,
+        free_quantity: Math.max(1, payload.free_quantity ?? 1),
+        min_order_amount: Math.max(0, payload.min_order_amount ?? 0),
+        default_duration_days: Math.max(1, payload.default_duration_days ?? 30),
+        default_max_uses: payload.default_max_uses === undefined ? 1 : payload.default_max_uses,
+        is_active: payload.is_active ?? true,
+        deleted_at: null,
+        created_at: nowIso,
+        updated_at: nowIso,
+      }
+      db.rewardTemplates.unshift(row)
+      writeMockDb(db)
+      return toRewardTemplateAdmin(db, row)
+    },
+
+    async updateTemplate(
+      templateId: number,
+      payload: Partial<RewardTemplateWritePayload>
+    ): Promise<RewardTemplateAdmin> {
+      await delayMock(80)
+      const { db } = requireStaffSession()
+      const row = db.rewardTemplates.find(t => t.id === templateId && !t.deleted_at)
+      if (!row) {
+        throw new MockApiError(404, 'REWARD_TEMPLATE_NOT_FOUND', 'قالب جایزه یافت نشد.')
+      }
+      if (payload.title !== undefined) row.title = payload.title.trim()
+      if (payload.description !== undefined) row.description = payload.description.trim()
+      if (payload.reward_type !== undefined) row.reward_type = payload.reward_type
+      if (payload.discount_type !== undefined) row.discount_type = payload.discount_type
+      if (payload.discount_value !== undefined) row.discount_value = payload.discount_value
+      if (payload.max_discount_amount !== undefined) {
+        row.max_discount_amount = payload.max_discount_amount
+      }
+      if (payload.target_product !== undefined) row.target_product_id = payload.target_product
+      if (payload.free_quantity !== undefined) row.free_quantity = Math.max(1, payload.free_quantity)
+      if (payload.min_order_amount !== undefined) {
+        row.min_order_amount = Math.max(0, payload.min_order_amount)
+      }
+      if (payload.default_duration_days !== undefined) {
+        row.default_duration_days = Math.max(1, payload.default_duration_days)
+      }
+      if (payload.default_max_uses !== undefined) row.default_max_uses = payload.default_max_uses
+      if (payload.is_active !== undefined) row.is_active = payload.is_active
+      row.updated_at = new Date().toISOString()
+      writeMockDb(db)
+      return toRewardTemplateAdmin(db, row)
+    },
+
+    async deleteTemplate(templateId: number): Promise<void> {
+      await delayMock(60)
+      const { db } = requireStaffSession()
+      const row = db.rewardTemplates.find(t => t.id === templateId && !t.deleted_at)
+      if (!row) {
+        throw new MockApiError(404, 'REWARD_TEMPLATE_NOT_FOUND', 'قالب جایزه یافت نشد.')
+      }
+      row.deleted_at = new Date().toISOString()
+      writeMockDb(db)
+    },
+
+    async assignReward(payload: RewardAssignPayload): Promise<RewardAssignResponse> {
+      await delayMock(100)
+      const { db, staff } = requireStaffSession()
+      const template = db.rewardTemplates.find(t => t.id === payload.template_id && !t.deleted_at)
+      if (!template) {
+        throw new MockApiError(404, 'REWARD_TEMPLATE_NOT_FOUND', 'قالب جایزه یافت نشد.')
+      }
+      if (!template.is_active) {
+        throw new MockApiError(422, 'REWARD_TEMPLATE_INACTIVE', 'این قالب جایزه غیرفعال است.')
+      }
+      const days = payload.duration_days ?? template.default_duration_days
+      if (days < 1) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'مدت اعتبار جایزه باید حداقل یک روز باشد.')
+      }
+      const maxUses =
+        payload.max_uses !== undefined ? payload.max_uses : template.default_max_uses
+      if (maxUses !== null && maxUses < 1) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'حداکثر تعداد استفاده باید حداقل یک باشد.')
+      }
+
+      let targets: MockCustomerRecord[] = []
+      if (payload.customer_ids && payload.customer_ids.length > 0) {
+        const idSet = new Set(payload.customer_ids)
+        targets = db.customers.filter(c => idSet.has(c.id))
+      } else if (payload.filters) {
+        targets = filterCustomersForCrm(db, payload.filters)
+      } else {
+        throw new MockApiError(
+          422,
+          'VALIDATION_ERROR',
+          'برای اعطای جایزه، حداقل یک مشتری یا فیلتر انتخاب کنید.'
+        )
+      }
+
+      if (targets.length === 0) {
+        throw new MockApiError(422, 'REWARD_NO_CUSTOMERS', 'هیچ مشتری‌ای با این شرایط یافت نشد.')
+      }
+
+      const now = new Date()
+      const nowIso = now.toISOString()
+      const validUntilIso = new Date(now.getTime() + days * 86_400_000).toISOString()
+      const validUntilDate = validUntilIso.slice(0, 10)
+
+      for (const customer of targets) {
+        db.customerRewards.unshift({
+          id: db.nextIds.customerReward++,
+          customer_id: customer.id,
+          template_id: template.id,
+          assigned_by_phone: staff.phone,
+          valid_from: nowIso,
+          valid_until: validUntilIso,
+          max_uses: maxUses,
+          uses_count: 0,
+          is_active: true,
+          created_at: nowIso,
+          updated_at: nowIso,
+        })
+        createCustomerNotification(db, {
+          customerId: customer.id,
+          kind: 'PROMO',
+          title: `جایزه ویژه: ${template.title}`,
+          message: `جایزه «${template.title}» برای شما فعال شد. مهلت استفاده تا ${validUntilDate} است.`,
+        })
+      }
+
+      writeMockDb(db)
+      return {
+        created_count: targets.length,
+        valid_until: validUntilIso,
+      }
+    },
+
+    async revokeCustomerReward(rewardId: number): Promise<CustomerRewardBackoffice> {
+      await delayMock(60)
+      const { db } = requireStaffSession()
+      const row = db.customerRewards.find(r => r.id === rewardId)
+      if (!row) {
+        throw new MockApiError(404, 'REWARD_NOT_FOUND', 'جایزه یافت نشد.')
+      }
+      if (row.is_active) {
+        row.is_active = false
+        row.updated_at = new Date().toISOString()
+        writeMockDb(db)
+      }
+      return toCustomerRewardBackoffice(db, row)
     },
   },
 }

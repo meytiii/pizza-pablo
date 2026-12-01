@@ -250,7 +250,7 @@ useHead({
                 id="ord-search"
                 v-model="filters.search"
                 type="search"
-                placeholder="کد سفارش، موبایل یا نام"
+                placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
                 class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-2.5 ps-3 pe-9 text-sm"
               />
               <Search class="pointer-events-none absolute top-3 end-3 h-4 w-4 text-[#525252]" />
@@ -473,8 +473,16 @@ useHead({
             <ul class="divide-y divide-[#E5E5E5] rounded-2xl border border-[#E5E5E5] bg-white px-4">
               <li v-for="item in detailOrder.items" :key="item.id" class="py-3">
                 <div class="flex justify-between font-bold">
-                  <span>{{ toPersianDigits(item.quantity) }}x {{ item.product_name_snapshot }}</span>
-                  <span>{{ formatToman(item.line_total) }}</span>
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span>{{ toPersianDigits(item.quantity) }}x {{ item.product_name_snapshot }}</span>
+                    <span
+                      v-if="item.is_reward_item"
+                      class="rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-bold text-[#92400E]"
+                    >
+                      جایزه اشتراک
+                    </span>
+                  </span>
+                  <span :class="item.is_reward_item ? 'text-[#15803D]' : ''">{{ formatToman(item.line_total) }}</span>
                 </div>
                 <p v-for="addon in item.addons" :key="addon.addon_id" class="mt-0.5 ps-3 text-xs text-[#525252]">
                   + {{ toPersianDigits(addon.quantity) }}x {{ addon.addon_name_snapshot }} ({{ formatToman(addon.line_total) }})
@@ -487,6 +495,12 @@ useHead({
               <span>هزینه ارسال: {{ formatToman(detailOrder.delivery_fee) }}</span>
               <span v-if="detailOrder.discount_amount > 0" class="font-bold text-[#1E5E22]">
                 تخفیف (<bdi dir="ltr">{{ detailOrder.promo_code_snapshot }}</bdi>): - {{ formatToman(detailOrder.discount_amount) }}
+              </span>
+              <span
+                v-if="(detailOrder.reward_discount_amount ?? 0) > 0 || detailOrder.reward_title_snapshot"
+                class="font-bold text-[#92400E]"
+              >
+                جایزه ({{ detailOrder.reward_title_snapshot || 'باشگاه مشتریان' }})<template v-if="(detailOrder.reward_discount_amount ?? 0) > 0">: - {{ formatToman(detailOrder.reward_discount_amount!) }}</template>
               </span>
               <span class="text-sm font-extrabold text-[#C81E1E]">مبلغ کل: {{ formatToman(detailOrder.total_amount) }}</span>
             </div>

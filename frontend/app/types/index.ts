@@ -20,9 +20,50 @@ export interface CustomerProfile {
   id: number
   phone: string
   full_name: string
+  birth_date: string | null
+  subscription_code: string | null
+  subscription_issued_at: string | null
   is_blocked: boolean
   date_joined: string
   created_at: string
+}
+
+export interface CustomerProfileUpdatePayload {
+  full_name?: string
+  birth_date?: string | null
+}
+
+export type CustomerNotificationKind =
+  | 'ORDER_PAID'
+  | 'ORDER_READY'
+  | 'ORDER_PREP_TIME_CHANGED'
+  | 'ORDER_CANCELED'
+  | 'ORDER_REFUNDED'
+  | 'PROMO'
+  | 'SYSTEM'
+
+export interface CustomerNotification {
+  id: number
+  kind: CustomerNotificationKind
+  title: string
+  message: string
+  order_id: number | null
+  is_read: boolean
+  read_at: string | null
+  created_at: string
+}
+
+export interface NotificationUnreadCountResponse {
+  unread_count: number
+}
+
+export interface NotificationReadAllResponse {
+  updated_count: number
+}
+
+export interface FavoriteProductResponse {
+  product_id: number
+  is_favorite: boolean
 }
 
 export interface OTPRequestPayload {
@@ -98,8 +139,30 @@ export interface CustomerListRow {
   full_name: string
   is_blocked: boolean
   is_active: boolean
+  subscription_code: string | null
+  subscription_issued_at: string | null
+  paid_orders_count: number
+  total_spent: number
+  avg_orders_per_month: number
+  active_rewards_count: number
   date_joined: string
   created_at: string
+}
+
+export interface CustomerListParams {
+  search?: string
+  is_blocked?: boolean
+  has_subscription?: boolean
+  min_orders?: number
+  max_orders?: number
+  min_total_spent?: number
+  min_avg_orders_per_month?: number
+  min_aov?: number
+  product_id?: number
+  min_product_purchases?: number
+  inactive_days?: number
+  limit?: number
+  offset?: number
 }
 
 export interface CustomerAddressBackoffice {
@@ -126,6 +189,8 @@ export interface Customer360Detail {
   full_name: string
   is_blocked: boolean
   is_active: boolean
+  subscription_code: string | null
+  subscription_issued_at: string | null
   date_joined: string
   created_at: string
   addresses: CustomerAddressBackoffice[]
@@ -133,6 +198,10 @@ export interface Customer360Detail {
   orders_count: number
   completed_orders_count: number
   lifetime_value: number
+  paid_orders_count: number
+  total_spent: number
+  avg_orders_per_month: number
+  active_rewards_count: number
   last_order_at: string | null
 }
 
@@ -147,22 +216,26 @@ export interface RestaurantStatus {
   is_temporarily_closed: boolean
   open_time: string
   close_time: string
+  support_phone: string
   in_zone_delivery_fee: number
   out_zone_delivery_fee: number
   min_delivery_order_amount: number
   packaging_fee: number
   prep_time_buffer_minutes: number
+  subscription_min_orders: number
 }
 
 export interface RestaurantSettings {
   open_time: string
   close_time: string
+  support_phone: string
   is_temporarily_closed: boolean
   in_zone_delivery_fee: number
   out_zone_delivery_fee: number
   min_delivery_order_amount: number
   packaging_fee: number
   prep_time_buffer_minutes: number
+  subscription_min_orders: number
   updated_at: string
 }
 
@@ -505,7 +578,21 @@ export interface OrderItemSnapshot {
   quantity: number
   addons_total: number
   line_total: number
+  is_reward_item: boolean
   addons: OrderItemAddOnSnapshot[]
+}
+
+export type CancellationStatusState =
+  | 'NONE'
+  | 'REQUESTED_PENDING_REVIEW'
+  | 'APPROVED_AWAITING_REFUND'
+  | 'APPROVED_REFUNDED'
+  | 'REJECTED_OR_COMPLETED'
+
+export interface CancellationStatusInfo {
+  can_request_cancellation: boolean
+  state: CancellationStatusState
+  message: string
 }
 
 export interface OrderRead {
@@ -522,6 +609,8 @@ export interface OrderRead {
   packaging_fee: number
   promo_code_snapshot: string
   discount_amount: number
+  reward_title_snapshot: string
+  reward_discount_amount: number
   total_amount: number
   prep_time_minutes: number
   expected_ready_at: string | null
@@ -533,6 +622,7 @@ export interface OrderRead {
   cancellation_requested: boolean
   cancellation_request_reason: string
   cancellation_requested_at: string | null
+  cancellation_status_info: CancellationStatusInfo
   refund_card_number?: string
   refund_tracking_code?: string
   refunded_at?: string | null
@@ -556,6 +646,7 @@ export interface OrderCreatePayload {
   address_id?: number | null
   notes_to_kitchen?: string
   promo_code?: string | null
+  customer_reward_id?: number | null
   items: OrderCreateItemPayload[]
 }
 
@@ -674,6 +765,8 @@ export interface OrderDetailBackoffice {
   packaging_fee: number
   promo_code_snapshot: string
   discount_amount: number
+  reward_title_snapshot: string
+  reward_discount_amount: number
   total_amount: number
   prep_time_minutes: number
   expected_ready_at: string | null
@@ -703,6 +796,8 @@ export interface LiveOrderBackoffice {
   delivery_type: DeliveryType
   customer_phone: string
   delivery_address_snapshot: string
+  reward_title_snapshot: string
+  reward_discount_amount: number
   total_amount: number
   prep_time_minutes: number
   expected_ready_at: string | null
@@ -773,12 +868,158 @@ export interface SalesAnalyticsResponse {
 export interface OrderStreamEvent {
   event_type: string
   order_id: number
-  daily_number: number | null
-  status: OrderStatus
-  payment_status: PaymentStatus
-  expected_ready_at: string | null
-  cancellation_requested: boolean
+  daily_number?: number | null
+  status?: OrderStatus
+  payment_status?: PaymentStatus
+  expected_ready_at?: string | null
+  cancellation_requested?: boolean
+  notification_id?: number
+  kind?: CustomerNotificationKind
+  title?: string
+  message?: string
+  is_read?: boolean
+  created_at?: string
   timestamp: string
+}
+
+export type RewardType =
+  | 'FREE_DELIVERY'
+  | 'PERCENTAGE_DISCOUNT'
+  | 'FIXED_DISCOUNT'
+  | 'PRODUCT_DISCOUNT'
+  | 'FREE_PRODUCT'
+
+export type RewardDiscountType = 'PERCENTAGE' | 'FIXED'
+
+export type RewardState =
+  | 'AVAILABLE'
+  | 'NOT_STARTED'
+  | 'EXPIRED'
+  | 'USED'
+  | 'INACTIVE'
+
+export interface RewardTemplateAdmin {
+  id: number
+  title: string
+  description: string
+  reward_type: RewardType
+  discount_type: RewardDiscountType
+  discount_value: number
+  max_discount_amount: number | null
+  target_product: number | null
+  target_product_name: string | null
+  free_quantity: number
+  min_order_amount: number
+  default_duration_days: number
+  default_max_uses: number | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface RewardTemplateWritePayload {
+  title: string
+  description?: string
+  reward_type: RewardType
+  discount_type?: RewardDiscountType
+  discount_value?: number
+  max_discount_amount?: number | null
+  target_product?: number | null
+  free_quantity?: number
+  min_order_amount?: number
+  default_duration_days?: number
+  default_max_uses?: number | null
+  is_active?: boolean
+}
+
+export interface CustomerRewardBackoffice {
+  id: number
+  customer_id: number
+  template_id: number
+  template_title: string
+  description: string
+  reward_type: RewardType
+  discount_value: number
+  target_product_id: number | null
+  target_product_name: string | null
+  free_quantity: number
+  min_order_amount: number
+  valid_from: string
+  valid_until: string
+  max_uses: number | null
+  uses_count: number
+  is_active: boolean
+  state: RewardState
+  is_usable: boolean
+  assigned_by_phone: string | null
+  created_at: string
+}
+
+export interface CustomerRewardStorefront {
+  id: number
+  template_id: number
+  template_title: string
+  description: string
+  reward_type: RewardType
+  discount_type: RewardDiscountType
+  discount_value: number
+  max_discount_amount: number | null
+  target_product_id: number | null
+  target_product_name: string | null
+  free_quantity: number
+  min_order_amount: number
+  valid_from: string
+  valid_until: string
+  max_uses: number | null
+  uses_count: number
+  is_active: boolean
+  state: RewardState
+  created_at: string
+}
+
+export interface RewardAssignPayload {
+  template_id: number
+  customer_ids?: number[]
+  filters?: Omit<CustomerListParams, 'limit' | 'offset'>
+  duration_days?: number
+  max_uses?: number | null
+  send_sms?: boolean
+}
+
+export interface RewardAssignResponse {
+  created_count: number
+  valid_until: string
+}
+
+export interface PreviewRewardPayload {
+  customer_reward_id: number
+  delivery_type: DeliveryType
+  address_id?: number | null
+  promo_code?: string | null
+  items: OrderCreateItemPayload[]
+}
+
+export interface PreviewRewardFreeItem {
+  product_id: number
+  name: string
+  quantity: number
+  unit_price: number
+  line_total: number
+}
+
+export interface PreviewRewardResponse {
+  customer_reward_id: number
+  title: string
+  reward_type: RewardType
+  subtotal: number
+  promo_discount: number
+  reward_discount: number
+  delivery_discount_amount: number
+  delivery_fee: number
+  delivery_fee_estimated: boolean
+  packaging_fee: number
+  total_amount: number
+  free_item: PreviewRewardFreeItem | null
 }
 
 export interface OrderBackofficeListParams {

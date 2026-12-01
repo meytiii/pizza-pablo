@@ -181,10 +181,28 @@ useHead({
                 {{ statusLabels[order.status].label }}
               </span>
               <span
-                v-if="order.cancellation_requested && order.status !== 'CANCELED'"
+                v-if="order.cancellation_status_info?.state === 'REQUESTED_PENDING_REVIEW' || (order.cancellation_requested && order.status !== 'CANCELED')"
                 class="rounded-full bg-[var(--color-warning-bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-warning)]"
               >
                 درخواست لغو ثبت شده
+              </span>
+              <span
+                v-else-if="order.cancellation_status_info?.state === 'APPROVED_AWAITING_REFUND'"
+                class="rounded-full bg-[var(--color-warning-bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-warning)]"
+              >
+                در انتظار عودت وجه
+              </span>
+              <span
+                v-else-if="order.cancellation_status_info?.state === 'APPROVED_REFUNDED'"
+                class="rounded-full bg-[var(--color-success-bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--color-brand-success)]"
+              >
+                وجه عودت شد
+              </span>
+              <span
+                v-if="order.reward_title_snapshot"
+                class="rounded-full bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-bold text-[#92400E]"
+              >
+                جایزه: {{ order.reward_title_snapshot }}
               </span>
               <span class="text-xs font-medium text-[var(--color-text-secondary)]">
                 {{ paymentLabels[order.payment_status] }}

@@ -12,6 +12,7 @@ import {
   User,
   Tag,
   X,
+  Gift,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useCartStore } from '~/stores/cart'
@@ -19,7 +20,12 @@ import { useAuthStore } from '~/stores/auth'
 import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
 import { storefrontApi } from '~/services/api'
-import type { DeliveryType, ValidatePromoResponse } from '~/types'
+import type {
+  CustomerRewardStorefront,
+  DeliveryType,
+  PreviewRewardResponse,
+  ValidatePromoResponse,
+} from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 
 const cartStore = useCartStore()
@@ -41,6 +47,98 @@ const promoCodeInput = ref('')
 const appliedPromo = ref<ValidatePromoResponse | null>(null)
 const validatingPromo = ref(false)
 const promoError = ref('')
+
+const availableRewards = ref<CustomerRewardStorefront[]>([])
+const loadingRewards = ref(false)
+const selectedRewardId = ref<number | null>(null)
+const rewardPreview = ref<PreviewRewardResponse | null>(null)
+const previewingReward = ref(false)
+const rewardError = ref('')
+
+const loadAvailableRewards = async () => {
+  if (!authStore.isAuthenticated) {
+    availableRewards.value = []
+    selectedRewardId.value = null
+    rewardPreview.value = null
+    rewardError.value = ''
+    return
+  }
+  loadingRewards.value = true
+  try {
+    availableRewards.value = await storefrontApi.rewards.list('available')
+  } catch {
+    availableRewards.value = []
+  } finally {
+    loadingRewards.value = false
+  }
+}
+
+const refreshRewardPreview = async () => {
+  rewardError.value = ''
+  if (!authStore.isAuthenticated || !selectedRewardId.value || cartStore.isEmpty) {
+    rewardPreview.value = null
+    return
+  }
+  previewingReward.value = true
+  try {
+    rewardPreview.value = await storefrontApi.orders.previewReward({
+      customer_reward_id: selectedRewardId.value,
+      delivery_type: deliveryType.value,
+      address_id: deliveryType.value === 'DELIVERY' ? selectedAddressId.value : null,
+      promo_code: appliedPromo.value?.code ?? null,
+      items: cartStore.items.map(item => ({
+        product_id: item.productId,
+        quantity: item.quantity,
+        addons: item.selectedAddons.map(a => ({
+          addon_id: a.addon_id,
+          quantity: a.quantity,
+        })),
+      })),
+    })
+  } catch (err: any) {
+    rewardPreview.value = null
+    rewardError.value = err?.message || 'امکان اعمال این جایزه روی سفارش فعلی وجود ندارد.'
+  } finally {
+    previewingReward.value = false
+  }
+}
+
+const clearSelectedReward = () => {
+  selectedRewardId.value = null
+  rewardPreview.value = null
+  rewardError.value = ''
+}
+
+watch(
+  () => authStore.isAuthenticated,
+  (loggedIn) => {
+    if (loggedIn) {
+      void loadAvailableRewards()
+    } else {
+      availableRewards.value = []
+      clearSelectedReward()
+    }
+  }
+)
+
+watch(
+  [
+    selectedRewardId,
+    deliveryType,
+    selectedAddressId,
+    () => appliedPromo.value?.code,
+    () => cartStore.subtotal,
+    () => cartStore.totalCount,
+  ],
+  () => {
+    if (selectedRewardId.value) {
+      void refreshRewardPreview()
+    } else {
+      rewardPreview.value = null
+      rewardError.value = ''
+    }
+  }
+)
 
 const newAddress = ref({
   title: '',
@@ -70,8 +168,11 @@ watch(
 onMounted(async () => {
   await cmsStore.refreshStatus()
   await authStore.hydrateSession()
-  if (authStore.isAuthenticated && authStore.addresses.length === 0) {
-    showNewAddressForm.value = true
+  if (authStore.isAuthenticated) {
+    await loadAvailableRewards()
+    if (authStore.addresses.length === 0) {
+      showNewAddressForm.value = true
+    }
   }
 })
 
@@ -101,8 +202,15 @@ const belowMinDeliveryAmount = computed(() => {
 })
 
 const discountAmount = computed(() => appliedPromo.value?.discount_amount ?? 0)
+const rewardDiscountAmount = computed(() => rewardPreview.value?.reward_discount ?? 0)
+const deliveryDiscountAmount = computed(() => rewardPreview.value?.delivery_discount_amount ?? 0)
+const effectiveDeliveryFee = computed(() => {
+  if (rewardPreview.value) return rewardPreview.value.delivery_fee
+  return deliveryFee.value
+})
 
 const grandTotal = computed(() => {
+  if (rewardPreview.value) return rewardPreview.value.total_amount
   return Math.max(
     0,
     cartStore.subtotal + deliveryFee.value + packagingFee.value - discountAmount.value
@@ -215,6 +323,10 @@ const submitOrderAndPay = async () => {
     showNewAddressForm.value = true
     return
   }
+  if (selectedRewardId.value && rewardError.value) {
+    toast.error(rewardError.value)
+    return
+  }
 
   isSubmitting.value = true
   try {
@@ -222,7 +334,8 @@ const submitOrderAndPay = async () => {
       deliveryType.value,
       selectedAddressId.value,
       notesToKitchen.value,
-      appliedPromo.value?.code
+      appliedPromo.value?.code,
+      selectedRewardId.value
     )
     const order = await storefrontApi.orders.createOrder(payload)
     const payment = await storefrontApi.payments.requestPayment(order.id)
@@ -698,6 +811,79 @@ const submitOrderAndPay = async () => {
                   {{ formatToman(item.totalPrice) }}
                 </span>
               </div>
+
+              <div
+                v-if="rewardPreview?.free_item"
+                class="flex items-start justify-between gap-3 rounded-xl border border-[#F59E0B]/35 bg-[#FFFBEB] p-2.5 text-xs"
+              >
+                <div class="min-w-0">
+                  <p class="font-bold text-[#92400E] truncate">
+                    {{ rewardPreview.free_item.name }}
+                    <span class="text-[#141414]">× {{ toPersianDigits(rewardPreview.free_item.quantity) }}</span>
+                  </p>
+                  <span class="text-[10px] font-semibold text-[#B45309]">جایزه اشتراک</span>
+                </div>
+                <span class="font-bold text-[#15803D] shrink-0">
+                  {{ formatToman(0) }}
+                </span>
+              </div>
+            </div>
+
+            <div
+              v-if="authStore.isAuthenticated"
+              class="border-t border-[var(--color-border-subtle)] pt-4 space-y-2"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <label
+                  for="checkout-reward-select"
+                  class="flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-primary)]"
+                >
+                  <Gift :size="14" aria-hidden="true" class="text-[var(--color-accent-orange)]" />
+                  <span>جوایز و تشویقی‌های من</span>
+                </label>
+                <button
+                  v-if="selectedRewardId"
+                  type="button"
+                  @click="clearSelectedReward"
+                  class="text-[11px] font-bold text-[#C81E1E] hover:underline"
+                >
+                  حذف جایزه
+                </button>
+              </div>
+
+              <p v-if="loadingRewards" class="text-[11px] text-[var(--color-text-secondary)]">
+                در حال بررسی جوایز فعال...
+              </p>
+
+              <p v-else-if="availableRewards.length === 0" class="text-[11px] text-[var(--color-text-secondary)]">
+                در حال حاضر جایزه فعالی برای استفاده ندارید.
+              </p>
+
+              <div v-else class="space-y-1.5">
+                <select
+                  id="checkout-reward-select"
+                  v-model="selectedRewardId"
+                  class="h-10 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 px-3 text-xs font-semibold text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none"
+                >
+                  <option :value="null">بدون استفاده از جایزه</option>
+                  <option
+                    v-for="reward in availableRewards"
+                    :key="reward.id"
+                    :value="reward.id"
+                  >
+                    {{ reward.template_title }}
+                    <template v-if="reward.min_order_amount > 0">
+                      (حداقل خرید {{ formatToman(reward.min_order_amount) }})
+                    </template>
+                  </option>
+                </select>
+                <p v-if="previewingReward" class="text-[11px] text-[var(--color-text-secondary)]">
+                  در حال محاسبه تخفیف جایزه...
+                </p>
+                <p v-if="rewardError" role="alert" class="text-[11px] font-medium text-[#C81E1E]">
+                  {{ rewardError }}
+                </p>
+              </div>
             </div>
 
             <div class="border-t border-[var(--color-border-subtle)] pt-4 space-y-2">
@@ -758,20 +944,42 @@ const submitOrderAndPay = async () => {
                 </span>
               </div>
               <div class="flex items-center justify-between">
-                <span>هزینه ارسال</span>
+                <span>
+                  هزینه ارسال
+                  <span
+                    v-if="rewardPreview?.delivery_fee_estimated"
+                    class="text-[10px] text-[var(--color-text-muted)]"
+                  >
+                    (برآورد اولیه)
+                  </span>
+                </span>
                 <span
-                  v-if="deliveryFee === 0"
+                  v-if="deliveryType === 'PICKUP'"
                   class="font-bold text-[var(--color-brand-success)]"
                 >
                   رایگان (تحویل حضوری)
                 </span>
-                <span v-else class="font-bold text-[var(--color-text-primary)]">
-                  {{ formatToman(deliveryFee) }}
+                <span
+                  v-else-if="effectiveDeliveryFee === 0"
+                  class="font-bold text-[var(--color-brand-success)]"
+                >
+                  {{ deliveryDiscountAmount > 0 ? 'رایگان (جایزه ارسال)' : 'رایگان' }}
                 </span>
+                <span v-else class="font-bold text-[var(--color-text-primary)]">
+                  {{ formatToman(effectiveDeliveryFee) }}
+                </span>
+              </div>
+              <div v-if="deliveryDiscountAmount > 0" class="flex items-center justify-between text-[#1E5E22]">
+                <span>تخفیف هزینه ارسال (جایزه)</span>
+                <span class="font-bold">- {{ formatToman(deliveryDiscountAmount) }}</span>
               </div>
               <div v-if="discountAmount > 0 && appliedPromo" class="flex items-center justify-between text-[#1E5E22]">
                 <span>تخفیف (<bdi dir="ltr">{{ appliedPromo.code }}</bdi>)</span>
                 <span class="font-bold">- {{ formatToman(discountAmount) }}</span>
+              </div>
+              <div v-if="rewardDiscountAmount > 0 && rewardPreview" class="flex items-center justify-between text-[#1E5E22]">
+                <span>تخفیف جایزه ({{ rewardPreview.title }})</span>
+                <span class="font-bold">- {{ formatToman(rewardDiscountAmount) }}</span>
               </div>
             </div>
 

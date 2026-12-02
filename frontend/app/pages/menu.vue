@@ -10,6 +10,7 @@ import ProductCardSkeleton from '~/components/skeletons/ProductCardSkeleton.vue'
 import SpecialOffers from '~/components/SpecialOffers.vue'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
 import LazySection from '~/components/ui/LazySection.vue'
 
 const menuStore = useMenuStore()
@@ -123,47 +124,40 @@ useHead({
         <CategoryNav />
 
         <div class="rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-4 sm:p-5 space-y-4">
-          <div role="search">
-            <form @submit.prevent="menuStore.searchProducts()" class="flex flex-col md:flex-row gap-3">
-              <div class="relative flex-1">
-                <Search :size="18" aria-hidden="true" class="absolute start-3.5 top-3.5 text-[var(--color-text-muted)]" />
-                <label for="menu-search-input" class="visually-hidden">جستجو در منو</label>
-                <input
-                  id="menu-search-input"
-                  v-model="menuStore.searchQuery"
-                  type="search"
-                  name="q"
-                  enterkeyhint="search"
-                  placeholder="جستجو بر اساس نام غذا، دسته‌بندی یا توضیح..."
-                  class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-4 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+          <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <ExpandableSearchBar
+              v-model="menuStore.searchQuery"
+              expand-direction="left"
+              :width="320"
+              placeholder="جستجو بر اساس نام غذا، دسته‌بندی یا توضیح..."
+              label="جستجو در منو"
+              @search="menuStore.searchProducts()"
+            />
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-2">
+                <label for="menu-sort-select" class="text-xs font-bold text-[var(--color-text-primary)] shrink-0">
+                  مرتب‌سازی:
+                </label>
+                <AnimatedDropdown
+                  id="menu-sort-select"
+                  v-model="menuStore.sortBy"
+                  :options="sortOptions"
+                  label="مرتب‌سازی"
+                  class="h-12 px-3 text-xs"
                 />
               </div>
 
-              <div class="flex flex-wrap items-center gap-2.5">
-                <div class="flex items-center gap-2">
-                  <label for="menu-sort-select" class="text-xs font-bold text-[var(--color-text-primary)] shrink-0">
-                    مرتب‌سازی:
-                  </label>
-                  <AnimatedDropdown
-                    id="menu-sort-select"
-                    v-model="menuStore.sortBy"
-                    :options="sortOptions"
-                    label="مرتب‌سازی"
-                    class="h-12 px-3 text-xs"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  @click="showFilters = !showFilters"
-                  :aria-expanded="showFilters"
-                  class="touch-target inline-flex h-12 items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-white px-4 text-xs font-bold text-[var(--color-text-primary)] hover:border-[var(--color-brand-red)]"
-                >
-                  <SlidersHorizontal :size="15" aria-hidden="true" />
-                  <span>فیلترهای پیشرفته</span>
-                </button>
-              </div>
-            </form>
+              <button
+                type="button"
+                @click="showFilters = !showFilters"
+                :aria-expanded="showFilters"
+                class="touch-target inline-flex h-12 items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-white px-4 text-xs font-bold text-[var(--color-text-primary)] hover:border-[var(--color-brand-red)]"
+              >
+                <SlidersHorizontal :size="15" aria-hidden="true" />
+                <span>فیلترهای پیشرفته</span>
+              </button>
+            </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-4 pt-1 text-xs">

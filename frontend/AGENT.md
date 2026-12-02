@@ -83,6 +83,27 @@ To ensure alignment across all developers and AI agents, project documentation i
   - Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (`DatePicker.vue`).
   - Keep `<label for="...">` working by passing the same `id`. Native `required` no longer applies; validate in the submit handler. Sizing overrides go through `class` and merge via `tailwind-merge`.
 
+- **Search Bars:** Every search field is `frontend/app/components/ui/ExpandableSearchBar.vue`. Never hand-roll a search input, never add a competing search component, and never leave a permanently expanded search field on a page.
+
+  ```vue
+  import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
+
+  <ExpandableSearchBar
+    v-model="filters.search"
+    expand-direction="left"
+    :width="300"
+    variant="soft"
+    placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
+    label="جستجوی سفارش"
+    @search="fetchOrders(true)"
+  />
+  ```
+
+  - A `40px` circular `Search` trigger expands into a `h-10` pill with the input and a submit icon. `v-model` is optional; without it the bar manages and clears its own value on close. `@search` emits the trimmed value on Enter or the submit icon.
+  - `expandDirection`: `left` (default, correct for RTL) or `right` — physical, not logical. `width` defaults to `280`. `variant`: `light`, `soft` (`#F3F1ED` backoffice fields), `dark` (storefront header). Also accepts `placeholder`, `label`, `defaultOpen`, `disabled`.
+  - The expand transition, auto-focus, click-outside dismissal, Escape with focus return, Enter submission, `inert` on the collapsed panel, icon mirroring, viewport clamping and `prefers-reduced-motion` are built in — do not reimplement them.
+  - The component renders no `<form>`, so it nests inside an existing filter form. Enter emits `search` and never submits the surrounding form. In the header, `@search` calls `uiStore.openSearch(query)` to seed `SearchModal.vue`.
+
 - **When Reviewing or Editing Components:** Follow the `emil-design-eng` skill (`.agents/skills/emil-design-eng/SKILL.md`): keep UI transitions under `300ms` with custom `ease-out` curves (never `ease-in` or `transition: all`), add `scale(0.97)` press feedback on `:active`, never animate entries from `scale(0)`, make popovers origin-aware while keeping modals centered, gate hover motion to `(hover: hover) and (pointer: fine)`, animate only `transform`/`opacity`, and never animate keyboard-triggered actions.
 
 ### 4.3. Absolute "NO COMMENT" Rule & Code Hygiene

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import {
-  Search,
   Menu as MenuIcon,
   ReceiptText,
   User,
@@ -17,6 +16,7 @@ import { subscribeOrderStream } from '~/services/api'
 import type { CustomerNotification } from '~/types'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
 
 const cartStore = useCartStore()
 const uiStore = useUiStore()
@@ -25,6 +25,10 @@ const authStore = useAuthStore()
 const notificationsStore = useNotificationsStore()
 const { toPersianDigits, formatToman, formatDateTime } = usePersian()
 const route = useRoute()
+
+const openHeaderSearch = (query: string) => {
+  uiStore.openSearch(query)
+}
 
 const notificationsOpen = ref(false)
 const notificationsMenuRef = ref<HTMLElement | null>(null)
@@ -287,14 +291,14 @@ onUnmounted(() => {
       </nav>
 
       <div class="flex items-center gap-1.5 xl:gap-2 shrink-0">
-        <button
-          type="button"
-          @click="uiStore.toggleSearch"
-          class="touch-target flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-red)] hover:bg-[var(--color-brand-red)] active:scale-[0.97]"
-          aria-label="جستجوی غذاها"
-        >
-          <Search :size="18" :stroke-width="1.75" aria-hidden="true" />
-        </button>
+        <ExpandableSearchBar
+          variant="dark"
+          expand-direction="left"
+          :width="260"
+          placeholder="جستجوی غذاها..."
+          label="جستجوی غذاها"
+          @search="openHeaderSearch"
+        />
 
         <div
           v-if="authStore.isAuthenticated"
@@ -513,14 +517,14 @@ onUnmounted(() => {
     </a>
 
     <div class="flex items-center gap-1">
-      <button
-        type="button"
-        @click="uiStore.toggleSearch"
-        class="touch-target flex h-10 w-10 items-center justify-center rounded-full text-white active:bg-white/10"
-        aria-label="جستجو"
-      >
-        <Search :size="20" :stroke-width="1.75" aria-hidden="true" />
-      </button>
+      <ExpandableSearchBar
+        variant="dark"
+        expand-direction="right"
+        :width="220"
+        placeholder="جستجو..."
+        label="جستجو"
+        @search="openHeaderSearch"
+      />
 
       <NuxtLink
         v-if="authStore.isAuthenticated"

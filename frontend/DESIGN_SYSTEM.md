@@ -374,6 +374,36 @@ import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 | **Accessibility** | `aria-label` passes through, `:focus-visible` renders the 2px brand-red ring, and `prefers-reduced-motion` disables every transition. |
 | **Scope** | Primary/secondary CTAs, hero buttons, submit buttons and card action pills. Back-navigation links, inline list chevrons and icon-only controls keep their plain treatment. |
 
+### 6.13. Expandable Search Bars
+The single implementation is `app/components/ui/ExpandableSearchBar.vue`. Every search field in the storefront and backoffice uses it — the header triggers, the `/menu` search, and the backoffice filter forms. Never hand-roll a search input, and never leave a permanently expanded search field on a page.
+
+```vue
+import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
+
+<ExpandableSearchBar
+  v-model="filters.search"
+  expand-direction="left"
+  :width="300"
+  variant="soft"
+  placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
+  label="جستجوی سفارش"
+  @search="fetchOrders(true)"
+/>
+```
+
+| Aspect | Specification |
+| :--- | :--- |
+| **Anatomy** | A `40px` circular icon button (`Search`, swapping to `X` while open) that expands into a `h-10` pill containing the input and a submit icon at the far end. |
+| **Props** | `v-model` (optional, string), `expandDirection` (`left` default, `right`), `width` (panel width in px, default `280`), `variant` (`light`, `soft`, `dark`), `placeholder`, `label`, `defaultOpen`, `disabled`. |
+| **Events** | `search` fires with the trimmed value on submit (Enter or the submit icon), `update:modelValue` on every keystroke, `open` / `close` on state change. |
+| **Variants** | `light` — white surface, `--color-border-subtle` border, for light panels. `soft` — `--color-surface-soft` (`#F3F1ED`) trigger, matching backoffice form fields. `dark` — translucent white trigger for the dark storefront header; the expanded panel is always a white surface. |
+| **Direction** | `expandDirection` is physical, not logical. In this RTL product use `left` so the panel grows toward the reading direction; the inner icon and submit button mirror with it. The panel clamps to `calc(100vw - 2rem)`. |
+| **Entry motion** | Width and opacity transition over `220ms` / `160ms` `var(--ease-out)`; closing runs `200ms` / `120ms` with `visibility` deferred until the width settles. The icon cross-fades at `120ms`. No keyframes — the transition is interruptible. |
+| **Dismissal** | Clicking outside closes the bar when the field is empty; Escape closes it and returns focus to the trigger; the `X` trigger closes it explicitly. An uncontrolled bar clears its value on close, a `v-model` bar keeps it. |
+| **Accessibility** | `role="search"`, `aria-expanded` and `aria-controls` on the trigger, `aria-label` from `label`, `enterkeyhint="search"`, and `inert` on the collapsed panel so its input stays out of the tab order. |
+| **Reduced motion** | Every transition collapses to `1ms` under `prefers-reduced-motion`. |
+| **Form integration** | The component renders no `<form>`, so it nests safely inside an existing filter form. Pressing Enter emits `search` and does not submit the surrounding form. |
+
 ---
 
 ## 7. Interaction & Motion Design

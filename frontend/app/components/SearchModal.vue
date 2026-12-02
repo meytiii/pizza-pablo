@@ -26,6 +26,7 @@ watch(
   () => uiStore.isSearchOpen,
   (isOpen) => {
     if (isOpen) {
+      searchInput.value = uiStore.searchSeed
       dialogRef.value?.showModal()
     } else if (dialogRef.value?.open) {
       dialogRef.value.close()

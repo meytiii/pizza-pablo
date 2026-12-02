@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ImagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
+import { ImagePlus, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
@@ -515,19 +516,15 @@ useHead({
         <section v-if="activeTab === 'products'" class="space-y-4">
           <div class="flex flex-wrap items-end justify-between gap-3 rounded-3xl border border-[#E5E5E5] bg-white p-4">
             <form class="flex flex-1 flex-wrap items-end gap-3" @submit.prevent="fetchProductsOnly">
-              <div class="min-w-48 flex-1">
-                <label for="cat-prod-search" class="mb-1 block text-xs font-semibold text-[#525252]">جستجوی محصول</label>
-                <div class="relative">
-                  <input
-                    id="cat-prod-search"
-                    v-model="productFilters.search"
-                    type="search"
-                    placeholder="نام یا نامک"
-                    class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-2 ps-3 pe-9 text-sm"
-                  />
-                  <Search class="pointer-events-none absolute top-2.5 end-3 h-4 w-4 text-[#525252]" />
-                </div>
-              </div>
+              <ExpandableSearchBar
+                v-model="productFilters.search"
+                expand-direction="left"
+                :width="260"
+                variant="soft"
+                placeholder="نام یا نامک"
+                label="جستجوی محصول"
+                @search="fetchProductsOnly()"
+              />
               <div>
                 <label for="cat-prod-category" class="mb-1 block text-xs font-semibold text-[#525252]">دسته‌بندی</label>
                 <AnimatedDropdown

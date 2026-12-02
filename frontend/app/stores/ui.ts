@@ -4,6 +4,7 @@ export const useUiStore = defineStore('ui', {
   state: () => ({
     isMobileMenuOpen: false,
     isSearchOpen: false,
+    searchSeed: '',
     announcementDismissed: false,
     activeSection: 'home',
   }),
@@ -17,12 +18,14 @@ export const useUiStore = defineStore('ui', {
       this.isMobileMenuOpen = false
     },
 
-    toggleSearch() {
-      this.isSearchOpen = !this.isSearchOpen
+    openSearch(query = '') {
+      this.searchSeed = query
+      this.isSearchOpen = true
     },
 
     closeSearch() {
       this.isSearchOpen = false
+      this.searchSeed = ''
     },
 
     dismissAnnouncement() {

@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { ref, computed, watch, onUnmounted } from 'vue'
-import { X, Phone, KeyRound, RefreshCw, ArrowLeft } from 'lucide-vue-next'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
+import { X, Phone, RefreshCw, ArrowLeft } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useAuthStore } from '~/stores/auth'
 import { usePersian } from '~/composables/usePersian'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import OtpInput from '~/components/ui/OtpInput.vue'
 
 const authStore = useAuthStore()
 const { toPersianDigits, toEnglishDigits, formatCountdown } = usePersian()
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
+const otpInputRef = ref<InstanceType<typeof OtpInput> | null>(null)
 const step = ref<'phone' | 'otp'>('phone')
 const phone = ref('')
 const code = ref('')
@@ -96,7 +98,13 @@ const handleRequestOtp = async () => {
   }
 }
 
+const handleCodeInput = (value: string) => {
+  code.value = value
+  codeError.value = ''
+}
+
 const handleVerifyOtp = async () => {
+  if (isSubmitting.value) return
   codeError.value = ''
   const cleanedCode = toEnglishDigits(code.value).replace(/\D/g, '')
   if (cleanedCode.length !== 6) {
@@ -105,14 +113,21 @@ const handleVerifyOtp = async () => {
   }
 
   isSubmitting.value = true
+  let failed = false
   try {
     await authStore.verifyOtp(toEnglishDigits(phone.value), cleanedCode)
     stopTimer()
     toast.success('ورود با موفقیت انجام شد')
   } catch (err: any) {
     codeError.value = err?.message || 'کد تایید نامعتبر است.'
+    failed = true
   } finally {
     isSubmitting.value = false
+  }
+
+  if (failed) {
+    await nextTick()
+    otpInputRef.value?.focusFirst()
   }
 }
 </script>
@@ -150,8 +165,15 @@ const handleVerifyOtp = async () => {
             <label for="auth-phone-input" class="block text-xs font-bold text-[var(--color-text-primary)]">
               شماره موبایل <span aria-hidden="true">*</span>
             </label>
-            <div class="relative">
-              <Phone :size="16" aria-hidden="true" class="absolute start-3.5 top-4 text-[var(--color-text-muted)]" />
+            <div
+              class="flex h-12 items-center gap-2 rounded-xl border bg-white ps-3.5 pe-3.5 transition-colors duration-200 focus-within:ring-2"
+              :class="
+                phoneError
+                  ? 'border-[var(--color-danger)] focus-within:border-[var(--color-danger)] focus-within:ring-[var(--color-danger)]/20'
+                  : 'border-[var(--color-border-subtle)] focus-within:border-[var(--color-brand-red)] focus-within:ring-[var(--color-border-focus)]'
+              "
+            >
+              <Phone :size="16" aria-hidden="true" class="shrink-0 text-[var(--color-text-muted)]" />
               <input
                 id="auth-phone-input"
                 v-model="phone"
@@ -167,7 +189,7 @@ const handleVerifyOtp = async () => {
                 :aria-describedby="phoneError ? 'auth-phone-error' : 'auth-phone-hint'"
                 @input="phoneError = ''"
                 dir="ltr"
-                class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-3.5 text-sm text-[var(--color-text-primary)] text-end focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+                class="h-full min-w-0 flex-1 bg-transparent text-start text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
               />
             </div>
             <p id="auth-phone-hint" class="text-[11px] text-[var(--color-text-secondary)]">
@@ -211,7 +233,7 @@ const handleVerifyOtp = async () => {
             <span>حالت آزمایشی (شبیه‌ساز کنسول سرور): کد تایید شما </span>
             <button
               type="button"
-              @click="code = devCodeHint"
+              @click="devCodeHint && handleCodeInput(devCodeHint)"
               class="touch-target font-extrabold text-[var(--color-brand-red)] underline mx-1 px-1.5"
             >
               <bdi>{{ devCodeHint }}</bdi>
@@ -219,33 +241,20 @@ const handleVerifyOtp = async () => {
           </div>
 
           <div class="space-y-1.5">
-            <label for="auth-otp-input" class="block text-xs font-bold text-[var(--color-text-primary)]">
+            <span id="auth-otp-label" class="block text-xs font-bold text-[var(--color-text-primary)]">
               کد تایید ۶ رقمی <span aria-hidden="true">*</span>
-            </label>
-            <div class="relative">
-              <KeyRound :size="16" aria-hidden="true" class="absolute start-3.5 top-4 text-[var(--color-text-muted)]" />
-              <input
-                id="auth-otp-input"
-                v-model="code"
-                type="text"
-                name="one-time-code"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                autocorrect="off"
-                autocapitalize="none"
-                spellcheck="false"
-                enterkeyhint="done"
-                maxlength="6"
-                required
-                autofocus
-                placeholder="۱۲۳۴۵۶"
-                :aria-invalid="Boolean(codeError)"
-                :aria-describedby="codeError ? 'auth-code-error' : undefined"
-                @input="codeError = ''"
-                dir="ltr"
-                class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-3.5 text-center text-base font-bold tracking-[0.3em] text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
-              />
-            </div>
+            </span>
+            <OtpInput
+              ref="otpInputRef"
+              :model-value="code"
+              :length="6"
+              :invalid="Boolean(codeError)"
+              :disabled="isSubmitting"
+              aria-label="کد تایید ۶ رقمی"
+              aria-labelledby="auth-otp-label"
+              @update:model-value="handleCodeInput"
+              @complete="handleVerifyOtp"
+            />
             <p v-if="codeError" id="auth-code-error" role="alert" class="text-xs font-medium text-[var(--color-danger)]">
               {{ codeError }}
             </p>

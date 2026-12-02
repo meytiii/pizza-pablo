@@ -23,6 +23,7 @@ from apps.accounts.services import (
 )
 from apps.catalog.models import Product, ProductAddOn
 from apps.cms.selectors import get_restaurant_settings
+from common.audit import record_audit_log
 from common.exceptions import NotFoundError, ValidationError
 from common.redis_client import get_redis
 
@@ -1077,6 +1078,7 @@ def cancel_order_by_manager(
     order_id: int,
     manager: Customer,
     reason: str = "",
+    ip_address: str | None = None,
 ) -> Order:
     from common.exceptions import OrderStateError
 
@@ -1096,6 +1098,9 @@ def cancel_order_by_manager(
         )
     if order.payment_status == Order.PaymentStatus.REFUNDED:
         raise OrderStateError(message="این سفارش قبلاً بازپرداخت شده است.")
+
+    previous_status = order.status
+    previous_payment_status = order.payment_status
 
     order.status = Order.Status.CANCELED
     order.canceled_at = timezone.now()
@@ -1130,6 +1135,26 @@ def cancel_order_by_manager(
             ),
             order=order,
         )
+
+    record_audit_log(
+        actor=manager,
+        action="ORDER_CANCELED",
+        target_type="Order",
+        target_id=order.pk,
+        summary=(
+            f"لغو سفارش #{order.daily_number or order.pk} "
+            f"(مبلغ {order.total_amount} تومان)"
+        ),
+        changes={
+            "status": {"old": previous_status, "new": order.status},
+            "payment_status": {
+                "old": previous_payment_status,
+                "new": order.payment_status,
+            },
+            "reason": reason or "",
+        },
+        ip_address=ip_address,
+    )
 
     transaction.on_commit(
         lambda: publish_order_event(order, "order.status_changed")
@@ -1175,6 +1200,11 @@ def request_cancellation(
             message="درخواست لغو این سفارش قبلاً ثبت شده است.",
             details={"order_id": order.pk},
         )
+    if order.cancellation_rejected:
+        raise OrderStateError(
+            message="درخواست لغو این سفارش قبلاً رد شده است.",
+            details={"order_id": order.pk},
+        )
 
     order.cancellation_requested = True
     order.cancellation_request_reason = (reason or "").strip()
@@ -1189,6 +1219,94 @@ def request_cancellation(
     )
     transaction.on_commit(
         lambda: publish_order_event(order, "order.cancellation_requested")
+    )
+    return order
+
+
+@transaction.atomic
+def reject_cancellation_request(
+    *,
+    order_id: int,
+    reason: str = "",
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Order:
+    """
+    Manager rejects a customer's pending cancellation request.
+
+    Only a PAID order that is still being prepared (PROCESSING/READY) can have
+    a pending request. The customer is notified in-app and the rejection is
+    broadcast on both the POS and the per-order SSE channels.
+    """
+    from common.exceptions import OrderStateError
+
+    try:
+        order = Order.objects.select_for_update().get(pk=order_id)
+    except Order.DoesNotExist:
+        raise OrderNotFoundError()
+
+    if not order.cancellation_requested:
+        raise OrderStateError(
+            message="این سفارش درخواست لغو فعالی ندارد.",
+            details={"order_id": order.pk},
+        )
+    if order.payment_status != Order.PaymentStatus.PAID:
+        raise OrderStateError(
+            message="فقط سفارش‌های پرداخت‌شده قابل بررسی هستند.",
+            details={"payment_status": order.payment_status},
+        )
+    if order.status not in {Order.Status.PROCESSING, Order.Status.READY}:
+        raise OrderStateError(
+            message="در وضعیت فعلی سفارش امکان رد درخواست لغو وجود ندارد.",
+            details={"status": order.status},
+        )
+
+    cleaned_reason = (reason or "").strip()[:255]
+    order.cancellation_requested = False
+    order.cancellation_rejected = True
+    order.cancellation_rejection_reason = cleaned_reason
+    order.save(
+        update_fields=[
+            "cancellation_requested",
+            "cancellation_rejected",
+            "cancellation_rejection_reason",
+            "updated_at",
+        ]
+    )
+
+    message = (
+        "درخواست لغو سفارش شما تأیید نشد، زیرا آماده‌سازی سفارش آغاز شده "
+        "است."
+    )
+    if cleaned_reason:
+        message = f"{message} دلیل: {cleaned_reason}"
+
+    create_customer_notification(
+        customer=order.customer,
+        kind="SYSTEM",
+        title="درخواست لغو سفارش تأیید نشد",
+        message=message,
+        order=order,
+    )
+
+    record_audit_log(
+        actor=actor,
+        action="ORDER_CANCELLATION_REJECTED",
+        target_type="Order",
+        target_id=order.pk,
+        summary=(
+            f"رد درخواست لغو سفارش #{order.daily_number or order.pk}"
+        ),
+        changes={
+            "cancellation_requested": {"old": True, "new": False},
+            "cancellation_rejected": {"old": False, "new": True},
+            "reason": cleaned_reason,
+        },
+        ip_address=ip_address,
+    )
+
+    transaction.on_commit(
+        lambda: publish_order_event(order, "order.cancellation_rejected")
     )
     return order
 
@@ -1264,6 +1382,7 @@ def record_refund(
     manager: Customer,
     card_number: str,
     tracking_code: str,
+    ip_address: str | None = None,
 ) -> Order:
     from common.exceptions import OrderStateError
 
@@ -1303,6 +1422,25 @@ def record_refund(
             f"کد پیگیری: {tracking_code}"
         ),
         order=order,
+    )
+
+    record_audit_log(
+        actor=manager,
+        action="ORDER_REFUNDED",
+        target_type="Order",
+        target_id=order.pk,
+        summary=(
+            f"بازپرداخت سفارش #{order.daily_number or order.pk} "
+            f"(مبلغ {order.total_amount} تومان) - کد پیگیری {tracking_code}"
+        ),
+        changes={
+            "payment_status": {
+                "old": "AWAITING_REFUND",
+                "new": order.payment_status,
+            },
+            "tracking_code": tracking_code,
+        },
+        ip_address=ip_address,
     )
     return order
 
@@ -1441,7 +1579,12 @@ def _validate_promo_instance(promo: PromoCode) -> None:
 
 
 @transaction.atomic
-def create_promo_code(*, data: dict[str, Any]) -> PromoCode:
+def create_promo_code(
+    *,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> PromoCode:
     promo = PromoCode()
     _apply_promo_data(promo, data)
     _validate_promo_instance(promo)
@@ -1462,6 +1605,21 @@ def create_promo_code(*, data: dict[str, Any]) -> PromoCode:
             code="PROMO_CODE_DUPLICATE",
             details={"code": promo.code},
         )
+
+    record_audit_log(
+        actor=actor,
+        action="PROMO_CODE_CHANGED",
+        target_type="PromoCode",
+        target_id=promo.pk,
+        summary=f"ایجاد کد تخفیف {promo.code}",
+        changes={
+            "code": promo.code,
+            "discount_type": promo.discount_type,
+            "discount_value": promo.discount_value,
+            "is_active": promo.is_active,
+        },
+        ip_address=ip_address,
+    )
     return promo
 
 
@@ -1470,6 +1628,8 @@ def update_promo_code(
     *,
     promo_code_id: int,
     data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
 ) -> PromoCode:
     try:
         promo = PromoCode.objects.select_for_update().get(pk=promo_code_id)
@@ -1477,6 +1637,10 @@ def update_promo_code(
         from .exceptions import PromoCodeNotFoundError
 
         raise PromoCodeNotFoundError()
+
+    before = {
+        field: getattr(promo, field) for field in PROMO_EDITABLE_FIELDS
+    }
 
     _apply_promo_data(promo, data)
     _validate_promo_instance(promo)
@@ -1501,18 +1665,51 @@ def update_promo_code(
             code="PROMO_CODE_DUPLICATE",
             details={"code": promo.code},
         )
+
+    changes = {
+        field: {"old": before[field], "new": getattr(promo, field)}
+        for field in PROMO_EDITABLE_FIELDS
+        if before[field] != getattr(promo, field)
+    }
+    if changes:
+        record_audit_log(
+            actor=actor,
+            action="PROMO_CODE_CHANGED",
+            target_type="PromoCode",
+            target_id=promo.pk,
+            summary=f"ویرایش کد تخفیف {promo.code}",
+            changes=changes,
+            ip_address=ip_address,
+        )
     return promo
 
 
 @transaction.atomic
-def delete_promo_code(*, promo_code_id: int) -> None:
+def delete_promo_code(
+    *,
+    promo_code_id: int,
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> None:
     try:
         promo = PromoCode.objects.select_for_update().get(pk=promo_code_id)
     except PromoCode.DoesNotExist:
         from .exceptions import PromoCodeNotFoundError
 
         raise PromoCodeNotFoundError()
+    promo_code = promo.code
+    promo_id = promo.pk
     promo.delete()
+
+    record_audit_log(
+        actor=actor,
+        action="PROMO_CODE_CHANGED",
+        target_type="PromoCode",
+        target_id=promo_id,
+        summary=f"حذف کد تخفیف {promo_code}",
+        changes={"deleted": {"old": False, "new": True}},
+        ip_address=ip_address,
+    )
 
 
 # ---------------------------------------------------------------------------

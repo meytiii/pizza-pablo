@@ -79,6 +79,7 @@ class OrderListBackofficeSerializer(serializers.ModelSerializer):
             "prep_time_minutes",
             "expected_ready_at",
             "is_printed",
+            "cancellation_requested",
             "created_at",
             "paid_at",
         )
@@ -90,6 +91,9 @@ class OrderDetailBackofficeSerializer(serializers.ModelSerializer):
     items = OrderItemBackofficeSerializer(many=True)
     customer_notes = CustomerNoteSnapshotSerializer(
         source="customer.notes", many=True, read_only=True
+    )
+    refunded_by_phone = serializers.CharField(
+        source="refunded_by.phone", read_only=True, default=None
     )
 
     class Meta:
@@ -126,9 +130,12 @@ class OrderDetailBackofficeSerializer(serializers.ModelSerializer):
             "cancellation_requested",
             "cancellation_request_reason",
             "cancellation_requested_at",
+            "cancellation_rejected",
+            "cancellation_rejection_reason",
             "refund_card_number",
             "refund_tracking_code",
             "refunded_at",
+            "refunded_by_phone",
             "created_at",
             "items",
             "customer_notes",
@@ -185,6 +192,15 @@ class PrepTimeUpdateSerializer(serializers.Serializer):
 class CancelOrderSerializer(serializers.Serializer):
     reason = serializers.CharField(
         required=False, allow_blank=True, default=""
+    )
+
+
+class RejectCancellationSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=255,
+        default="",
     )
 
 
@@ -288,3 +304,43 @@ class SalesAnalyticsSerializer(SalesAnalyticsKPISerializer):
     least_selling_products = LeastSellingProductSerializer(many=True)
     peak_hours = PeakHourSerializer(many=True)
     daily_trend = DailyTrendSerializer(many=True)
+
+
+# ---------------------------------------------------------------------------
+# Daily shift / reconciliation
+# ---------------------------------------------------------------------------
+class ReconciliationOrderSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    daily_number = serializers.IntegerField(allow_null=True)
+    customer_phone = serializers.CharField()
+    total_amount = serializers.IntegerField()
+    status = serializers.CharField()
+    payment_status = serializers.CharField()
+    refund_card_number = serializers.CharField(allow_blank=True)
+    refund_tracking_code = serializers.CharField(allow_blank=True)
+    refunded_by_phone = serializers.CharField(allow_null=True)
+    refunded_at = serializers.DateTimeField(allow_null=True)
+    canceled_at = serializers.DateTimeField(allow_null=True)
+
+
+class CollectedBreakdownSerializer(serializers.Serializer):
+    subtotal = serializers.IntegerField()
+    delivery_fee = serializers.IntegerField()
+    packaging_fee = serializers.IntegerField()
+    promo_discount = serializers.IntegerField()
+    reward_discount = serializers.IntegerField()
+
+
+class DailyReconciliationSerializer(serializers.Serializer):
+    date = serializers.DateField()
+    collected_today_count = serializers.IntegerField()
+    collected_today_amount = serializers.IntegerField()
+    collected_breakdown = CollectedBreakdownSerializer()
+    refunded_today_count = serializers.IntegerField()
+    refunded_today_amount = serializers.IntegerField()
+    refunded_orders = ReconciliationOrderSerializer(many=True)
+    net_today_amount = serializers.IntegerField()
+    awaiting_refund_count = serializers.IntegerField()
+    awaiting_refund_total_amount = serializers.IntegerField()
+    awaiting_refund_orders = ReconciliationOrderSerializer(many=True)
+    unpaid_canceled_today_count = serializers.IntegerField()

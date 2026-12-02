@@ -8,7 +8,9 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.accounts import selectors, services
+from common.audit import get_client_ip
 from common.openapi import pagination_parameters
+from common.permissions import IsManagerOnly
 from common.serializers import ErrorEnvelopeSerializer
 from common.views import BackofficeAPIView
 
@@ -22,6 +24,7 @@ from .serializers import (
 
 
 class RewardTemplateListCreateView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
     @extend_schema(
         tags=["Backoffice — Rewards"],
         operation_id="backoffice_reward_templates_list",
@@ -79,6 +82,7 @@ class RewardTemplateListCreateView(BackofficeAPIView):
 
 
 class RewardTemplateDetailView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
     @extend_schema(
         tags=["Backoffice — Rewards"],
         operation_id="backoffice_reward_templates_detail",
@@ -135,6 +139,7 @@ class RewardTemplateDetailView(BackofficeAPIView):
 
 
 class RewardAssignView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
     @extend_schema(
         tags=["Backoffice — Rewards"],
         operation_id="backoffice_rewards_assign",
@@ -159,6 +164,7 @@ class RewardAssignView(BackofficeAPIView):
             duration_days=serializer.validated_data.get("duration_days"),
             max_uses=serializer.validated_data.get("max_uses"),
             send_sms=serializer.validated_data.get("send_sms", False),
+            ip_address=get_client_ip(request._request),
         )
         return Response(
             {
@@ -170,6 +176,7 @@ class RewardAssignView(BackofficeAPIView):
 
 
 class CustomerRewardRevokeView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
     @extend_schema(
         tags=["Backoffice — Rewards"],
         operation_id="backoffice_customer_rewards_revoke",
@@ -183,5 +190,9 @@ class CustomerRewardRevokeView(BackofficeAPIView):
         },
     )
     def post(self, request: Request, pk: int) -> Response:
-        reward = services.revoke_customer_reward(reward_id=pk)
+        reward = services.revoke_customer_reward(
+            reward_id=pk,
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         return Response(CustomerRewardSerializer(reward).data)

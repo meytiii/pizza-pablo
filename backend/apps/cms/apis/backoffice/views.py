@@ -29,7 +29,8 @@ from apps.cms.services import (
     upsert_site_section,
     update_media_asset,
 )
-from common.permissions import IsStaffUser
+from common.audit import get_client_ip
+from common.permissions import IsManagerOrCashierReadOnly
 from common.serializers import ErrorEnvelopeSerializer
 
 from .serializers import (
@@ -44,7 +45,7 @@ from .serializers import (
 
 
 class RestaurantSettingsView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
 
     @extend_schema(
         tags=["Backoffice — CMS"],
@@ -81,12 +82,16 @@ class RestaurantSettingsView(BackofficeAPIView):
             partial=True,
         )
         serializer.is_valid(raise_exception=True)
-        updated = update_restaurant_settings(data=serializer.validated_data)
+        updated = update_restaurant_settings(
+            data=serializer.validated_data,
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         return Response(RestaurantSettingsSerializer(updated).data)
 
 
 class SiteSectionListView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
 
     @extend_schema(
         tags=["Backoffice — CMS"],
@@ -103,7 +108,7 @@ class SiteSectionListView(BackofficeAPIView):
 
 
 class SiteSectionDetailView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
 
     @extend_schema(
         tags=["Backoffice — CMS"],
@@ -144,7 +149,7 @@ class SiteSectionDetailView(BackofficeAPIView):
 
 
 class MediaAssetListCreateView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [MultiPartParser, FormParser]
 
     @extend_schema(
@@ -197,7 +202,7 @@ class MediaAssetListCreateView(BackofficeAPIView):
 
 
 class MediaAssetDetailView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     @extend_schema(

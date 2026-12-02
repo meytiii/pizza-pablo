@@ -6,9 +6,15 @@ import re
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
+from django.contrib.auth import SESSION_KEY
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.sessions.models import Session
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
+from common.audit import record_audit_log
 from common.cache import make_cache_key
 from common.exceptions import NotFoundError, PermissionDeniedError, ValidationError
 
@@ -17,8 +23,10 @@ from .constants import CUSTOMER_EDITABLE_FIELDS
 from .exceptions import (
     AccountBlockedError,
     AccountInactiveError,
+    LastManagerProtected,
     OTPExpiredError,
     OTPInvalidError,
+    SelfModificationForbidden,
 )
 from .models import (
     Customer,
@@ -362,6 +370,8 @@ def update_customer(
     *,
     customer_id: int,
     data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
 ) -> Customer:
     try:
         customer = Customer.objects.select_for_update().get(pk=customer_id)
@@ -371,15 +381,48 @@ def update_customer(
             code="CUSTOMER_NOT_FOUND",
         )
 
+    if (customer.is_staff or customer.is_superuser) and {
+        "is_blocked",
+        "is_active",
+    } & set(data):
+        raise ValidationError(
+            message=(
+                "تغییر وضعیت مسدودی یا فعال‌بودن حساب‌های کارکنان از طریق "
+                "CRM مجاز نیست."
+            ),
+            code="STAFF_ACCOUNT_PROTECTED",
+            details={
+                "customer_id": "حساب کارکنان از طریق CRM قابل مسدودسازی نیست."
+            },
+        )
+
+    changes: dict[str, Any] = {}
     for field in data:
         if field not in CUSTOMER_EDITABLE_FIELDS:
             raise ValidationError(
                 message=f"فیلد قابل ویرایش نیست: {field}",
                 details={field: "این فیلد قابل ویرایش نیست."},
             )
+        old_value = getattr(customer, field)
+        if old_value != data[field]:
+            changes[field] = {"old": old_value, "new": data[field]}
         setattr(customer, field, data[field])
 
     customer.save(update_fields=list(data.keys()) + ["updated_at"])
+
+    if changes and {"is_blocked", "is_active"} & set(changes):
+        record_audit_log(
+            actor=actor,
+            action="CUSTOMER_BLOCK_CHANGED",
+            target_type="Customer",
+            target_id=customer.pk,
+            summary=(
+                f"تغییر وضعیت حساب مشتری {customer.phone}: "
+                f"مسدود={customer.is_blocked}، فعال={customer.is_active}"
+            ),
+            changes=changes,
+            ip_address=ip_address,
+        )
     return customer
 
 
@@ -794,6 +837,7 @@ def assign_reward_template(
     duration_days: int | None = None,
     max_uses: int | None = None,
     send_sms: bool = False,
+    ip_address: str | None = None,
 ) -> list[CustomerReward]:
     """Assign a reward to many customers, with notification and optional SMS."""
     try:
@@ -870,6 +914,23 @@ def assign_reward_template(
                 )
             )
 
+    record_audit_log(
+        actor=assigned_by,
+        action="REWARD_ASSIGNED",
+        target_type="RewardTemplate",
+        target_id=template.pk,
+        summary=(
+            f"اعطای جایزه «{template.title}» به {len(created)} مشتری"
+        ),
+        changes={
+            "customer_ids": [reward.customer_id for reward in created],
+            "count": len(created),
+            "valid_until": valid_until.isoformat(),
+            "max_uses": uses,
+        },
+        ip_address=ip_address,
+    )
+
     logger.info(
         "Reward template %s assigned to %s customers.",
         template.pk,
@@ -879,7 +940,12 @@ def assign_reward_template(
 
 
 @transaction.atomic
-def revoke_customer_reward(*, reward_id: int) -> CustomerReward:
+def revoke_customer_reward(
+    *,
+    reward_id: int,
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> CustomerReward:
     """Deactivate an assigned reward (idempotent)."""
     try:
         reward = CustomerReward.objects.select_for_update().get(pk=reward_id)
@@ -892,4 +958,321 @@ def revoke_customer_reward(*, reward_id: int) -> CustomerReward:
     if reward.is_active:
         reward.is_active = False
         reward.save(update_fields=["is_active", "updated_at"])
+        record_audit_log(
+            actor=actor,
+            action="REWARD_REVOKED",
+            target_type="CustomerReward",
+            target_id=reward.pk,
+            summary=(
+                f"لغو جایزه «{reward.template.title}» برای مشتری "
+                f"{reward.customer.phone}"
+            ),
+            changes={"is_active": {"old": True, "new": False}},
+            ip_address=ip_address,
+        )
     return reward
+
+
+# ---------------------------------------------------------------------------
+# Staff management (Backoffice)
+# ---------------------------------------------------------------------------
+STAFF_UPDATE_FIELDS: frozenset[str] = frozenset(
+    {"full_name", "staff_role", "is_active", "is_blocked"}
+)
+_PRIVILEGED_STAFF_FIELDS: frozenset[str] = frozenset(
+    {"staff_role", "is_active", "is_blocked"}
+)
+
+
+def _validate_password_strength(password: str) -> None:
+    if not password or len(password) < 8:
+        raise ValidationError(
+            message="رمز عبور باید حداقل ۸ کاراکتر باشد.",
+            code="WEAK_PASSWORD",
+            details={"password": "رمز عبور باید حداقل ۸ کاراکتر باشد."},
+        )
+    try:
+        validate_password(password)
+    except DjangoValidationError as exc:
+        raise ValidationError(
+            message="رمز عبور انتخابی به اندازه کافی قوی نیست.",
+            code="WEAK_PASSWORD",
+            details={"password": list(exc.messages)},
+        )
+
+
+def _validate_staff_role(role: str) -> str:
+    if role not in Customer.StaffRole.values:
+        raise ValidationError(
+            message="نقش کارمند نامعتبر است.",
+            code="INVALID_STAFF_ROLE",
+            details={"staff_role": role},
+        )
+    return role
+
+
+def _invalidate_staff_sessions(staff_id: int) -> None:
+    """Delete every live Django session that belongs to ``staff_id``.
+
+    Session rows store the user id inside the encoded payload, so each row is
+    decoded; malformed or foreign sessions are skipped.
+    """
+    now = timezone.now()
+    for session in Session.objects.filter(expire_date__gte=now):
+        try:
+            payload = session.get_decoded()
+        except Exception:  # corrupt/legacy session payload
+            continue
+        if payload.get(SESSION_KEY) == str(staff_id):
+            session.delete()
+
+
+def _is_effective_manager(staff: Customer) -> bool:
+    return staff.is_superuser or staff.staff_role == Customer.StaffRole.MANAGER
+
+
+def _would_remove_last_manager(
+    *, staff: Customer, new_role: str, new_active: bool, new_blocked: bool
+) -> bool:
+    """True when the change would leave no usable manager behind."""
+    if not _is_effective_manager(staff):
+        return False
+    still_manager = (
+        (staff.is_superuser or new_role == Customer.StaffRole.MANAGER)
+        and new_active
+        and not new_blocked
+    )
+    if still_manager:
+        return False
+    return not (
+        Customer.objects.filter(
+            is_staff=True, is_active=True, is_blocked=False
+        )
+        .exclude(pk=staff.pk)
+        .filter(
+            Q(is_superuser=True) | Q(staff_role=Customer.StaffRole.MANAGER)
+        )
+        .exists()
+    )
+
+
+@transaction.atomic
+def create_staff_account(
+    *,
+    phone: str,
+    password: str,
+    staff_role: str = Customer.StaffRole.MANAGER,
+    full_name: str = "",
+    confirm_promotion: bool = False,
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Customer:
+    """Create a staff account, or promote a customer after explicit consent."""
+    normalized = normalize_phone(phone)
+    role = _validate_staff_role(staff_role)
+    _validate_password_strength(password)
+    cleaned_name = (full_name or "").strip()
+
+    existing = Customer.objects.filter(phone=normalized).first()
+    if existing is not None:
+        if existing.is_staff:
+            raise ValidationError(
+                message="این شماره قبلاً به عنوان کارمند ثبت شده است.",
+                code="STAFF_ALREADY_EXISTS",
+                details={"phone": normalized},
+            )
+        if not confirm_promotion:
+            raise ValidationError(
+                message=(
+                    "این شماره متعلق به یک مشتری است. برای ارتقا به کارمند، "
+                    "تأیید صریح لازم است."
+                ),
+                code="STAFF_PROMOTION_REQUIRES_CONFIRMATION",
+                details={"phone": normalized},
+            )
+        staff = existing
+        promoted = True
+    else:
+        staff = Customer(phone=normalized)
+        promoted = False
+
+    staff.full_name = cleaned_name or staff.full_name
+    staff.staff_role = role
+    staff.is_staff = True
+    staff.is_active = True
+    staff.is_blocked = False
+    staff.set_password(password)
+    staff.save()
+
+    record_audit_log(
+        actor=actor,
+        action="STAFF_CREATED",
+        target_type="Staff",
+        target_id=staff.pk,
+        summary=(
+            f"{'ارتقای حساب مشتری' if promoted else 'ایجاد حساب کارمند'} "
+            f"{staff.phone} با نقش {staff.get_staff_role_display()}"
+        ),
+        changes={
+            "phone": normalized,
+            "staff_role": role,
+            "promoted": promoted,
+        },
+        ip_address=ip_address,
+    )
+    return staff
+
+
+@transaction.atomic
+def update_staff_account(
+    *,
+    staff_id: int,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Customer:
+    """Update a staff member, enforcing self and last-manager protections."""
+    try:
+        staff = Customer.objects.select_for_update().get(
+            pk=staff_id, is_staff=True
+        )
+    except Customer.DoesNotExist:
+        raise NotFoundError(
+            message="حساب کارمند یافت نشد.",
+            code="STAFF_NOT_FOUND",
+        )
+
+    unknown = sorted(set(data) - STAFF_UPDATE_FIELDS)
+    if unknown:
+        raise ValidationError(
+            message=f"فیلد قابل ویرایش نیست: {unknown[0]}",
+            details={unknown[0]: "این فیلد قابل ویرایش نیست."},
+        )
+    if not data:
+        return staff
+
+    if "staff_role" in data:
+        _validate_staff_role(data["staff_role"])
+
+    changes: dict[str, Any] = {}
+    for field, value in data.items():
+        old_value = getattr(staff, field)
+        if old_value != value:
+            changes[field] = {"old": old_value, "new": value}
+
+    if not changes:
+        return staff
+
+    if (
+        actor is not None
+        and actor.pk == staff.pk
+        and set(changes) & _PRIVILEGED_STAFF_FIELDS
+    ):
+        raise SelfModificationForbidden()
+
+    new_role = data.get("staff_role", staff.staff_role)
+    new_active = data.get("is_active", staff.is_active)
+    new_blocked = data.get("is_blocked", staff.is_blocked)
+
+    if _would_remove_last_manager(
+        staff=staff,
+        new_role=new_role,
+        new_active=new_active,
+        new_blocked=new_blocked,
+    ):
+        raise LastManagerProtected()
+
+    for field, value in data.items():
+        setattr(staff, field, value)
+
+    staff.save(update_fields=list(data.keys()) + ["updated_at"])
+
+    if not staff.is_active or staff.is_blocked:
+        _invalidate_staff_sessions(staff.pk)
+
+    record_audit_log(
+        actor=actor,
+        action="STAFF_UPDATED",
+        target_type="Staff",
+        target_id=staff.pk,
+        summary=f"به‌روزرسانی حساب کارمند {staff.phone}",
+        changes=changes,
+        ip_address=ip_address,
+    )
+    return staff
+
+
+@transaction.atomic
+def reset_staff_password(
+    *,
+    staff_id: int,
+    new_password: str,
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Customer:
+    """Manager-initiated password reset for another staff account."""
+    try:
+        staff = Customer.objects.select_for_update().get(
+            pk=staff_id, is_staff=True
+        )
+    except Customer.DoesNotExist:
+        raise NotFoundError(
+            message="حساب کارمند یافت نشد.",
+            code="STAFF_NOT_FOUND",
+        )
+
+    _validate_password_strength(new_password)
+    staff.set_password(new_password)
+    staff.save(update_fields=["password", "updated_at"])
+    _invalidate_staff_sessions(staff.pk)
+
+    record_audit_log(
+        actor=actor,
+        action="STAFF_PASSWORD_RESET",
+        target_type="Staff",
+        target_id=staff.pk,
+        summary=f"بازنشانی رمز عبور کارمند {staff.phone}",
+        changes={},
+        ip_address=ip_address,
+    )
+    return staff
+
+
+@transaction.atomic
+def change_staff_password(
+    *,
+    staff: Customer,
+    current_password: str,
+    new_password: str,
+    ip_address: str | None = None,
+) -> Customer:
+    """Self-service password change; the current password must be verified."""
+    locked = Customer.objects.select_for_update().get(pk=staff.pk)
+
+    if not locked.check_password(current_password or ""):
+        raise ValidationError(
+            message="رمز عبور فعلی صحیح نیست.",
+            code="CURRENT_PASSWORD_INVALID",
+            details={"current_password": "رمز عبور فعلی صحیح نیست."},
+        )
+    if current_password == new_password:
+        raise ValidationError(
+            message="رمز عبور جدید باید با رمز فعلی متفاوت باشد.",
+            code="PASSWORD_UNCHANGED",
+            details={"new_password": "رمز عبور جدید تکراری است."},
+        )
+
+    _validate_password_strength(new_password)
+    locked.set_password(new_password)
+    locked.save(update_fields=["password", "updated_at"])
+
+    record_audit_log(
+        actor=locked,
+        action="STAFF_PASSWORD_CHANGED",
+        target_type="Staff",
+        target_id=locked.pk,
+        summary=f"تغییر رمز عبور توسط کارمند {locked.phone}",
+        changes={},
+        ip_address=ip_address,
+    )
+    return locked

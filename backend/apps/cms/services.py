@@ -3,13 +3,14 @@ from __future__ import annotations
 import logging
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.db import transaction
 from PIL import Image
 
+from common.audit import record_audit_log
 from common.cache import make_cache_key
 
 from .constants import ALLOWED_SITE_SECTION_KEYS
@@ -20,6 +21,9 @@ from .selectors import (
     SETTINGS_CACHE_KEY,
     _site_section_cache_key,
 )
+
+if TYPE_CHECKING:
+    from apps.accounts.models import Customer
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +49,20 @@ _EDITABLE_SETTINGS_FIELDS: frozenset[str] = frozenset(
 )
 
 
+def _json_safe(value: Any) -> Any:
+    """Coerce ``time``/``date`` values so JSONField accepts them."""
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
+
+
 @transaction.atomic
-def update_restaurant_settings(*, data: dict[str, Any]) -> RestaurantSettings:
+def update_restaurant_settings(
+    *,
+    data: dict[str, Any],
+    actor: "Customer | None" = None,
+    ip_address: str | None = None,
+) -> RestaurantSettings:
     """Update the singleton settings; validate then persist."""
     if not data:
         # Never assume the seeded row exists (old databases, manual restores).
@@ -63,7 +79,14 @@ def update_restaurant_settings(*, data: dict[str, Any]) -> RestaurantSettings:
     RestaurantSettings.objects.get_or_create(pk=1)
     instance = RestaurantSettings.objects.select_for_update().get(pk=1)
 
+    changes: dict[str, Any] = {}
     for field, value in data.items():
+        old_value = getattr(instance, field)
+        if old_value != value:
+            changes[field] = {
+                "old": _json_safe(old_value),
+                "new": _json_safe(value),
+            }
         setattr(instance, field, value)
 
     if instance.open_time == instance.close_time:
@@ -76,6 +99,20 @@ def update_restaurant_settings(*, data: dict[str, Any]) -> RestaurantSettings:
     if "updated_at" not in update_fields:
         update_fields.append("updated_at")
     instance.save(update_fields=update_fields)
+
+    if changes:
+        record_audit_log(
+            actor=actor,
+            action="SETTINGS_UPDATED",
+            target_type="RestaurantSettings",
+            target_id=instance.pk,
+            summary=(
+                "به‌روزرسانی تنظیمات رستوران "
+                f"({', '.join(sorted(changes))})"
+            ),
+            changes=changes,
+            ip_address=ip_address,
+        )
 
     transaction.on_commit(lambda: cache.delete(SETTINGS_CACHE_KEY))
     return instance

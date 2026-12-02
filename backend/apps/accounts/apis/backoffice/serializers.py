@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from apps.accounts import selectors
 from apps.accounts.models import (
+    AuditLog,
     Customer,
     CustomerAddress,
     CustomerNote,
@@ -11,6 +12,7 @@ from apps.accounts.models import (
     RewardTemplate,
 )
 from apps.catalog.models import Product
+from apps.orders.models import Order
 
 
 class CustomerListSerializer(serializers.ModelSerializer):
@@ -105,6 +107,21 @@ class CustomerNoteCreateSerializer(serializers.Serializer):
     text = serializers.CharField(allow_blank=False, trim_whitespace=True)
 
 
+class CustomerOrderSummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Order
+        fields = (
+            "id",
+            "daily_number",
+            "status",
+            "payment_status",
+            "delivery_type",
+            "total_amount",
+            "created_at",
+        )
+        read_only_fields = fields
+
+
 class CustomerDetailSerializer(serializers.Serializer):
     id = serializers.IntegerField(source="customer.id")
     phone = serializers.CharField(source="customer.phone")
@@ -122,6 +139,7 @@ class CustomerDetailSerializer(serializers.Serializer):
 
     addresses = CustomerAddressBackofficeSerializer(many=True)
     notes = CustomerNoteSerializer(many=True)
+    recent_orders = CustomerOrderSummarySerializer(many=True)
 
     orders_count = serializers.IntegerField()
     completed_orders_count = serializers.IntegerField()
@@ -145,6 +163,8 @@ class StaffLoginSerializer(serializers.Serializer):
 
 
 class StaffProfileSerializer(serializers.ModelSerializer):
+    staff_role = serializers.SerializerMethodField()
+
     class Meta:
         model = Customer
         fields = (
@@ -153,9 +173,13 @@ class StaffProfileSerializer(serializers.ModelSerializer):
             "full_name",
             "is_staff",
             "is_superuser",
+            "staff_role",
             "date_joined",
         )
         read_only_fields = fields
+
+    def get_staff_role(self, obj: Customer) -> str:
+        return obj.effective_staff_role
 
 
 class StaffLoginResponseSerializer(serializers.Serializer):
@@ -331,3 +355,115 @@ class SubscriptionIssueResponseSerializer(serializers.Serializer):
     full_name = serializers.CharField(allow_blank=True)
     subscription_code = serializers.CharField(allow_null=True)
     subscription_issued_at = serializers.DateTimeField(allow_null=True)
+
+
+# ---------------------------------------------------------------------------
+# Staff management
+# ---------------------------------------------------------------------------
+class StaffListSerializer(serializers.ModelSerializer):
+    staff_role = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Customer
+        fields = (
+            "id",
+            "phone",
+            "full_name",
+            "staff_role",
+            "is_active",
+            "is_blocked",
+            "is_superuser",
+            "last_login",
+            "date_joined",
+        )
+        read_only_fields = fields
+
+    def get_staff_role(self, obj: Customer) -> str:
+        return obj.effective_staff_role
+
+
+class StaffListResponseSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.CharField(allow_null=True)
+    previous = serializers.CharField(allow_null=True)
+    results = StaffListSerializer(many=True)
+
+
+class StaffCreateSerializer(serializers.Serializer):
+    phone = serializers.CharField(max_length=20)
+    full_name = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, default=""
+    )
+    password = serializers.CharField(max_length=128, write_only=True)
+    staff_role = serializers.ChoiceField(
+        choices=Customer.StaffRole.choices,
+        default=Customer.StaffRole.MANAGER,
+    )
+    #: Required only when the phone belongs to an existing customer account.
+    confirm_promotion = serializers.BooleanField(default=False)
+
+
+class StaffUpdateSerializer(serializers.Serializer):
+    full_name = serializers.CharField(
+        max_length=255, required=False, allow_blank=True
+    )
+    staff_role = serializers.ChoiceField(
+        choices=Customer.StaffRole.choices, required=False
+    )
+    is_active = serializers.BooleanField(required=False)
+    is_blocked = serializers.BooleanField(required=False)
+
+    def validate(self, attrs: dict) -> dict:
+        if not attrs:
+            raise serializers.ValidationError(
+                {"detail": "حداقل یک فیلد برای ویرایش لازم است."}
+            )
+        return attrs
+
+
+class StaffPasswordResetSerializer(serializers.Serializer):
+    new_password = serializers.CharField(max_length=128, write_only=True)
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(max_length=128, write_only=True)
+    new_password = serializers.CharField(max_length=128, write_only=True)
+
+
+# ---------------------------------------------------------------------------
+# Audit log
+# ---------------------------------------------------------------------------
+class AuditLogQuerySerializer(serializers.Serializer):
+    action = serializers.CharField(required=False, allow_blank=True)
+    target_type = serializers.CharField(required=False, allow_blank=True)
+    target_id = serializers.CharField(required=False, allow_blank=True)
+    actor_id = serializers.IntegerField(required=False, min_value=1)
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    actor_id = serializers.IntegerField(read_only=True, allow_null=True)
+
+    class Meta:
+        model = AuditLog
+        fields = (
+            "id",
+            "actor_id",
+            "actor_phone_snapshot",
+            "action",
+            "target_type",
+            "target_id",
+            "summary",
+            "changes",
+            "ip_address",
+            "created_at",
+        )
+        read_only_fields = fields
+
+
+class AuditLogListResponseSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.CharField(allow_null=True)
+    previous = serializers.CharField(allow_null=True)
+    results = AuditLogSerializer(many=True)

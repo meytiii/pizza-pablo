@@ -89,6 +89,8 @@ class Order(BaseModel):
     cancellation_requested = models.BooleanField(default=False, db_index=True)
     cancellation_request_reason = models.TextField(blank=True)
     cancellation_requested_at = models.DateTimeField(null=True, blank=True)
+    cancellation_rejected = models.BooleanField(default=False, db_index=True)
+    cancellation_rejection_reason = models.CharField(max_length=255, blank=True)
     canceled_by = models.ForeignKey(
         "accounts.Customer",
         on_delete=models.SET_NULL,
@@ -130,7 +132,7 @@ class PromoCode(BaseModel):
         PERCENTAGE = "PERCENTAGE", "Percentage"
         FIXED = "FIXED", "Fixed amount"
 
-    code = models.CharField(max_length=50, unique=True, db_index=True)
+    code = models.CharField(max_length=50, db_index=True)
     discount_type = models.CharField(
         max_length=16,
         choices=DiscountType.choices,
@@ -147,6 +149,13 @@ class PromoCode(BaseModel):
     is_active = models.BooleanField(default=True, db_index=True)
 
     class Meta(BaseModel.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["code"],
+                condition=models.Q(deleted_at__isnull=True),
+                name="unique_active_promo_code",
+            ),
+        ]
         verbose_name = "Promo Code"
         verbose_name_plural = "Promo Codes"
 

@@ -23,6 +23,10 @@ urlpatterns = [
         "analytics/",
         include("apps.orders.apis.backoffice.analytics_urls"),
     ),
+    path(
+        "reports/",
+        include("apps.orders.apis.backoffice.report_urls"),
+    ),
     # Accounts owns /auth/..., /crm/customers/... and /customers/... itself.
     path("", include("apps.accounts.apis.backoffice.urls")),
     path(

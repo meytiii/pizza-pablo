@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.utils.dateparse import parse_date
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
@@ -14,8 +15,14 @@ from common.views import BackofficeAPIView
 from apps.orders import selectors, services
 from apps.orders.models import Order
 from apps.orders.sse import POS_CHANNEL, make_sse_response
+from common.audit import get_client_ip
+from common.exceptions import ValidationError
 from common.openapi import pagination_parameters
-from common.permissions import IsStaffUser
+from common.permissions import (
+    IsCashierOrAbove,
+    IsKitchenOrAbove,
+    IsManagerOnly,
+)
 from common.serializers import ErrorEnvelopeSerializer
 
 from .serializers import (
@@ -27,14 +34,40 @@ from .serializers import (
     PrepTimeUpdateSerializer,
     PromoCodeListResponseSerializer,
     PromoCodeSerializer,
+    RejectCancellationSerializer,
     RecordRefundSerializer,
     SalesAnalyticsQuerySerializer,
     SalesAnalyticsSerializer,
+    DailyReconciliationSerializer,
 )
 
 
+def _parse_bool(value: str | None) -> bool | None:
+    if value is None or value == "":
+        return None
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes"}:
+        return True
+    if normalized in {"0", "false", "no"}:
+        return False
+    return None
+
+
+def _parse_int(value: str | None, *, field: str) -> int | None:
+    if value is None or value == "":
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise ValidationError(
+            message=f"مقدار {field} باید عدد صحیح باشد.",
+            code="VALIDATION_ERROR",
+            details={field: value},
+        )
+
+
 class OrderListView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsCashierOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -64,12 +97,30 @@ class OrderListView(BackofficeAPIView):
             OpenApiParameter(
                 "date_from",
                 OpenApiTypes.DATE,
-                description="Inclusive lower bound (ISO date).",
+                description="Inclusive lower bound (ISO date, Tehran time).",
             ),
             OpenApiParameter(
                 "date_to",
                 OpenApiTypes.DATE,
-                description="Inclusive upper bound (ISO date).",
+                description=(
+                    "Inclusive upper bound (ISO date, Tehran time); the whole "
+                    "end date is included."
+                ),
+            ),
+            OpenApiParameter(
+                "customer_id",
+                OpenApiTypes.INT,
+                description="Exact customer id filter.",
+            ),
+            OpenApiParameter(
+                "cancellation_requested",
+                OpenApiTypes.BOOL,
+                description="Filter orders awaiting a cancellation decision.",
+            ),
+            OpenApiParameter(
+                "is_printed",
+                OpenApiTypes.BOOL,
+                description="Filter by receipt printing status.",
             ),
             *pagination_parameters(),
         ],
@@ -87,6 +138,14 @@ class OrderListView(BackofficeAPIView):
             search=request.query_params.get("search"),
             date_from=request.query_params.get("date_from"),
             date_to=request.query_params.get("date_to"),
+            customer_id=_parse_int(
+                request.query_params.get("customer_id"),
+                field="customer_id",
+            ),
+            cancellation_requested=_parse_bool(
+                request.query_params.get("cancellation_requested")
+            ),
+            is_printed=_parse_bool(request.query_params.get("is_printed")),
         )
         paginator = LimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
@@ -96,7 +155,7 @@ class OrderListView(BackofficeAPIView):
 
 
 class OrderDetailView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsKitchenOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -115,7 +174,7 @@ class OrderDetailView(BackofficeAPIView):
 
 
 class LiveOrdersView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsKitchenOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -133,7 +192,7 @@ class LiveOrdersView(BackofficeAPIView):
 
 
 class MarkReadyView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsKitchenOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -155,7 +214,7 @@ class MarkReadyView(BackofficeAPIView):
 
 
 class MarkCompletedView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsKitchenOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -177,7 +236,7 @@ class MarkCompletedView(BackofficeAPIView):
 
 
 class MarkPrintedView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsKitchenOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -198,7 +257,7 @@ class MarkPrintedView(BackofficeAPIView):
 
 
 class CancelOrderView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsCashierOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -222,13 +281,45 @@ class CancelOrderView(BackofficeAPIView):
             order_id=pk,
             manager=request.user,
             reason=serializer.validated_data.get("reason", ""),
+            ip_address=get_client_ip(request._request),
+        )
+        order = selectors.get_order_backoffice(pk)
+        return Response(OrderDetailBackofficeSerializer(order).data)
+
+
+class RejectCancellationView(BackofficeAPIView):
+    permission_classes = [IsCashierOrAbove]
+
+    @extend_schema(
+        tags=["Backoffice — Orders"],
+        operation_id="backoffice_order_reject_cancellation",
+        summary="Reject a customer cancellation request",
+        request=RejectCancellationSerializer,
+        responses={
+            200: OrderDetailBackofficeSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+            409: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request, pk: int) -> Response:
+        serializer = RejectCancellationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.reject_cancellation_request(
+            order_id=pk,
+            reason=serializer.validated_data.get("reason", ""),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         order = selectors.get_order_backoffice(pk)
         return Response(OrderDetailBackofficeSerializer(order).data)
 
 
 class UpdatePrepTimeView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsKitchenOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -257,7 +348,7 @@ class UpdatePrepTimeView(BackofficeAPIView):
 
 
 class RecordRefundView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOnly]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -282,6 +373,7 @@ class RecordRefundView(BackofficeAPIView):
             manager=request.user,
             card_number=serializer.validated_data["card_number"],
             tracking_code=serializer.validated_data["tracking_code"],
+            ip_address=get_client_ip(request._request),
         )
         order = selectors.get_order_backoffice(pk)
         return Response(
@@ -291,7 +383,7 @@ class RecordRefundView(BackofficeAPIView):
 
 
 class LiveOrdersStreamView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsKitchenOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],
@@ -313,19 +405,8 @@ class LiveOrdersStreamView(BackofficeAPIView):
 # ---------------------------------------------------------------------------
 # Promo codes
 # ---------------------------------------------------------------------------
-def _parse_bool(value: str | None) -> bool | None:
-    if value is None or value == "":
-        return None
-    normalized = value.strip().lower()
-    if normalized in {"1", "true", "yes"}:
-        return True
-    if normalized in {"0", "false", "no"}:
-        return False
-    return None
-
-
 class PromoCodeListCreateView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOnly]
 
     @extend_schema(
         tags=["Backoffice — Promo Codes"],
@@ -381,7 +462,9 @@ class PromoCodeListCreateView(BackofficeAPIView):
         serializer = PromoCodeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         promo = services.create_promo_code(
-            data=dict(serializer.validated_data)
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         return Response(
             PromoCodeSerializer(promo).data,
@@ -390,7 +473,7 @@ class PromoCodeListCreateView(BackofficeAPIView):
 
 
 class PromoCodeDetailView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOnly]
 
     @extend_schema(
         tags=["Backoffice — Promo Codes"],
@@ -430,6 +513,8 @@ class PromoCodeDetailView(BackofficeAPIView):
         promo = services.update_promo_code(
             promo_code_id=pk,
             data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         promo = selectors.get_promo_code(promo.pk)
         return Response(PromoCodeSerializer(promo).data)
@@ -446,7 +531,11 @@ class PromoCodeDetailView(BackofficeAPIView):
         },
     )
     def delete(self, request: Request, pk: int) -> Response:
-        services.delete_promo_code(promo_code_id=pk)
+        services.delete_promo_code(
+            promo_code_id=pk,
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -454,7 +543,7 @@ class PromoCodeDetailView(BackofficeAPIView):
 # Sales analytics
 # ---------------------------------------------------------------------------
 class SalesAnalyticsView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOnly]
 
     @extend_schema(
         tags=["Backoffice — Analytics"],
@@ -494,3 +583,42 @@ class SalesAnalyticsView(BackofficeAPIView):
             date_to=data.get("date_to"),
         )
         return Response(result)
+
+
+# ---------------------------------------------------------------------------
+# Daily shift / reconciliation
+# ---------------------------------------------------------------------------
+class DailyReconciliationView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
+
+    @extend_schema(
+        tags=["Backoffice — Reports"],
+        operation_id="backoffice_reports_daily_reconciliation",
+        summary="Daily collected sales, completed refunds and pending queue",
+        parameters=[
+            OpenApiParameter(
+                "date",
+                OpenApiTypes.DATE,
+                description="Tehran date (YYYY-MM-DD); defaults to today.",
+            ),
+        ],
+        responses={
+            200: DailyReconciliationSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        raw_date = request.query_params.get("date")
+        target_date = None
+        if raw_date:
+            target_date = parse_date(raw_date)
+            if target_date is None:
+                raise ValidationError(
+                    message="فرمت تاریخ نامعتبر است.",
+                    code="VALIDATION_ERROR",
+                    details={"date": raw_date},
+                )
+        result = selectors.get_daily_reconciliation(target_date=target_date)
+        return Response(DailyReconciliationSerializer(result).data)

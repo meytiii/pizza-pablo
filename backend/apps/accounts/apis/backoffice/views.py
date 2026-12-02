@@ -10,8 +10,13 @@ from rest_framework.views import APIView
 from common.views import BackofficeAPIView
 
 from apps.accounts import selectors, services
+from common.audit import get_client_ip
 from common.openapi import pagination_parameters
-from common.permissions import IsStaffUser
+from common.permissions import (
+    IsCashierOrAbove,
+    IsKitchenOrAbove,
+    IsManagerOnly,
+)
 from common.serializers import CSRFResponseSerializer, ErrorEnvelopeSerializer
 
 from .serializers import (
@@ -40,7 +45,7 @@ from apps.accounts.throttles import StaffLoginThrottle
 
 
 class CustomerListView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsCashierOrAbove]
 
     @extend_schema(
         tags=["Backoffice — CRM"],
@@ -98,7 +103,13 @@ class LegacyCustomerListView(CustomerListView):
 
 
 class CustomerDetailView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsCashierOrAbove]
+
+    def get_permissions(self) -> list:
+        """Reading a CRM profile is cashier-level; edits are manager-only."""
+        if self.request.method == "PATCH":
+            return [IsManagerOnly()]
+        return [IsCashierOrAbove()]
 
     @extend_schema(
         tags=["Backoffice — CRM"],
@@ -135,12 +146,14 @@ class CustomerDetailView(BackofficeAPIView):
         customer = services.update_customer(
             customer_id=pk,
             data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         return Response(CustomerListSerializer(customer).data)
 
 
 class CustomerNoteListCreateView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsCashierOrAbove]
 
     @extend_schema(
         tags=["Backoffice — CRM"],
@@ -154,6 +167,7 @@ class CustomerNoteListCreateView(BackofficeAPIView):
         },
     )
     def get(self, request: Request, pk: int) -> Response:
+        selectors.get_customer_by_id(pk)
         notes = selectors.list_customer_notes(pk)
         return Response(CustomerNoteSerializer(notes, many=True).data)
 
@@ -186,7 +200,7 @@ class CustomerNoteListCreateView(BackofficeAPIView):
 
 
 class CustomerNoteDetailView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsCashierOrAbove]
 
     @extend_schema(
         tags=["Backoffice — CRM"],
@@ -207,7 +221,7 @@ class CustomerNoteDetailView(BackofficeAPIView):
 
 
 class CustomerIssueSubscriptionView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsCashierOrAbove]
 
     @extend_schema(
         tags=["Backoffice — CRM"],
@@ -228,7 +242,7 @@ class CustomerIssueSubscriptionView(BackofficeAPIView):
 
 
 class CustomerRewardListView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsCashierOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Rewards"],
@@ -303,7 +317,7 @@ class StaffLoginView(APIView):
 
 
 class StaffLogoutView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsKitchenOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Auth"],
@@ -322,7 +336,7 @@ class StaffLogoutView(BackofficeAPIView):
 
 
 class StaffMeView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsKitchenOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Auth"],

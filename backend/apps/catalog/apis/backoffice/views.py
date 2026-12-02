@@ -12,8 +12,9 @@ from common.views import BackofficeAPIView
 
 from apps.catalog import selectors, services
 from apps.catalog.models import Product
+from common.audit import get_client_ip
 from common.openapi import pagination_parameters
-from common.permissions import IsStaffUser
+from common.permissions import IsManagerOrCashierReadOnly
 from common.serializers import ErrorEnvelopeSerializer
 
 from .serializers import (
@@ -39,7 +40,7 @@ from .serializers import (
 # Category
 # ---------------------------------------------------------------------------
 class CategoryListCreateView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [JSONParser]
 
     @extend_schema(
@@ -96,7 +97,7 @@ class CategoryListCreateView(BackofficeAPIView):
 
 
 class CategoryDetailView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [JSONParser]
 
     @extend_schema(
@@ -155,7 +156,7 @@ class CategoryDetailView(BackofficeAPIView):
 
 
 class CategoryImageUploadView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [MultiPartParser]
 
     @extend_schema(
@@ -186,7 +187,7 @@ class CategoryImageUploadView(BackofficeAPIView):
 # AddOn
 # ---------------------------------------------------------------------------
 class AddOnListCreateView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [JSONParser]
 
     @extend_schema(
@@ -242,7 +243,7 @@ class AddOnListCreateView(BackofficeAPIView):
 
 
 class AddOnDetailView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [JSONParser]
 
     @extend_schema(
@@ -302,7 +303,7 @@ class AddOnDetailView(BackofficeAPIView):
 # Product
 # ---------------------------------------------------------------------------
 class ProductListCreateView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [JSONParser]
 
     @extend_schema(
@@ -364,7 +365,11 @@ class ProductListCreateView(BackofficeAPIView):
     def post(self, request: Request) -> Response:
         serializer = ProductWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        product = services.create_product(data=dict(serializer.validated_data))
+        product = services.create_product(
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         product = selectors.get_product_backoffice(product.pk)
         return Response(
             ProductDetailReadSerializer(product).data,
@@ -373,7 +378,7 @@ class ProductListCreateView(BackofficeAPIView):
 
 
 class ProductDetailView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [JSONParser]
 
     @extend_schema(
@@ -410,7 +415,10 @@ class ProductDetailView(BackofficeAPIView):
         serializer = ProductUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         services.update_product(
-            product_id=pk, data=dict(serializer.validated_data)
+            product_id=pk,
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         product = selectors.get_product_backoffice(pk)
         return Response(ProductDetailReadSerializer(product).data)
@@ -427,12 +435,16 @@ class ProductDetailView(BackofficeAPIView):
         },
     )
     def delete(self, request: Request, pk: int) -> Response:
-        services.delete_product(product_id=pk)
+        services.delete_product(
+            product_id=pk,
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ProductImageUploadView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [MultiPartParser]
 
     @extend_schema(
@@ -460,7 +472,7 @@ class ProductImageUploadView(BackofficeAPIView):
 
 
 class ProductAddonsView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsManagerOrCashierReadOnly]
     parser_classes = [JSONParser]
 
     @extend_schema(

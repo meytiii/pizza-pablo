@@ -7,6 +7,7 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 
 from apps.accounts.models import Customer
+from common.audit import record_audit_log
 from common.exceptions import ValidationError
 from common.images import generate_webp_for_field
 
@@ -261,7 +262,12 @@ def _set_product_addons(
 
 
 @transaction.atomic
-def create_product(*, data: dict[str, Any]) -> Product:
+def create_product(
+    *,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Product:
     addon_links = data.pop("addons", None) or []
     image = data.pop("image", None)
 
@@ -284,11 +290,33 @@ def create_product(*, data: dict[str, Any]) -> Product:
 
     _set_product_addons(product, addon_links)
     _schedule_invalidation()
+
+    record_audit_log(
+        actor=actor,
+        action="PRODUCT_CREATED",
+        target_type="Product",
+        target_id=product.pk,
+        summary=(
+            f"ایجاد محصول «{product.name}» با قیمت {product.price} تومان"
+        ),
+        changes={
+            "name": product.name,
+            "price": product.price,
+            "status": product.status,
+        },
+        ip_address=ip_address,
+    )
     return product
 
 
 @transaction.atomic
-def update_product(*, product_id: int, data: dict[str, Any]) -> Product:
+def update_product(
+    *,
+    product_id: int,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Product:
     addon_links_provided = "addons" in data
     addon_links = data.pop("addons", None) or []
     image = data.pop("image", None)
@@ -311,6 +339,11 @@ def update_product(*, product_id: int, data: dict[str, Any]) -> Product:
         compare_at_price=data.get("compare_at_price", product.compare_at_price),
     )
 
+    changes: dict[str, Any] = {}
+    for field in ("price", "compare_at_price", "status", "name"):
+        if field in data and getattr(product, field) != data[field]:
+            changes[field] = {"old": getattr(product, field), "new": data[field]}
+
     if data:
         for field, value in data.items():
             setattr(product, field, value)
@@ -325,11 +358,33 @@ def update_product(*, product_id: int, data: dict[str, Any]) -> Product:
         _set_product_addons(product, addon_links)
 
     _schedule_invalidation()
+
+    if changes:
+        price_only = set(changes) <= {"price", "compare_at_price"}
+        record_audit_log(
+            actor=actor,
+            action=(
+                "PRODUCT_PRICE_UPDATED" if price_only else "PRODUCT_UPDATED"
+            ),
+            target_type="Product",
+            target_id=product.pk,
+            summary=(
+                f"به‌روزرسانی محصول «{product.name}» "
+                f"({', '.join(sorted(changes))})"
+            ),
+            changes=changes,
+            ip_address=ip_address,
+        )
     return product
 
 
 @transaction.atomic
-def delete_product(*, product_id: int) -> None:
+def delete_product(
+    *,
+    product_id: int,
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> None:
     try:
         product = Product.objects.select_for_update().get(pk=product_id)
     except Product.DoesNotExist:
@@ -338,6 +393,16 @@ def delete_product(*, product_id: int) -> None:
     ProductAddOn.objects.filter(product=product).delete()
     product.soft_delete()
     _schedule_invalidation()
+
+    record_audit_log(
+        actor=actor,
+        action="PRODUCT_DELETED",
+        target_type="Product",
+        target_id=product.pk,
+        summary=f"حذف محصول «{product.name}»",
+        changes={"deleted": {"old": False, "new": True}},
+        ip_address=ip_address,
+    )
 
 
 @transaction.atomic

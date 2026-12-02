@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from django.db.models import Avg, Count, Prefetch, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce, ExtractHour, TruncDate
 from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_datetime
 
 from apps.accounts.models import CustomerNote
 from apps.catalog.models import Product
@@ -42,7 +43,7 @@ def _customer_notes_prefetch() -> Prefetch:
 
 def _with_details() -> QuerySet[Order]:
     return Order.objects.select_related(
-        "customer", "delivery_address"
+        "customer", "delivery_address", "refunded_by"
     ).prefetch_related(
         Prefetch(
             "items",
@@ -71,6 +72,7 @@ def get_cancellation_status_info(order: Order) -> dict[str, Any]:
         order.payment_status == Order.PaymentStatus.PAID
         and order.status in {Order.Status.PROCESSING, Order.Status.READY}
         and not order.cancellation_requested
+        and not order.cancellation_rejected
     )
 
     if order.payment_status == Order.PaymentStatus.REFUNDED:
@@ -95,6 +97,14 @@ def get_cancellation_status_info(order: Order) -> dict[str, Any]:
             message = (
                 "سفارش تکمیل شده است و درخواست لغو آن قابل اعمال نیست."
             )
+    elif order.cancellation_rejected:
+        state = "REJECTED"
+        message = (
+            "درخواست لغو سفارش شما تأیید نشد، زیرا آماده‌سازی سفارش "
+            "آغاز شده است."
+        )
+        if order.cancellation_rejection_reason:
+            message = f"{message} دلیل: {order.cancellation_rejection_reason}"
     else:
         state = "NONE"
         message = (
@@ -117,6 +127,61 @@ def get_order_backoffice(order_id: int) -> Order:
         raise OrderNotFoundError()
 
 
+def _parse_tehran_bound(
+    value: Any,
+    *,
+    field: str,
+    is_upper: bool,
+) -> tuple[datetime, bool] | None:
+    """
+    Resolve an order-list date filter to an aware datetime in Tehran time.
+
+    A date-only upper bound is exclusive at the start of the *next* Tehran
+    day, so the whole end date is included. A full datetime keeps its exact
+    value and is compared inclusively (``lte`` for the upper bound).
+    """
+    if value is None or value == "":
+        return None
+
+    if isinstance(value, datetime):
+        bound = value
+        if timezone.is_naive(bound):
+            bound = timezone.make_aware(bound, TEHRAN_TZ)
+        return bound, False
+
+    parsed_date: date | None = None
+    if isinstance(value, date):
+        parsed_date = value
+    else:
+        raw = str(value).strip()
+        # ``parse_date`` first: Django's ``parse_datetime`` also accepts a
+        # date-only ISO string and would silently lose the inclusive-day rule.
+        parsed_date = parse_date(raw)
+        if parsed_date is None:
+            parsed_datetime = parse_datetime(raw)
+            if parsed_datetime is not None:
+                if timezone.is_naive(parsed_datetime):
+                    parsed_datetime = timezone.make_aware(
+                        parsed_datetime, TEHRAN_TZ
+                    )
+                return parsed_datetime, False
+
+    if parsed_date is None:
+        raise ValidationError(
+            message=(
+                "قالب تاریخ نامعتبر است. از قالب YYYY-MM-DD استفاده کنید."
+            ),
+            code="VALIDATION_ERROR",
+            details={field: value},
+        )
+
+    target_date = parsed_date + timedelta(days=1) if is_upper else parsed_date
+    bound = timezone.make_aware(
+        datetime.combine(target_date, time.min), TEHRAN_TZ
+    )
+    return bound, is_upper
+
+
 def list_orders_backoffice(
     *,
     status: str | None = None,
@@ -125,6 +190,9 @@ def list_orders_backoffice(
     search: str | None = None,
     date_from: Any = None,
     date_to: Any = None,
+    customer_id: int | None = None,
+    cancellation_requested: bool | None = None,
+    is_printed: bool | None = None,
 ) -> QuerySet[Order]:
     qs = (
         Order.objects.select_related("customer", "delivery_address")
@@ -143,10 +211,25 @@ def list_orders_backoffice(
             | Q(customer__full_name__icontains=search)
             | Q(customer__subscription_code__icontains=search)
         )
-    if date_from:
-        qs = qs.filter(created_at__gte=date_from)
-    if date_to:
-        qs = qs.filter(created_at__lte=date_to)
+    if customer_id is not None:
+        qs = qs.filter(customer_id=customer_id)
+    if cancellation_requested is not None:
+        qs = qs.filter(cancellation_requested=cancellation_requested)
+    if is_printed is not None:
+        qs = qs.filter(is_printed=is_printed)
+
+    start = _parse_tehran_bound(date_from, field="date_from", is_upper=False)
+    if start is not None:
+        start_at, exclusive = start
+        lookup = "created_at__gt" if exclusive else "created_at__gte"
+        qs = qs.filter(**{lookup: start_at})
+
+    end = _parse_tehran_bound(date_to, field="date_to", is_upper=True)
+    if end is not None:
+        end_at, exclusive = end
+        lookup = "created_at__lt" if exclusive else "created_at__lte"
+        qs = qs.filter(**{lookup: end_at})
+
     return qs
 
 
@@ -401,4 +484,104 @@ def get_sales_analytics(
         "least_selling_products": least_selling_products,
         "peak_hours": peak_hours,
         "daily_trend": daily_trend,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Daily shift / financial reconciliation
+# ---------------------------------------------------------------------------
+def _reconciliation_order_row(order: Order) -> dict[str, Any]:
+    return {
+        "id": order.pk,
+        "daily_number": order.daily_number,
+        "customer_phone": order.customer.phone,
+        "total_amount": order.total_amount,
+        "status": order.status,
+        "payment_status": order.payment_status,
+        "refund_card_number": order.refund_card_number,
+        "refund_tracking_code": order.refund_tracking_code,
+        "refunded_by_phone": (
+            order.refunded_by.phone if order.refunded_by_id else None
+        ),
+        "refunded_at": order.refunded_at,
+        "canceled_at": order.canceled_at,
+    }
+
+
+def get_daily_reconciliation(target_date: date | None = None) -> dict[str, Any]:
+    """Shift report: same-day collections, same-day refunds and open queues.
+
+    Collections are keyed on ``paid_at`` and refunds on ``refunded_at``, both
+    bounded to the requested Tehran day, so an order paid yesterday but
+    refunded today appears only in today's refund leg. Pending refunds are a
+    live system-wide queue regardless of date.
+    """
+    day = target_date or timezone.localdate(timezone=TEHRAN_TZ)
+    start_dt, end_dt = _range_bounds(day, day)
+
+    paid_today = Order.objects.filter(
+        paid_at__gte=start_dt,
+        paid_at__lt=end_dt,
+        deleted_at__isnull=True,
+    )
+    collected = paid_today.aggregate(
+        total=Sum("total_amount"),
+        subtotal=Sum("subtotal"),
+        delivery_fee=Sum("delivery_fee"),
+        packaging_fee=Sum("packaging_fee"),
+        promo_discount=Sum("discount_amount"),
+        reward_discount=Sum("reward_discount_amount"),
+    )
+
+    refunded_today = (
+        Order.objects.select_related("customer", "refunded_by")
+        .filter(
+            refunded_at__gte=start_dt,
+            refunded_at__lt=end_dt,
+            deleted_at__isnull=True,
+        )
+        .order_by("-refunded_at", "-id")
+    )
+    refunded_rows = [_reconciliation_order_row(order) for order in refunded_today]
+    refunded_amount = sum(row["total_amount"] for row in refunded_rows)
+
+    awaiting_refund = (
+        Order.objects.select_related("customer", "refunded_by")
+        .filter(
+            payment_status=Order.PaymentStatus.AWAITING_REFUND,
+            deleted_at__isnull=True,
+        )
+        .order_by("canceled_at", "id")
+    )
+    awaiting_rows = [_reconciliation_order_row(order) for order in awaiting_refund]
+
+    collected_amount = int(collected["total"] or 0)
+
+    return {
+        "date": day,
+        "collected_today_count": paid_today.count(),
+        "collected_today_amount": collected_amount,
+        "collected_breakdown": {
+            "subtotal": int(collected["subtotal"] or 0),
+            "delivery_fee": int(collected["delivery_fee"] or 0),
+            "packaging_fee": int(collected["packaging_fee"] or 0),
+            "promo_discount": int(collected["promo_discount"] or 0),
+            "reward_discount": int(collected["reward_discount"] or 0),
+        },
+        "refunded_today_count": len(refunded_rows),
+        "refunded_today_amount": refunded_amount,
+        "refunded_orders": refunded_rows,
+        "net_today_amount": collected_amount - refunded_amount,
+        "awaiting_refund_count": len(awaiting_rows),
+        "awaiting_refund_total_amount": sum(
+            row["total_amount"] for row in awaiting_rows
+        ),
+        "awaiting_refund_orders": awaiting_rows,
+        "unpaid_canceled_today_count": Order.objects.filter(
+            created_at__gte=start_dt,
+            created_at__lt=end_dt,
+            status=Order.Status.CANCELED,
+            payment_status=Order.PaymentStatus.UNPAID,
+            deleted_at__isnull=True,
+        ).count(),
     }

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from django.apps import apps as django_apps
 from django.db.models import (
@@ -26,6 +27,7 @@ from django.utils import timezone
 from common.exceptions import NotFoundError
 
 from .models import (
+    AuditLog,
     Customer,
     CustomerAddress,
     CustomerNote,
@@ -33,6 +35,8 @@ from .models import (
     CustomerReward,
     RewardTemplate,
 )
+
+TEHRAN_TZ = ZoneInfo("Asia/Tehran")
 
 #: Captured money that was not refunded: counts for spend/order KPIs.
 NON_REFUNDED_PAYMENT_STATUSES = ("PAID", "AWAITING_REFUND")
@@ -147,9 +151,17 @@ def list_customers(
     min_product_purchases: int | None = None,
     inactive_days: int | None = None,
 ) -> QuerySet[Customer]:
-    """Return the backoffice customer list filtered by CRM segments."""
+    """Return the backoffice customer list filtered by CRM segments.
+
+    Staff/superuser accounts are excluded: they are operators, not restaurant
+    customers, and the CRM must not be able to lock them out.
+    """
     now = timezone.now()
-    qs = _base_customer_queryset(now=now).order_by("-created_at")
+    qs = (
+        _base_customer_queryset(now=now)
+        .filter(is_staff=False, is_superuser=False)
+        .order_by("-created_at")
+    )
 
     if search:
         term = search.strip()
@@ -345,6 +357,29 @@ def count_active_rewards(customer_id: int) -> int:
     ).count()
 
 
+def list_recent_orders_for_customer(
+    customer_id: int, *, limit: int = 10
+) -> list[Any]:
+    """Latest non-deleted orders for the Customer 360 panel (no N+1)."""
+    try:
+        Order = django_apps.get_model("orders", "Order")
+    except LookupError:
+        return []
+    return list(
+        Order.objects.filter(customer_id=customer_id)
+        .only(
+            "id",
+            "daily_number",
+            "status",
+            "payment_status",
+            "delivery_type",
+            "total_amount",
+            "created_at",
+        )
+        .order_by("-created_at")[:limit]
+    )
+
+
 def get_customer_360(customer_id: int) -> dict[str, Any]:
     customer = get_customer_by_id(customer_id)
     addresses = list_addresses_for_customer(customer)
@@ -354,6 +389,7 @@ def get_customer_360(customer_id: int) -> dict[str, Any]:
         "customer": customer,
         "addresses": addresses,
         "notes": notes,
+        "recent_orders": list_recent_orders_for_customer(customer_id),
         "active_rewards_count": count_active_rewards(customer_id),
         **get_order_stats_for_customer(customer),
     }
@@ -430,7 +466,11 @@ def is_reward_usable(reward: CustomerReward, *, now: Any = None) -> bool:
 def get_reward_state(reward: CustomerReward) -> str:
     """Return ``AVAILABLE``/``EXPIRED``/``USED``/``INACTIVE`` for the UI."""
     now = timezone.now()
-    if not reward.is_active or not reward.template.is_active:
+    if (
+        not reward.is_active
+        or not reward.template.is_active
+        or reward.template.deleted_at is not None
+    ):
         return "INACTIVE"
     if now < reward.valid_from:
         return "NOT_STARTED"
@@ -459,3 +499,60 @@ def list_rewards_for_customer_backoffice(
     customer_id: int,
 ) -> QuerySet[CustomerReward]:
     return list_customer_rewards(customer_id, status="all")
+
+
+# ---------------------------------------------------------------------------
+# Staff management
+# ---------------------------------------------------------------------------
+def list_staff_accounts(*, search: str | None = None) -> QuerySet[Customer]:
+    qs = Customer.objects.filter(is_staff=True)
+    if search:
+        qs = qs.filter(Q(phone__icontains=search) | Q(full_name__icontains=search))
+    return qs.order_by("-date_joined", "-id")
+
+
+def get_staff_account(staff_id: int) -> Customer:
+    try:
+        return Customer.objects.get(pk=staff_id, is_staff=True)
+    except Customer.DoesNotExist:
+        raise NotFoundError(
+            message="حساب کارمند یافت نشد.",
+            code="STAFF_NOT_FOUND",
+        )
+
+
+# ---------------------------------------------------------------------------
+# Audit log
+# ---------------------------------------------------------------------------
+def list_audit_logs(
+    *,
+    action: str | None = None,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    actor_id: int | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> QuerySet[AuditLog]:
+    """Newest-first audit entries, with inclusive Tehran-date bounds."""
+    qs = AuditLog.objects.select_related("actor")
+    if action:
+        qs = qs.filter(action=action)
+    if target_type:
+        qs = qs.filter(target_type=target_type)
+    if target_id:
+        qs = qs.filter(target_id=target_id)
+    if actor_id is not None:
+        qs = qs.filter(actor_id=actor_id)
+    if date_from is not None:
+        qs = qs.filter(
+            created_at__gte=datetime.combine(
+                date_from, time.min, tzinfo=TEHRAN_TZ
+            )
+        )
+    if date_to is not None:
+        qs = qs.filter(
+            created_at__lt=datetime.combine(
+                date_to + timedelta(days=1), time.min, tzinfo=TEHRAN_TZ
+            )
+        )
+    return qs.order_by("-created_at", "-id")

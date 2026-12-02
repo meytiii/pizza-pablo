@@ -2,8 +2,10 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ImagePlus, Plus, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import AdminFormSkeleton from '~/components/skeletons/AdminFormSkeleton.vue'
+import LazyImage from '~/components/ui/LazyImage.vue'
 import { backofficeApi } from '~/services/api'
 import { useCmsStore } from '~/stores/cms'
 import type {
@@ -12,6 +14,15 @@ import type {
   SiteSectionKey,
   SiteSectionsMap,
 } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'تنظیمات رستوران و مدیریت محتوا (CMS)',
+    subtitle: 'کنترل ساعات کاری، بستن اضطراری، تعرفه ارسال، متون و تصاویر سایت',
+  },
+})
+
+useBackofficeReload(loadCmsData)
 
 const cmsStore = useCmsStore()
 const { formatToman, toPersianDigits } = usePersian()
@@ -226,11 +237,7 @@ useHead({
 
 <template>
   <div>
-    <BackofficeShell
-      title="تنظیمات رستوران و مدیریت محتوا (CMS)"
-      subtitle="کنترل ساعات کاری، بستن اضطراری، تعرفه ارسال، متون و تصاویر سایت"
-      @reset="loadCmsData"
-    >
+    <div>
       <div class="space-y-6">
         <div role="tablist" aria-label="تب‌های تنظیمات و محتوا" class="flex flex-wrap gap-2">
           <button
@@ -265,7 +272,7 @@ useHead({
           </button>
         </div>
 
-        <div v-if="loading" class="h-64 animate-pulse rounded-3xl bg-[#E5E5E5]" />
+        <AdminFormSkeleton v-if="loading" :sections="2" :fields="6" />
 
         <section
           v-else-if="activeTab === 'settings'"
@@ -656,7 +663,14 @@ useHead({
               :key="asset.id"
               class="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white shadow-sm"
             >
-              <img :src="asset.webp_file || asset.file" :alt="asset.alt_text || asset.title" class="aspect-video w-full bg-[#FAF8F5] object-cover" />
+              <div class="aspect-video w-full bg-[#FAF8F5]">
+                <LazyImage
+                  :src="asset.webp_file || asset.file"
+                  :alt="asset.alt_text || asset.title"
+                  loading="lazy"
+                  img-class="h-full w-full object-cover"
+                />
+              </div>
               <div class="space-y-3 p-4 text-xs">
                 <span class="inline-block rounded-full bg-[#FFFBEB] px-2.5 py-0.5 font-bold text-[#B45309]">
                   {{ asset.kind }}
@@ -691,6 +705,6 @@ useHead({
           </div>
         </section>
       </div>
-    </BackofficeShell>
+    </div>
   </div>
 </template>

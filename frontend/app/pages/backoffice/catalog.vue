@@ -2,8 +2,10 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ImagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
+import LazyImage from '~/components/ui/LazyImage.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import { useMenuStore } from '~/stores/menu'
@@ -15,6 +17,15 @@ import type {
   ProductStatus,
   ProductWritePayload,
 } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'کاتالوگ و افزودنی‌ها',
+    subtitle: 'مدیریت محصولات، تخفیف‌ها، وضعیت موجودی و کلید توقف سریع افزودنی‌ها',
+  },
+})
+
+useBackofficeReload(loadAllCatalogData)
 
 const menuStore = useMenuStore()
 const { formatToman, toPersianDigits } = usePersian()
@@ -454,11 +465,7 @@ useHead({
 
 <template>
   <div>
-    <BackofficeShell
-      title="کاتالوگ و افزودنی‌ها"
-      subtitle="مدیریت محصولات، تخفیف‌ها، وضعیت موجودی و کلید توقف سریع افزودنی‌ها"
-      @reset="loadAllCatalogData"
-    >
+    <div>
       <div class="space-y-6">
         <div role="tablist" aria-label="بخش‌های کاتالوگ" class="flex flex-wrap gap-2">
           <button
@@ -564,7 +571,7 @@ useHead({
           </div>
 
           <div class="rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm">
-            <div v-if="loading" class="h-40 animate-pulse rounded-2xl bg-[#FAF8F5]" />
+            <AdminTableSkeleton v-if="loading" :rows="6" :columns="4" flush label="در حال دریافت محصولات کاتالوگ" />
             <div v-else class="table-wrapper">
               <table class="responsive-admin-table w-full border-collapse text-sm">
                 <caption class="visually-hidden">فهرست محصولات کاتالوگ</caption>
@@ -581,12 +588,17 @@ useHead({
                   <tr v-for="prod in products" :key="prod.id" class="hover:bg-[#F3F1ED]">
                     <td data-label="محصول" class="px-3 py-3">
                       <div class="flex items-center gap-3">
-                        <img
-                          v-if="prod.image_url"
-                          :src="prod.image_url"
-                          :alt="prod.name"
-                          class="h-11 w-11 rounded-xl border border-[#E5E5E5] object-cover"
-                        />
+                        <div v-if="prod.image_url" class="h-11 w-11 shrink-0">
+                          <LazyImage
+                            :src="prod.image_url"
+                            :alt="prod.name"
+                            width="44"
+                            height="44"
+                            loading="lazy"
+                            rounded="xl"
+                            img-class="h-full w-full object-cover border border-[#E5E5E5]"
+                          />
+                        </div>
                         <div>
                           <p class="font-bold text-[#141414]">{{ prod.name }}</p>
                           <p dir="ltr" class="text-xs text-[#737373]">{{ prod.slug }}</p>
@@ -772,7 +784,7 @@ useHead({
           </div>
         </section>
       </div>
-    </BackofficeShell>
+    </div>
 
     <dialog
       ref="productDialogRef"

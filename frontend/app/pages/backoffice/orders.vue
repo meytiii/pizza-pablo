@@ -2,8 +2,10 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Eye, Search, Wallet } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
+import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import type {
@@ -14,6 +16,15 @@ import type {
   PaymentBackoffice,
   PaymentStatus,
 } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'سفارش‌ها و عودت وجه',
+    subtitle: 'جستجو، بررسی تراکنش‌ها و ثبت عودت برای سفارش‌های لغوشده',
+  },
+})
+
+useBackofficeReload(fetchOrders)
 
 const { formatDateTime, formatToman, toPersianDigits } = usePersian()
 
@@ -260,11 +271,7 @@ useHead({
 
 <template>
   <div>
-    <BackofficeShell
-      title="سفارش‌ها و عودت وجه"
-      subtitle="جستجو، بررسی تراکنش‌ها و ثبت عودت برای سفارش‌های لغوشده"
-      @reset="fetchOrders(true)"
-    >
+    <div>
       <div class="space-y-6">
         <div
           v-if="awaitingRefundInPage > 0"
@@ -362,9 +369,7 @@ useHead({
         </div>
 
         <div class="rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm sm:p-6">
-          <div v-if="loading" class="space-y-3">
-            <div v-for="i in 5" :key="i" class="h-12 animate-pulse rounded-xl bg-[#FAF8F5]" />
-          </div>
+          <AdminTableSkeleton v-if="loading" :rows="5" :columns="5" flush label="در حال دریافت سفارش‌ها" />
 
           <p v-else-if="orders.length === 0" class="py-10 text-center text-sm text-[#525252]">
             سفارشی با فیلترهای انتخابی یافت نشد.
@@ -460,7 +465,7 @@ useHead({
           </div>
         </div>
       </div>
-    </BackofficeShell>
+    </div>
 
     <dialog
       ref="detailDialogRef"
@@ -482,9 +487,15 @@ useHead({
           </button>
         </div>
 
-        <div v-if="detailLoading" class="space-y-4">
-          <div class="h-24 animate-pulse rounded-2xl bg-[#FAF8F5]" />
-          <div class="h-36 animate-pulse rounded-2xl bg-[#FAF8F5]" />
+        <div v-if="detailLoading" class="space-y-4" aria-busy="true" aria-label="در حال دریافت جزئیات سفارش">
+          <div class="space-y-2 rounded-2xl bg-[#F3F1ED] p-4">
+            <SkeletonBlock class="h-3 w-24" />
+            <SkeletonBlock class="mt-2 h-5 w-48" />
+            <SkeletonBlock class="mt-2 h-4 w-32" />
+          </div>
+          <div class="space-y-3 rounded-2xl border border-[#F3F1ED] p-4">
+            <SkeletonBlock v-for="n in 4" :key="n" class="h-4" :class="n === 4 ? 'w-2/3' : 'w-full'" />
+          </div>
         </div>
 
         <div v-else-if="detailOrder" class="space-y-6 text-sm">

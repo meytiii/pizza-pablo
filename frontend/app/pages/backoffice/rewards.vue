@@ -2,8 +2,9 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Edit3, Gift, Plus, Send, Trash2, Users } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import type {
@@ -16,6 +17,15 @@ import type {
   RewardTemplateWritePayload,
   RewardType,
 } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'باشگاه جوایز و تشویقی‌های مشتریان',
+    subtitle: 'ساخت قالب‌های جایزه، ارسال رایگان، هدیه محصول و اعطای گروهی به مشتریان هدف',
+  },
+})
+
+useBackofficeReload(loadData)
 
 const route = useRoute()
 const { formatDateTime, formatToman, toPersianDigits } = usePersian()
@@ -363,11 +373,7 @@ useHead({
 
 <template>
   <div>
-    <BackofficeShell
-      title="باشگاه جوایز و تشویقی‌های مشتریان"
-      subtitle="ساخت قالب‌های جایزه، ارسال رایگان، هدیه محصول و اعطای گروهی به مشتریان هدف"
-      @reset="loadData"
-    >
+    <div>
       <div class="space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E5E5E5] bg-white p-4">
           <div class="flex items-center gap-2 rounded-xl bg-[#F3F1ED] p-1">
@@ -408,7 +414,7 @@ useHead({
         </div>
 
         <div v-if="loading" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-for="i in 3" :key="i" class="h-48 animate-pulse rounded-3xl bg-[#E5E5E5]" />
+          <AdminCardSkeleton v-for="n in 6" :key="n" :lines="3" badge facts actions />
         </div>
 
         <div
@@ -492,7 +498,7 @@ useHead({
           </article>
         </div>
       </div>
-    </BackofficeShell>
+    </div>
 
     <dialog
       ref="templateDialogRef"

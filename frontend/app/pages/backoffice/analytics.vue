@@ -2,10 +2,21 @@
 import { computed, onMounted, ref } from 'vue'
 import { BarChart3, Clock, RefreshCw, TrendingDown, TrendingUp } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import DatePicker from '~/components/ui/DatePicker.vue'
+import AdminStatsSkeleton from '~/components/skeletons/AdminStatsSkeleton.vue'
+import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { backofficeApi } from '~/services/api'
 import type { AnalyticsPeriod, SalesAnalyticsResponse } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'تحلیل و گزارش فروش',
+    subtitle: 'پایش فروش ناخالص و خالص، پرفروش‌ترین غذاها و ساعات شلوغی',
+  },
+})
+
+useBackofficeReload(loadAnalytics)
 
 const { formatToman, toPersianDigits } = usePersian()
 
@@ -75,12 +86,7 @@ useHead({
 
 <template>
   <div>
-    <BackofficeShell
-      title="تحلیل و گزارش فروش"
-      subtitle="پایش فروش ناخالص و خالص، پرفروش‌ترین غذاها و ساعات شلوغی"
-      @reset="loadAnalytics"
-    >
-      <template #header-actions>
+    <Teleport to="#backoffice-header-actions">
         <button
           type="button"
           class="touch-target inline-flex items-center gap-2 rounded-full bg-[#C81E1E] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#991B1B]"
@@ -89,7 +95,7 @@ useHead({
           <RefreshCw class="h-4 w-4" />
           <span>بروزرسانی گزارش</span>
         </button>
-      </template>
+    </Teleport>
 
       <div class="space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-[#E5E5E5] bg-white p-5 shadow-sm">
@@ -155,8 +161,11 @@ useHead({
           {{ errorMessage }}
         </div>
 
-        <div v-if="loading" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div v-for="i in 4" :key="i" class="h-28 animate-pulse rounded-3xl bg-[#E5E5E5]" />
+        <div v-if="loading" class="space-y-4">
+          <AdminStatsSkeleton :count="4" />
+          <div class="grid gap-4 lg:grid-cols-2">
+            <AdminCardSkeleton v-for="n in 2" :key="n" :lines="4" />
+          </div>
         </div>
 
         <template v-else-if="analytics">
@@ -311,6 +320,5 @@ useHead({
           </section>
         </template>
       </div>
-    </BackofficeShell>
   </div>
 </template>

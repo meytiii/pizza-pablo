@@ -2,12 +2,22 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { KeyRound, Pencil, Plus, ShieldCheck, UserCog } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import { useBackofficeStore } from '~/stores/backoffice'
 import type { StaffCreatePayload, StaffListRow, StaffRole, StaffUpdatePayload } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'مدیریت کارمندان',
+    subtitle: 'ایجاد حساب، تعیین نقش و بازنشانی رمز عبور کارکنان رستوران',
+  },
+})
+
+useBackofficeReload(loadStaff)
 
 const { formatDateTime, toPersianDigits } = usePersian()
 const backofficeStore = useBackofficeStore()
@@ -177,11 +187,8 @@ useHead({
 </script>
 
 <template>
-  <BackofficeShell
-    title="مدیریت کارمندان"
-    subtitle="ایجاد حساب، تعیین نقش و بازنشانی رمز عبور کارکنان رستوران"
-  >
-    <template #header-actions>
+  <div>
+    <Teleport to="#backoffice-header-actions">
       <button
         v-if="backofficeStore.isManager"
         type="button"
@@ -191,7 +198,7 @@ useHead({
         <Plus class="h-4 w-4" />
         <span>افزودن کارمند</span>
       </button>
-    </template>
+    </Teleport>
 
     <div
       v-if="!backofficeStore.isManager"
@@ -205,12 +212,12 @@ useHead({
       </p>
     </div>
 
-    <div
+    <AdminTableSkeleton
       v-else-if="loading"
-      class="rounded-3xl border border-[#E5E5E5] bg-white p-8 text-center text-sm font-semibold text-[#525252]"
-    >
-      در حال دریافت فهرست کارمندان...
-    </div>
+      :rows="6"
+      :columns="5"
+      label="در حال دریافت فهرست کارمندان"
+    />
 
     <div
       v-else-if="staffRows.length === 0"
@@ -441,5 +448,5 @@ useHead({
         </div>
       </form>
     </dialog>
-  </BackofficeShell>
+  </div>
 </template>

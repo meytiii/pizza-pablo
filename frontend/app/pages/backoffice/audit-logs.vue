@@ -2,11 +2,21 @@
 import { computed, onMounted, ref } from 'vue'
 import { ChevronDown, Filter, ScrollText, ShieldCheck } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import DatePicker from '~/components/ui/DatePicker.vue'
+import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import { backofficeApi } from '~/services/api'
 import { useBackofficeStore } from '~/stores/backoffice'
 import type { AuditLogEntry } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'گزارش عملیات حساس',
+    subtitle: 'رد پای تغییرات کارمندان، سفارش‌ها و کدهای تخفیف',
+  },
+})
+
+useBackofficeReload(loadEntries)
 
 const { formatDateTime, toPersianDigits } = usePersian()
 const backofficeStore = useBackofficeStore()
@@ -122,10 +132,7 @@ useHead({
 </script>
 
 <template>
-  <BackofficeShell
-    title="گزارش عملیات حساس"
-    subtitle="رد پای تغییرات کارمندان، سفارش‌ها و کدهای تخفیف"
-  >
+  <div>
     <div
       v-if="!backofficeStore.isManager"
       role="alert"
@@ -213,12 +220,12 @@ useHead({
         </div>
       </form>
 
-      <div
+      <AdminTableSkeleton
         v-if="loading"
-        class="rounded-3xl border border-[#E5E5E5] bg-white p-8 text-center text-sm font-semibold text-[#525252]"
-      >
-        در حال دریافت گزارش عملیات...
-      </div>
+        :rows="6"
+        :columns="4"
+        label="در حال دریافت گزارش عملیات"
+      />
 
       <div
         v-else-if="entries.length === 0"
@@ -320,5 +327,5 @@ useHead({
         </div>
       </template>
     </template>
-  </BackofficeShell>
+  </div>
 </template>

@@ -14,8 +14,10 @@ import {
   User,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
+import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { backofficeApi } from '~/services/api'
 import type {
   Customer360Detail,
@@ -25,6 +27,15 @@ import type {
   ProductAdmin,
   RewardTemplateAdmin,
 } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'مدیریت مشتریان (CRM 360)',
+    subtitle: 'سوابق خرید، نشانی‌ها، مسدودسازی و یادداشت‌های داخلی کارکنان',
+  },
+})
+
+useBackofficeReload(fetchCustomers)
 
 const { formatDateTime, formatToman, toPersianDigits } = usePersian()
 
@@ -306,11 +317,7 @@ useHead({
 
 <template>
   <div>
-    <BackofficeShell
-      title="مدیریت مشتریان (CRM 360)"
-      subtitle="سوابق خرید، نشانی‌ها، مسدودسازی و یادداشت‌های داخلی کارکنان"
-      @reset="fetchCustomers"
-    >
+    <div>
       <div class="grid gap-6 lg:grid-cols-12">
         <section class="space-y-4 lg:col-span-5">
           <form class="space-y-3 rounded-2xl border border-[#E5E5E5] bg-white p-3.5" @submit.prevent="fetchCustomers">
@@ -432,9 +439,7 @@ useHead({
             </div>
           </form>
 
-          <div v-if="loading" class="space-y-2">
-            <div v-for="i in 4" :key="i" class="h-16 animate-pulse rounded-2xl bg-[#E5E5E5]" />
-          </div>
+          <AdminTableSkeleton v-if="loading" :rows="4" :columns="3" flush label="در حال دریافت مشتریان" />
 
           <div v-else-if="customers.length === 0" class="rounded-2xl border border-[#E5E5E5] bg-white p-8 text-center text-sm text-[#525252]">
             مشتری مطابق جستجو یافت نشد.
@@ -485,7 +490,7 @@ useHead({
         </section>
 
         <section class="lg:col-span-7">
-          <div v-if="loadingDetail" class="h-80 animate-pulse rounded-3xl bg-[#E5E5E5]" />
+          <AdminCardSkeleton v-if="loadingDetail" :lines="5" badge facts />
 
           <div
             v-else-if="!selectedCustomer"
@@ -755,6 +760,6 @@ useHead({
           </div>
         </section>
       </div>
-    </BackofficeShell>
+    </div>
   </div>
 </template>

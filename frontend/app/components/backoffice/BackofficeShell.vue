@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import {
   BarChart3,
   ChefHat,
@@ -16,19 +16,17 @@ import {
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { resetMockEnvironment } from '~/services/mockDatabase'
+import { runBackofficeReload } from '~/composables/useBackofficeReload'
 import { useAuthStore } from '~/stores/auth'
 import { useBackofficeStore } from '~/stores/backoffice'
 import { useCmsStore } from '~/stores/cms'
 import { useMenuStore } from '~/stores/menu'
+import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
 import type { StaffRole } from '~/types'
 
 defineProps<{
   title: string
   subtitle?: string
-}>()
-
-const emit = defineEmits<{
-  reset: []
 }>()
 
 const route = useRoute()
@@ -97,11 +95,21 @@ async function handleResetDemoData() {
       await router.replace('/backoffice/login')
       return
     }
-    emit('reset')
+    await runBackofficeReload()
   } finally {
     resetting.value = false
   }
 }
+
+watch(
+  () => [backofficeStore.hydrated, backofficeStore.isAuthenticated],
+  async ([hydrated, authenticated]) => {
+    if (!hydrated || authenticated) return
+    if (route.path.startsWith('/backoffice') && route.path !== '/backoffice/login') {
+      await router.replace('/backoffice/login')
+    }
+  }
+)
 
 onMounted(async () => {
   await Promise.all([backofficeStore.hydrateSession(), cmsStore.fetchAll()])
@@ -114,12 +122,52 @@ onMounted(async () => {
 <template>
   <div class="min-h-screen bg-[#F3F1ED] text-[#141414]">
     <div
-      v-if="!backofficeStore.hydrated || !backofficeStore.isAuthenticated"
-      class="flex min-h-screen items-center justify-center p-6"
+      v-if="!backofficeStore.hydrated"
+      class="min-h-screen bg-[#F3F1ED]"
+      aria-busy="true"
+      aria-label="در حال بررسی نشست مدیریت"
+    >
+      <div class="border-b border-[#262626] bg-[#141414] px-4 py-4 sm:px-6">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <SkeletonBlock dark class="h-11 w-11 rounded-2xl" />
+            <div class="space-y-2">
+              <SkeletonBlock dark class="h-4 w-40" />
+              <SkeletonBlock dark class="h-3 w-32" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <SkeletonBlock v-for="n in 3" :key="n" dark variant="pill" class="h-8 w-24" />
+          </div>
+        </div>
+        <div class="mx-auto mt-3 grid max-w-7xl grid-cols-2 gap-2 border-t border-white/10 px-0 pt-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          <SkeletonBlock v-for="n in 10" :key="n" dark variant="pill" class="h-8 w-full" />
+        </div>
+      </div>
+
+      <div class="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+        <div class="space-y-3">
+          <SkeletonBlock class="h-8 w-64" />
+          <SkeletonBlock class="h-4 w-96 max-w-full" />
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div v-for="n in 6" :key="n" class="space-y-3 rounded-3xl border border-[#E5E5E5] bg-white p-5">
+            <SkeletonBlock variant="pill" class="h-4 w-24" />
+            <SkeletonBlock class="h-5 w-3/4" />
+            <SkeletonBlock class="h-3 w-full" />
+            <SkeletonBlock class="h-3 w-4/5" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-else-if="!backofficeStore.isAuthenticated"
+      class="flex min-h-screen items-center justify-center bg-[#F3F1ED] p-6"
     >
       <div class="w-full max-w-sm rounded-3xl border border-[#E5E5E5] bg-white p-8 text-center shadow-sm">
         <div class="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#FAF8F5] border-t-[#C81E1E]" />
-        <p class="text-sm font-semibold text-[#525252]">در حال بررسی نشست مدیریت...</p>
+        <p class="text-sm font-semibold text-[#525252]">در حال بازگشت به صفحه ورود...</p>
       </div>
     </div>
 
@@ -206,7 +254,7 @@ onMounted(async () => {
         </nav>
       </header>
 
-      <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" tabindex="-1" class="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 outline-none">
         <div class="no-print mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 class="text-2xl font-extrabold text-[#141414] sm:text-3xl">{{ title }}</h1>

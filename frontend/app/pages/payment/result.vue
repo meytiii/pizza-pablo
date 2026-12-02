@@ -9,6 +9,7 @@ import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
 import type { OrderRead, PaymentPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -77,8 +78,18 @@ useHead({
 <template>
   <main class="min-h-screen bg-[var(--color-surface-soft)]/50 py-12 px-4">
     <div class="mx-auto max-w-lg rounded-3xl border border-[var(--color-border-subtle)] bg-white p-8 shadow-[var(--shadow-lg)] space-y-6 text-center">
-      <div v-if="loading" class="py-10 text-xs text-[var(--color-text-secondary)]">
-        در حال استعلام نتیجه تراکنش...
+      <div
+        v-if="loading"
+        class="space-y-5 py-4"
+        aria-busy="true"
+        aria-label="در حال استعلام نتیجه تراکنش"
+      >
+        <SkeletonBlock variant="circle" class="mx-auto h-20 w-20" />
+        <div class="space-y-2">
+          <SkeletonBlock class="mx-auto h-5 w-48" />
+          <SkeletonBlock class="mx-auto h-3 w-64 max-w-full" />
+        </div>
+        <SkeletonBlock variant="pill" class="mx-auto h-11 w-44" />
       </div>
 
       <template v-else-if="error">

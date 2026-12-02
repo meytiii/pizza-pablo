@@ -12,10 +12,20 @@ import {
   XCircle,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
+import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { backofficeApi, subscribeOrderStream } from '~/services/api'
 import type { LiveOrderBackoffice } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'POS زنده آشپزخانه',
+    subtitle: 'پایش لحظه‌ای سفارش‌های پرداخت‌شده به ترتیب زمان تحویل',
+  },
+})
+
+useBackofficeReload(fetchLiveOrders)
 
 const { formatDateTime, formatTime, formatToman, toPersianDigits } = usePersian()
 
@@ -237,12 +247,8 @@ useHead({
 
 <template>
   <div>
-    <BackofficeShell
-      title="POS زنده آشپزخانه"
-      subtitle="پایش لحظه‌ای سفارش‌های پرداخت‌شده به ترتیب زمان تحویل"
-      @reset="fetchLiveOrders"
-    >
-      <template #header-actions>
+    <div>
+      <Teleport to="#backoffice-header-actions">
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -278,7 +284,7 @@ useHead({
             <span>به‌روزرسانی</span>
           </button>
         </div>
-      </template>
+      </Teleport>
 
       <div class="no-print space-y-6">
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -315,7 +321,7 @@ useHead({
         </div>
 
         <div v-if="loading" class="grid gap-5 md:grid-cols-2">
-          <div v-for="i in 2" :key="i" class="h-72 animate-pulse rounded-3xl bg-[#E5E5E5]" />
+          <AdminCardSkeleton v-for="n in 4" :key="n" :lines="4" />
         </div>
 
         <div
@@ -577,7 +583,7 @@ useHead({
           مبلغ کل: {{ formatToman(receiptToPrint.total_amount) }}
         </div>
       </section>
-    </BackofficeShell>
+    </div>
 
     <dialog
       ref="cancelDialogRef"

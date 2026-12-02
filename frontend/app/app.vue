@@ -9,6 +9,7 @@ import { useMenuStore } from '~/stores/menu'
 import AnnouncementBar from '~/components/AnnouncementBar.vue'
 import TheHeader from '~/components/TheHeader.vue'
 import FloatingCartPill from '~/components/FloatingCartPill.vue'
+import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
 
 const TheFooter = defineAsyncComponent(() => import('~/components/TheFooter.vue'))
 const CartDrawer = defineAsyncComponent(() => import('~/components/CartDrawer.vue'))
@@ -27,6 +28,17 @@ const route = useRoute()
 
 const isBackofficeRoute = computed(() => route.path.startsWith('/backoffice'))
 const isGatewayRoute = computed(() => route.path.startsWith('/payment/gateway'))
+const isBackofficeLogin = computed(() => route.path === '/backoffice/login')
+const showsBackofficeShell = computed(() => isBackofficeRoute.value && !isBackofficeLogin.value)
+const showsStorefrontChrome = computed(() => !isBackofficeRoute.value && !isGatewayRoute.value)
+
+const backofficeMeta = computed(() => {
+  const meta = route.meta.backoffice as { title?: string; subtitle?: string } | undefined
+  return {
+    title: meta?.title ?? 'پنل مدیریت پیتزا پابلو',
+    subtitle: meta?.subtitle,
+  }
+})
 
 onMounted(async () => {
   cartStore.initFromStorage()
@@ -40,7 +52,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="relative min-h-screen flex flex-col bg-white text-[var(--color-text-primary)] selection:bg-[var(--color-brand-red-soft)] selection:text-[var(--color-brand-red)]">
+  <div
+    class="relative min-h-screen flex flex-col selection:bg-[var(--color-brand-red-soft)] selection:text-[var(--color-brand-red)]"
+    :class="isBackofficeRoute ? 'bg-[#F3F1ED] text-[#141414]' : 'bg-white text-[var(--color-text-primary)]'"
+  >
     <a
       href="#main-content"
       class="visually-hidden focus:fixed focus:top-3 focus:start-3 focus:z-[120] focus:rounded-full focus:bg-[var(--color-brand-red)] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
@@ -48,21 +63,37 @@ onMounted(async () => {
       رفتن به محتوای اصلی
     </a>
 
-    <AuroraBackground v-if="!isBackofficeRoute && !isGatewayRoute" as-backdrop />
+    <AuroraBackground v-if="showsStorefrontChrome" as-backdrop />
 
-    <AnnouncementBar v-if="!isBackofficeRoute && !isGatewayRoute" class="relative z-20" />
-    <TheHeader v-if="!isBackofficeRoute && !isGatewayRoute" class="relative z-20" />
+    <AnnouncementBar v-if="showsStorefrontChrome" class="relative z-20" />
+    <TheHeader v-if="showsStorefrontChrome" class="relative z-20" />
 
-    <div id="main-content" tabindex="-1" class="flex-1 relative z-10 outline-none">
+    <BackofficeShell
+      v-if="showsBackofficeShell"
+      :title="backofficeMeta.title"
+      :subtitle="backofficeMeta.subtitle"
+    >
+      <template #header-actions>
+        <div id="backoffice-header-actions" class="flex flex-wrap items-center gap-2" />
+      </template>
+      <NuxtPage />
+    </BackofficeShell>
+
+    <div
+      v-else
+      id="main-content"
+      tabindex="-1"
+      class="flex-1 relative z-10 outline-none"
+    >
       <NuxtPage />
     </div>
 
     <TheFooter
-      v-if="!isBackofficeRoute && !isGatewayRoute && route.path !== '/'"
+      v-if="showsStorefrontChrome && route.path !== '/'"
       class="relative z-10"
     />
 
-    <template v-if="!isBackofficeRoute && !isGatewayRoute">
+    <template v-if="showsStorefrontChrome">
       <FloatingCartPill />
       <CartDrawer />
       <MobileDrawer />

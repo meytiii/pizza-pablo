@@ -8,6 +8,7 @@ import { useCartStore } from '~/stores/cart'
 import { usePersian } from '~/composables/usePersian'
 import type { OrderRead, OrderStatus, PaymentStatus } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import LazySection from '~/components/ui/LazySection.vue'
 import OrderCardSkeleton from '~/components/skeletons/OrderCardSkeleton.vue'
 
 const authStore = useAuthStore()
@@ -163,7 +164,11 @@ useHead({
         </NuxtLink>
       </div>
 
-      <div v-else class="space-y-4">
+      <LazySection v-else min-height="320px">
+        <template #fallback>
+          <OrderCardSkeleton :count="3" />
+        </template>
+        <div class="space-y-4">
         <article
           v-for="order in orders"
           :key="order.id"
@@ -242,7 +247,8 @@ useHead({
             </div>
           </div>
         </article>
-      </div>
+        </div>
+      </LazySection>
     </div>
   </main>
 </template>

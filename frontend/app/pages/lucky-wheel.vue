@@ -15,6 +15,8 @@ import {
   stepPointerSpring,
   type PointerSpringState,
 } from '~/utils/wheelPhysics'
+import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
+import LazyImage from '~/components/ui/LazyImage.vue'
 
 const cmsStore = useCmsStore()
 const menuStore = useMenuStore()
@@ -388,13 +390,13 @@ useHead({
           class="grid items-center gap-10 lg:grid-cols-12"
         >
           <div class="flex justify-center lg:col-span-7">
-            <div class="h-[300px] w-[300px] animate-pulse rounded-full bg-[#E5E5E5] sm:h-[420px] sm:w-[420px]" />
+            <SkeletonBlock variant="circle" class="h-[300px] w-[300px] sm:h-[420px] sm:w-[420px]" />
           </div>
           <div class="mx-auto w-full max-w-[340px] space-y-4 rounded-3xl border border-[#E5E5E5] bg-white p-5 lg:col-span-5">
-            <div class="h-5 w-1/2 animate-pulse rounded-lg bg-[#E5E5E5]" />
-            <div class="aspect-[3/4] w-full animate-pulse rounded-2xl bg-[#FAF8F5]" />
-            <div class="h-6 w-2/3 animate-pulse rounded-lg bg-[#E5E5E5]" />
-            <div class="h-11 w-full animate-pulse rounded-full bg-[#E5E5E5]" />
+            <SkeletonBlock class="h-5 w-1/2" />
+            <SkeletonBlock class="aspect-[3/4] w-full rounded-2xl" />
+            <SkeletonBlock class="h-6 w-2/3" />
+            <SkeletonBlock variant="pill" class="h-11 w-full" />
           </div>
         </div>
 
@@ -516,14 +518,16 @@ useHead({
                   پیشنهاد گردونه برای شما
                 </span>
                 <div class="mt-3 overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#F3F1ED]">
-                  <img
-                    v-if="winner.image_url"
-                    :src="winner.image_url"
-                    :alt="winner.name"
-                    width="300"
-                    height="400"
-                    class="aspect-[3/4] w-full object-cover"
-                  />
+                  <div v-if="winner.image_url" class="aspect-[3/4] w-full">
+                    <LazyImage
+                      :src="winner.image_url"
+                      :alt="winner.name"
+                      width="300"
+                      height="400"
+                      loading="lazy"
+                      img-class="h-full w-full object-cover"
+                    />
+                  </div>
                   <div v-else class="flex aspect-[3/4] items-center justify-center">
                     <img src="/svg/knife_fork.svg" alt="" width="40" height="40" aria-hidden="true" class="h-10 w-10 object-contain" />
                   </div>

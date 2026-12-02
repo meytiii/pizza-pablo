@@ -552,18 +552,18 @@ html[dir='ltr'] .dropdown-stagger > * {
 }
 
 .page-enter-active {
-  transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
+  transition: opacity 220ms var(--ease-out);
 }
 
 .page-leave-active {
-  transition: opacity 90ms var(--ease-in);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  pointer-events: none;
+  transition: opacity 140ms var(--ease-in);
 }
 
-.page-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-
+.page-enter-from,
 .page-leave-to {
   opacity: 0;
 }
@@ -834,6 +834,16 @@ html[dir='ltr'] .dropdown-stagger > * {
   position: relative;
   overflow: hidden;
   background-color: var(--color-surface-soft);
+  animation: skeletonReveal 200ms var(--ease-out) 140ms both;
+}
+
+@keyframes skeletonReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .skeleton-shimmer::after {
@@ -875,6 +885,7 @@ html[dir='ltr'] .dropdown-stagger > * {
   }
 
   .skeleton-shimmer {
+    animation: none !important;
     opacity: 0.78;
   }
 

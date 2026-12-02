@@ -10,6 +10,7 @@ import ProductCardSkeleton from '~/components/skeletons/ProductCardSkeleton.vue'
 import SpecialOffers from '~/components/SpecialOffers.vue'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import LazySection from '~/components/ui/LazySection.vue'
 
 const menuStore = useMenuStore()
 const route = useRoute()
@@ -274,7 +275,17 @@ useHead({
           </GooeyButton>
         </div>
 
-        <template v-else-if="menuStore.products.length > 0">
+        <LazySection v-else-if="menuStore.products.length > 0" min-height="520px">
+          <template #fallback>
+            <div
+              class="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4"
+              aria-busy="true"
+              aria-label="در حال بارگذاری منو"
+            >
+              <ProductCardSkeleton v-for="n in 8" :key="n" />
+            </div>
+          </template>
+
           <div class="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             <ProductCard
               v-for="(dish, index) in menuStore.products"
@@ -314,7 +325,7 @@ useHead({
               <ChevronLeft :size="15" aria-hidden="true" />
             </button>
           </nav>
-        </template>
+        </LazySection>
 
         <div
           v-else

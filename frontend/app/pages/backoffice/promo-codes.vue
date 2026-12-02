@@ -2,11 +2,21 @@
 import { onMounted, reactive, ref } from 'vue'
 import { Pencil, Plus, Search, Tag, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import type { PromoCodeAdmin, PromoCodeWritePayload, PromoDiscountType } from '~/types'
+
+definePageMeta({
+  backoffice: {
+    title: 'مدیریت کدهای تخفیف',
+    subtitle: 'ساخت، زمان‌بندی، محدودیت مصرف و فعال‌سازی کدهای تخفیف',
+  },
+})
+
+useBackofficeReload(loadPromoCodes)
 
 const { formatDateTime, formatToman, toPersianDigits } = usePersian()
 
@@ -214,12 +224,8 @@ useHead({
 
 <template>
   <div>
-    <BackofficeShell
-      title="مدیریت کدهای تخفیف"
-      subtitle="ساخت، زمان‌بندی، محدودیت مصرف و فعال‌سازی کدهای تخفیف"
-      @reset="loadPromoCodes"
-    >
-      <template #header-actions>
+    <div>
+      <Teleport to="#backoffice-header-actions">
         <button
           type="button"
           class="touch-target inline-flex items-center gap-2 rounded-full bg-[#C81E1E] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#991B1B]"
@@ -228,7 +234,7 @@ useHead({
           <Plus class="h-4 w-4" />
           <span>کد تخفیف جدید</span>
         </button>
-      </template>
+      </Teleport>
 
       <div class="space-y-6">
         <form
@@ -275,8 +281,8 @@ useHead({
           </button>
         </form>
 
-        <div v-if="loading" class="space-y-3">
-          <div v-for="n in 3" :key="n" class="h-16 animate-pulse rounded-2xl bg-[#E5E5E5]" />
+        <div v-if="loading" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <AdminCardSkeleton v-for="n in 6" :key="n" :lines="2" badge actions />
         </div>
 
         <div
@@ -382,7 +388,7 @@ useHead({
           </div>
         </div>
       </div>
-    </BackofficeShell>
+    </div>
 
     <dialog
       ref="promoDialogRef"

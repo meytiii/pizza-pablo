@@ -485,6 +485,7 @@ useHead({
             <textarea
               id="tpl-desc"
               v-model="templateForm.description"
+              v-autogrow
               rows="2"
               class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2 text-sm"
             />

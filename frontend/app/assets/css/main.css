@@ -187,6 +187,10 @@ body {
     font-family: inherit;
   }
 
+  textarea {
+    resize: none;
+  }
+
   a[href],
   button:not(:disabled),
   summary,

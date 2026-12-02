@@ -431,7 +431,7 @@ useHead({
                 </div>
                 <div>
                   <label for="sec-hero-sub" class="mb-1 block font-semibold">زیرتیتر</label>
-                  <textarea id="sec-hero-sub" v-model="sectionsState.hero.subtitle" rows="2" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
+                  <textarea id="sec-hero-sub" v-model="sectionsState.hero.subtitle" v-autogrow rows="2" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
                 </div>
                 <div class="grid gap-4 sm:grid-cols-2">
                   <div>
@@ -547,7 +547,7 @@ useHead({
                 </div>
                 <div>
                   <label for="sec-lw-sub" class="mb-1 block font-semibold">زیرنویس</label>
-                  <textarea id="sec-lw-sub" v-model="sectionsState.lucky_wheel.subtitle" rows="2" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
+                  <textarea id="sec-lw-sub" v-model="sectionsState.lucky_wheel.subtitle" v-autogrow rows="2" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
                 </div>
               </template>
 
@@ -558,7 +558,7 @@ useHead({
                 </div>
                 <div>
                   <label for="sec-about-body" class="mb-1 block font-semibold">متن معرفی</label>
-                  <textarea id="sec-about-body" v-model="sectionsState.about_us.body" rows="5" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
+                  <textarea id="sec-about-body" v-model="sectionsState.about_us.body" v-autogrow rows="5" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
                 </div>
                 <div>
                   <label for="sec-about-img" class="mb-1 block font-semibold">نشانی تصویر</label>

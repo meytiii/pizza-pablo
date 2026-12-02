@@ -307,6 +307,7 @@ All margins, paddings, and component dimensions derive strictly from an incremen
   - Background `#FFFFFF` (or `#F3F1ED` in inactive state).
   - Focus state: `border-color: #C81E1E`, box-shadow `0 0 0 3px rgba(200, 30, 30, 0.12)`.
   - Error state: `border-color: #C81E1E`, error text `12px` below input.
+  - Textareas are never user-resizable (`resize: none`) and grow only with their content via the global `v-autogrow` directive; the `rows` attribute sets the minimum height.
 
 ### 6.8. Table Reservation Section
 Directly adapting the reservation card from `reference.png`:

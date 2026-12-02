@@ -1196,6 +1196,7 @@ useHead({
             <textarea
               id="addr-text"
               v-model="form.address_text"
+              v-autogrow
               rows="3"
               autocomplete="street-address"
               required

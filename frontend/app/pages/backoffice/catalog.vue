@@ -820,7 +820,7 @@ useHead({
 
           <div>
             <label for="pf-desc" class="mb-1 block font-semibold">توضیحات</label>
-            <textarea id="pf-desc" v-model="productForm.description" rows="2" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
+            <textarea id="pf-desc" v-model="productForm.description" v-autogrow rows="2" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5" />
           </div>
 
           <div class="flex flex-wrap items-center gap-4">

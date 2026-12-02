@@ -656,6 +656,7 @@ const submitOrderAndPay = async () => {
                   <textarea
                     id="addr-text"
                     v-model="newAddress.address_text"
+                    v-autogrow
                     rows="2"
                     required
                     autocomplete="street-address"
@@ -730,6 +731,7 @@ const submitOrderAndPay = async () => {
               <textarea
                 id="notes-to-kitchen"
                 v-model="notesToKitchen"
+                v-autogrow
                 rows="2"
                 maxlength="300"
                 placeholder="مثال: سس کنار غذا ارسال شود، بدون پیاز..."

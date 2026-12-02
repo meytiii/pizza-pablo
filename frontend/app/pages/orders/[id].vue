@@ -321,6 +321,7 @@ useHead(() => ({
             <textarea
               id="order-cancel-reason"
               v-model="cancelReason"
+              v-autogrow
               rows="2"
               maxlength="250"
               placeholder="دلیل درخواست لغو خود را بنویسید (اختیاری)..."

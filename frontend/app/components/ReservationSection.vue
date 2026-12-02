@@ -232,6 +232,7 @@ const handleReservation = async () => {
                 <textarea
                   id="res-notes"
                   v-model="form.notes"
+                  v-autogrow
                   rows="2"
                   placeholder="در صورت داشتن درخواست خاص یا برگزاری جشن تولد اینجا یادداشت بفرمایید..."
                   class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 p-3 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"

@@ -42,7 +42,7 @@ const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
               <span class="text-xl font-bold tracking-tight text-white">
                 {{ brandName }}
               </span>
-              <p class="text-[11px] text-[var(--color-accent-yellow)]">
+              <p class="text-xs text-[var(--color-accent-yellow)]">
                 {{ tagline }}
               </p>
             </div>

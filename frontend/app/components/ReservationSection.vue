@@ -153,7 +153,7 @@ const handleReservation = async () => {
                       required
                       autocomplete="name"
                       placeholder="مثال: سارا محمدی"
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 ps-10 pe-3.5 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 ps-10 pe-3.5 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
                     />
                   </div>
                 </div>
@@ -173,7 +173,7 @@ const handleReservation = async () => {
                       autocomplete="tel"
                       placeholder="۰۹۱۲۳۴۵۶۷۸۹"
                       dir="ltr"
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 ps-10 pe-3.5 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] text-end focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 ps-10 pe-3.5 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] text-end focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
                     />
                   </div>
                 </div>
@@ -234,7 +234,7 @@ const handleReservation = async () => {
                   v-model="form.notes"
                   rows="2"
                   placeholder="در صورت داشتن درخواست خاص یا برگزاری جشن تولد اینجا یادداشت بفرمایید..."
-                  class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 p-3 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
+                  class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/50 p-3 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
                 />
               </div>
 

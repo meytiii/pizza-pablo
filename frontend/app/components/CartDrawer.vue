@@ -78,7 +78,7 @@ const goToCheckout = () => {
   >
     <div
       v-if="cartStore.isOpen"
-      class="fixed inset-0 z-50 bg-[rgba(20,20,20,0.45)] backdrop-blur-xs"
+      class="fixed inset-0 z-50 bg-[rgba(20,20,20,0.45)]"
       @click="cartStore.closeCart"
     />
   </Transition>

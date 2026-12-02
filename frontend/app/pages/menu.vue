@@ -133,7 +133,7 @@ useHead({
                   name="q"
                   enterkeyhint="search"
                   placeholder="جستجو بر اساس نام غذا، دسته‌بندی یا توضیح..."
-                  class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-4 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
+                  class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-4 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
                 />
               </div>
 
@@ -145,7 +145,7 @@ useHead({
                   <select
                     id="menu-sort-select"
                     v-model="menuStore.sortBy"
-                    class="h-12 rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs font-semibold text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:outline-none"
+                    class="h-12 rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs font-semibold text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
                   >
                     <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">
                       {{ opt.label }}

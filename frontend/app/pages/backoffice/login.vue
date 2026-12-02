@@ -127,7 +127,7 @@ useHead({
             inputmode="tel"
             required
             placeholder="09123456789"
-            class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none"
+            class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
             :aria-invalid="Boolean(phoneError)"
             @blur="touched.phone = true"
           />
@@ -148,7 +148,7 @@ useHead({
               :type="showPassword ? 'text' : 'password'"
               autocomplete="current-password"
               required
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-3 ps-4 pe-12 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-3 ps-4 pe-12 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
               :aria-invalid="Boolean(passwordError)"
               @blur="touched.password = true"
             />

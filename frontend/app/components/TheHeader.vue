@@ -220,7 +220,7 @@ onUnmounted(() => {
           <span class="text-base font-bold tracking-tight text-white">
             {{ brandName }}
           </span>
-          <span class="hidden text-[11px] font-medium text-[var(--color-accent-yellow)] lg:block">
+          <span class="hidden text-xs font-medium text-[var(--color-accent-yellow)] lg:block">
             {{ brandTagline }}
           </span>
         </div>
@@ -233,10 +233,9 @@ onUnmounted(() => {
       >
         <div
           v-if="lampReady"
-          class="pointer-events-none absolute z-0 rounded-full transition-[left,top,width,height,opacity] duration-250 ease-[var(--ease-out)]"
+          class="pointer-events-none absolute left-0 top-0 z-0 rounded-full transition-[transform,width,height,opacity] duration-250 ease-[var(--ease-out)]"
           :style="{
-            left: `${lampStyle.left}px`,
-            top: `${lampStyle.top}px`,
+            transform: `translate3d(${lampStyle.left}px, ${lampStyle.top}px, 0)`,
             width: `${lampStyle.width}px`,
             height: `${lampStyle.height}px`,
             opacity: lampStyle.opacity,

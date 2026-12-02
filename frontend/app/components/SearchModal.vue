@@ -97,7 +97,7 @@ const submitFullSearch = async () => {
           autocapitalize="none"
           spellcheck="false"
           placeholder="جستجوی برگر، پیتزا، همبرگر، چیکن..."
-          class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/70 ps-11 pe-24 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
+          class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/70 ps-11 pe-24 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
         />
         <button
           type="submit"

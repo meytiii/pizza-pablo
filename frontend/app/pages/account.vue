@@ -579,7 +579,7 @@ useHead({
                   to="/backoffice"
                   class="touch-target inline-flex items-center gap-2 rounded-full bg-[#141414] px-5 py-2.5 text-sm font-bold text-white transition-[background-color,transform] duration-150 ease-[var(--ease-out)] hover:bg-[#262626] active:scale-[0.97]"
                 >
-                  <ShieldCheck class="h-4 w-4 text-[#F59E0B]" />
+                  <ShieldCheck class="h-4 w-4 text-[var(--color-accent-yellow-text)]" />
                   <span>ورود به پنل مدیریت</span>
                 </NuxtLink>
               </div>
@@ -606,7 +606,7 @@ useHead({
                       type="text"
                       autocomplete="name"
                       placeholder="نام کامل شما"
-                      class="w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#141414] focus:outline-none"
+                      class="w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#141414] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
                       :class="profileFieldErrors.full_name ? 'border-[#C81E1E]' : 'border-[#D4D4D4] focus:border-[#C81E1E]'"
                     />
                     <p v-if="profileFieldErrors.full_name" class="mt-1 text-xs text-[#C81E1E]">
@@ -1150,7 +1150,7 @@ useHead({
               type="text"
               autocomplete="address-level2"
               placeholder="مثلاً منزل یا محل کار"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
             />
           </div>
 
@@ -1164,7 +1164,7 @@ useHead({
                 v-model="form.recipient_name"
                 type="text"
                 autocomplete="name"
-                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
               />
             </div>
 
@@ -1180,7 +1180,7 @@ useHead({
                 autocomplete="tel"
                 inputmode="tel"
                 placeholder="09123456789"
-                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
               />
             </div>
           </div>
@@ -1196,7 +1196,7 @@ useHead({
               autocomplete="street-address"
               required
               placeholder="خیابان، کوچه، پلاک و واحد را دقیق بنویسید"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
               :aria-invalid="Boolean(addressTextError)"
               @blur="touched.address_text = true"
             />
@@ -1239,7 +1239,7 @@ useHead({
               id="addr-replace"
               v-model.number="form.replace_address_id"
               required
-              class="w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-xs text-[#141414] focus:border-[#C81E1E] focus:outline-none"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-xs text-[#141414] focus:border-[#C81E1E] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
             >
               <option
                 v-for="addr in authStore.addresses"

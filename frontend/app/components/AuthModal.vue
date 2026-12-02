@@ -167,7 +167,7 @@ const handleVerifyOtp = async () => {
                 :aria-describedby="phoneError ? 'auth-phone-error' : 'auth-phone-hint'"
                 @input="phoneError = ''"
                 dir="ltr"
-                class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-3.5 text-sm text-[var(--color-text-primary)] text-end focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
+                class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-3.5 text-sm text-[var(--color-text-primary)] text-end focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
               />
             </div>
             <p id="auth-phone-hint" class="text-[11px] text-[var(--color-text-secondary)]">
@@ -243,7 +243,7 @@ const handleVerifyOtp = async () => {
                 :aria-describedby="codeError ? 'auth-code-error' : undefined"
                 @input="codeError = ''"
                 dir="ltr"
-                class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-3.5 text-center text-base font-bold tracking-[0.3em] text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-3 focus:ring-[rgba(200,30,30,0.12)]"
+                class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-3.5 text-center text-base font-bold tracking-[0.3em] text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
               />
             </div>
             <p v-if="codeError" id="auth-code-error" role="alert" class="text-xs font-medium text-[var(--color-danger)]">

@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
         inputmode="numeric"
         :placeholder="placeholder"
         :disabled="disabled"
-        class="min-w-0 flex-1 bg-transparent text-end text-[#141414] placeholder-[#737373] focus:outline-none"
+        class="min-w-0 flex-1 bg-transparent text-end text-[#141414] placeholder-[#737373]"
         :class="size === 'sm' ? 'text-xs' : 'text-sm'"
         @focus="openPopup"
         @blur="commitManualInput"
@@ -463,7 +463,7 @@ onBeforeUnmount(() => {
           <select
             v-model.number="viewMonth"
             aria-label="انتخاب ماه"
-            class="flex-1 rounded-lg border border-[#E5E5E5] bg-[#FAF8F5] px-2 py-1.5 text-xs font-semibold text-[#141414] focus:border-[#C81E1E] focus:outline-none"
+            class="flex-1 rounded-lg border border-[#E5E5E5] bg-[#FAF8F5] px-2 py-1.5 text-xs font-semibold text-[#141414] focus:border-[#C81E1E] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
             @change="activeView = 'day'"
           >
             <option
@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
           <select
             v-model.number="viewYear"
             aria-label="انتخاب سال"
-            class="flex-1 rounded-lg border border-[#E5E5E5] bg-[#FAF8F5] px-2 py-1.5 text-xs font-semibold text-[#141414] focus:border-[#C81E1E] focus:outline-none"
+            class="flex-1 rounded-lg border border-[#E5E5E5] bg-[#FAF8F5] px-2 py-1.5 text-xs font-semibold text-[#141414] focus:border-[#C81E1E] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
             @change="activeView = 'day'"
           >
             <option v-for="y in yearOptions" :key="y" :value="y">

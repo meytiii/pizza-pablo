@@ -58,7 +58,7 @@ const handleLogout = async () => {
   >
     <div
       v-if="uiStore.isMobileMenuOpen"
-      class="fixed inset-0 z-50 bg-[rgba(20,20,20,0.5)] backdrop-blur-xs md:hidden"
+      class="fixed inset-0 z-50 bg-[rgba(20,20,20,0.5)] md:hidden"
       @click="uiStore.closeMobileMenu"
     />
   </Transition>

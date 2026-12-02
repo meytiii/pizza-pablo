@@ -67,12 +67,10 @@ useHead({
       </ClientOnly>
 
       <div
-        class="relative z-10 w-full px-6 sm:px-10 lg:px-12 xl:px-16 py-10 lg:py-0 flex items-center justify-start"
-        style="direction: ltr;"
+        class="relative z-10 w-full px-6 sm:px-10 lg:px-12 xl:px-16 py-10 lg:py-0 flex items-center justify-end"
       >
         <div
           class="w-full max-w-md lg:max-w-[380px] xl:max-w-[450px] text-start"
-          style="direction: rtl;"
         >
           <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">
             {{ heroTitle }}

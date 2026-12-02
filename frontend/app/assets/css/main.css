@@ -106,6 +106,9 @@
   --color-info: #026AA7;
   --color-info-bg: #E1F5FE;
 
+  --color-scrollbar-thumb: #D8D4C8;
+  --color-scrollbar-thumb-hover: #B0ACA0;
+
   --font-sans: 'IRANYekan', 'IRANYekanX', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-persian: 'IRANYekan', 'IRANYekanX', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-latin: 'IRANYekan', 'IRANYekanX', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -130,39 +133,6 @@
 }
 
 :root {
-  --color-brand-red: #C81E1E;
-  --color-brand-red-deep: #991B1B;
-  --color-brand-red-light: #DC2626;
-  --color-brand-red-soft: #FEF2F2;
-  --color-brand-black: #141414;
-  --color-brand-black-deep: #0B0B0B;
-  --color-brand-black-light: #262626;
-  --color-accent-orange: #EA580C;
-  --color-accent-orange-hover: #C2410C;
-  --color-accent-orange-text: #C2410C;
-  --color-accent-orange-soft: #FFF7ED;
-  --color-accent-yellow: #F59E0B;
-  --color-accent-yellow-hover: #D97706;
-  --color-accent-yellow-text: #B45309;
-  --color-accent-yellow-soft: #FFFBEB;
-  --color-surface-white: #FFFFFF;
-  --color-surface-warm: #FAF8F5;
-  --color-surface-soft: #F3F1ED;
-  --color-text-primary: #141414;
-  --color-text-secondary: #525252;
-  --color-text-muted: #737373;
-  --color-border-subtle: #E5E5E5;
-  --color-border-focus: #C81E1E;
-  --color-success: #2E7D32;
-  --color-brand-success: #1E5E22;
-  --color-success-bg: #EDF7ED;
-  --color-warning: #EA580C;
-  --color-warning-bg: #FFF7ED;
-  --color-danger: #C81E1E;
-  --color-danger-bg: #FEF2F2;
-  --color-info: #026AA7;
-  --color-info-bg: #E1F5FE;
-
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -170,18 +140,18 @@
   --white: #ffffff;
   --transparent: transparent;
 
-  --aurora-brand-1: #C81E1E;
-  --aurora-brand-2: #EA580C;
-  --aurora-brand-3: #F59E0B;
-  --aurora-brand-4: #141414;
-  --aurora-brand-5: #FAF8F5;
+  --aurora-brand-1: var(--color-brand-red);
+  --aurora-brand-2: var(--color-accent-orange);
+  --aurora-brand-3: var(--color-accent-yellow);
+  --aurora-brand-4: var(--color-brand-black);
+  --aurora-brand-5: var(--color-surface-warm);
 }
 
 html {
   font-family: var(--font-persian);
   direction: rtl;
-  color: #141414;
-  background-color: #FFFFFF;
+  color: var(--color-text-primary);
+  background-color: var(--color-surface-white);
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -195,7 +165,7 @@ body {
   margin: 0;
   padding: 0;
   overflow-x: clip;
-  background-color: #FFFFFF;
+  background-color: var(--color-surface-white);
   overscroll-behavior: none;
 }
 
@@ -250,7 +220,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #C81E1E;
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
@@ -301,7 +271,7 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(18, 37, 29, 0);
+  background-color: rgba(20, 20, 20, 0);
   backdrop-filter: blur(4px);
   transition-property: background-color, display, overlay;
   transition-duration: 220ms;
@@ -310,12 +280,12 @@ dialog::backdrop {
 }
 
 dialog[open]:not([data-closing])::backdrop {
-  background-color: rgba(18, 37, 29, 0.5);
+  background-color: rgba(20, 20, 20, 0.5);
 }
 
 @starting-style {
   dialog[open]:not([data-closing])::backdrop {
-    background-color: rgba(18, 37, 29, 0);
+    background-color: rgba(20, 20, 20, 0);
   }
 }
 
@@ -358,16 +328,16 @@ dialog[open]:not([data-closing])::backdrop {
 }
 
 ::-webkit-scrollbar-track {
-  background: #F3F1ED;
+  background: var(--color-surface-soft);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D8D4C8;
+  background: var(--color-scrollbar-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #B0ACA0;
+  background: var(--color-scrollbar-thumb-hover);
 }
 
 .gooey-button {
@@ -413,7 +383,7 @@ dialog[open]:not([data-closing])::backdrop {
 }
 
 .gooey-button:focus-visible {
-  outline: 2px solid var(--color-brand-red, #C81E1E);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
@@ -442,61 +412,61 @@ dialog[open]:not([data-closing])::backdrop {
 }
 
 .gooey-button--primary {
-  background-color: var(--color-brand-forest, #C81E1E);
-  color: #FFFFFF;
+  background-color: var(--color-brand-red);
+  color: var(--color-text-inverse);
   box-shadow: 0 4px 14px rgba(200, 30, 30, 0.18);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gooey-button--primary:hover {
-    background-color: var(--color-brand-forest-light, #DC2626);
+    background-color: var(--color-brand-red-light);
     box-shadow: 0 8px 24px rgba(200, 30, 30, 0.30);
   }
 }
 
 .gooey-button--gold {
-  background-color: var(--color-accent-gold, #F59E0B);
-  color: var(--color-brand-forest-deep, #141414);
+  background-color: var(--color-accent-yellow);
+  color: var(--color-brand-black);
   box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gooey-button--gold:hover {
-    background-color: var(--color-accent-gold-hover, #D97706);
+    background-color: var(--color-accent-yellow-hover);
     box-shadow: 0 10px 26px rgba(245, 158, 11, 0.42);
   }
 }
 
 .gooey-button--secondary {
-  background-color: var(--color-surface-cream, #F3F1ED);
-  color: var(--color-text-primary, #141414);
-  box-shadow: inset 0 0 0 1px var(--color-border-subtle, #E5E5E5), 0 2px 8px rgba(200, 30, 30, 0.04);
+  background-color: var(--color-surface-soft);
+  color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle), 0 2px 8px rgba(200, 30, 30, 0.04);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gooey-button--secondary:hover {
-    background-color: var(--color-surface-ivory, #FAF8F5);
-    box-shadow: inset 0 0 0 1px var(--color-brand-forest, #C81E1E), 0 6px 18px rgba(200, 30, 30, 0.08);
+    background-color: var(--color-surface-warm);
+    box-shadow: inset 0 0 0 1px var(--color-brand-red), 0 6px 18px rgba(200, 30, 30, 0.08);
   }
 }
 
 .gooey-button--outline {
-  background-color: #FFFFFF;
-  color: var(--color-brand-forest, #C81E1E);
-  box-shadow: inset 0 0 0 1.5px var(--color-brand-forest, #C81E1E);
+  background-color: var(--color-surface-white);
+  color: var(--color-brand-red);
+  box-shadow: inset 0 0 0 1.5px var(--color-brand-red);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gooey-button--outline:hover {
-    background-color: var(--color-brand-forest, #C81E1E);
-    color: #FFFFFF;
+    background-color: var(--color-brand-red);
+    color: var(--color-text-inverse);
     box-shadow: 0 6px 20px rgba(200, 30, 30, 0.20);
   }
 }
 
 .gooey-button:not([class*="gooey-button--"]) {
-  background-color: var(--color-brand-forest, #C81E1E);
-  color: #FFFFFF;
+  background-color: var(--color-brand-red);
+  color: var(--color-text-inverse);
 }
 
 @keyframes heroBtnEnter {
@@ -602,6 +572,10 @@ dialog[open]:not([data-closing])::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .skeleton-shimmer::after {
     animation: none !important;
     display: none !important;

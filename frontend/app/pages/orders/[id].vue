@@ -324,7 +324,7 @@ useHead(() => ({
               rows="2"
               maxlength="250"
               placeholder="دلیل درخواست لغو خود را بنویسید (اختیاری)..."
-              class="w-full rounded-xl border border-[#E5E5E5] bg-white p-3 text-xs text-[#141414] focus:border-[#C81E1E] focus:outline-none"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-white p-3 text-xs text-[#141414] focus:border-[#C81E1E] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
             />
             <div class="flex flex-wrap justify-end gap-2">
               <button

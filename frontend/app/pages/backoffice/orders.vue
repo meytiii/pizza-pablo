@@ -6,7 +6,7 @@ import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
-import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
+import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import type {
@@ -368,7 +368,7 @@ useHead({
         </div>
 
         <div class="rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm sm:p-6">
-          <AdminTableSkeleton v-if="loading" :rows="5" :columns="5" flush label="در حال دریافت سفارش‌ها" />
+          <AdminTableSkeleton v-if="loading" :rows="5" flush label="در حال دریافت سفارش‌ها" />
 
           <p v-else-if="orders.length === 0" class="py-10 text-center text-sm text-[#525252]">
             سفارشی با فیلترهای انتخابی یافت نشد.
@@ -486,15 +486,13 @@ useHead({
           </button>
         </div>
 
-        <div v-if="detailLoading" class="space-y-4" aria-busy="true" aria-label="در حال دریافت جزئیات سفارش">
-          <div class="space-y-2 rounded-2xl bg-[#F3F1ED] p-4">
-            <SkeletonBlock class="h-3 w-24" />
-            <SkeletonBlock class="mt-2 h-5 w-48" />
-            <SkeletonBlock class="mt-2 h-4 w-32" />
-          </div>
-          <div class="space-y-3 rounded-2xl border border-[#F3F1ED] p-4">
-            <SkeletonBlock v-for="n in 4" :key="n" class="h-4" :class="n === 4 ? 'w-2/3' : 'w-full'" />
-          </div>
+        <div
+          v-if="detailLoading"
+          class="flex min-h-[14rem] items-center justify-center"
+          aria-busy="true"
+          aria-label="در حال دریافت جزئیات سفارش"
+        >
+          <GooeyLoader size="md" />
         </div>
 
         <div v-else-if="detailOrder" class="space-y-6 text-sm">

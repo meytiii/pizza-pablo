@@ -215,7 +215,7 @@ useHead({
     <AdminTableSkeleton
       v-else-if="loading"
       :rows="6"
-      :columns="5"
+     
       label="در حال دریافت فهرست کارمندان"
     />
 

@@ -437,7 +437,7 @@ useHead({
             </div>
           </form>
 
-          <AdminTableSkeleton v-if="loading" :rows="4" :columns="3" flush label="در حال دریافت مشتریان" />
+          <AdminTableSkeleton v-if="loading" :rows="4" flush label="در حال دریافت مشتریان" />
 
           <div v-else-if="customers.length === 0" class="rounded-2xl border border-[#E5E5E5] bg-white p-8 text-center text-sm text-[#525252]">
             مشتری مطابق جستجو یافت نشد.
@@ -488,7 +488,7 @@ useHead({
         </section>
 
         <section class="lg:col-span-7">
-          <AdminCardSkeleton v-if="loadingDetail" :lines="5" badge facts />
+          <AdminCardSkeleton v-if="loadingDetail" />
 
           <div
             v-else-if="!selectedCustomer"

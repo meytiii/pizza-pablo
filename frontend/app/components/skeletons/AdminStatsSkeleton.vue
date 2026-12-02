@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
+import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 
 withDefaults(
   defineProps<{
@@ -21,10 +21,9 @@ withDefaults(
       v-for="n in count"
       :key="n"
       aria-hidden="true"
-      class="space-y-2 rounded-2xl border border-[#E5E5E5] bg-white p-4"
+      class="flex min-h-[4.5rem] items-center justify-center rounded-2xl border border-[#E5E5E5] bg-white p-4"
     >
-      <SkeletonBlock class="h-3 w-24" />
-      <SkeletonBlock class="h-7 w-16" />
+      <GooeyLoader size="xs" />
     </div>
   </div>
 </template>

@@ -272,7 +272,7 @@ useHead({
           </button>
         </div>
 
-        <AdminFormSkeleton v-if="loading" :sections="2" :fields="6" />
+        <AdminFormSkeleton v-if="loading" :sections="2" />
 
         <section
           v-else-if="activeTab === 'settings'"

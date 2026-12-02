@@ -414,7 +414,7 @@ useHead({
         </div>
 
         <div v-if="loading" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <AdminCardSkeleton v-for="n in 6" :key="n" :lines="3" badge facts actions />
+          <AdminCardSkeleton v-for="n in 6" :key="n" />
         </div>
 
         <div

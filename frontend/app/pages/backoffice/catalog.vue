@@ -568,7 +568,7 @@ useHead({
           </div>
 
           <div class="rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm">
-            <AdminTableSkeleton v-if="loading" :rows="6" :columns="4" flush label="در حال دریافت محصولات کاتالوگ" />
+            <AdminTableSkeleton v-if="loading" :rows="6" flush label="در حال دریافت محصولات کاتالوگ" />
             <div v-else class="table-wrapper">
               <table class="responsive-admin-table w-full border-collapse text-sm">
                 <caption class="visually-hidden">فهرست محصولات کاتالوگ</caption>

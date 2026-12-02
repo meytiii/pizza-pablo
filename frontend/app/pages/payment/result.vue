@@ -10,7 +10,7 @@ import { usePersian } from '~/composables/usePersian'
 import type { OrderRead, PaymentPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
-import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
+import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -81,16 +81,11 @@ useHead({
     <div class="mx-auto max-w-lg rounded-3xl border border-[var(--color-border-subtle)] bg-white p-8 shadow-[var(--shadow-lg)] space-y-6 text-center">
       <div
         v-if="loading"
-        class="space-y-5 py-4"
+        class="flex min-h-[13rem] items-center justify-center py-4"
         aria-busy="true"
         aria-label="در حال استعلام نتیجه تراکنش"
       >
-        <SkeletonBlock variant="circle" class="mx-auto h-20 w-20" />
-        <div class="space-y-2">
-          <SkeletonBlock class="mx-auto h-5 w-48" />
-          <SkeletonBlock class="mx-auto h-3 w-64 max-w-full" />
-        </div>
-        <SkeletonBlock variant="pill" class="mx-auto h-11 w-44" />
+        <GooeyLoader size="md" />
       </div>
 
       <template v-else-if="error">

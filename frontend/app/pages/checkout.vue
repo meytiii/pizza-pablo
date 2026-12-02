@@ -28,7 +28,7 @@ import type {
 } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
-import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
+import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 
 const cartStore = useCartStore()
 const authStore = useAuthStore()
@@ -870,12 +870,11 @@ const submitOrderAndPay = async () => {
 
               <div
                 v-if="loadingRewards"
-                class="space-y-2"
+                class="flex min-h-[4.5rem] items-center justify-center"
                 aria-busy="true"
                 aria-label="در حال بررسی جوایز فعال"
               >
-                <SkeletonBlock class="h-3 w-3/4" />
-                <SkeletonBlock class="h-9 w-full rounded-xl" />
+                <GooeyLoader size="xs" />
               </div>
 
               <p v-else-if="availableRewards.length === 0" class="text-[11px] text-[var(--color-text-secondary)]">

@@ -1,20 +1,21 @@
 <script setup lang="ts">
-import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
+import { computed } from 'vue'
+import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     rows?: number
-    columns?: number
     label?: string
     flush?: boolean
   }>(),
   {
     rows: 6,
-    columns: 4,
     label: 'در حال بارگذاری فهرست',
     flush: false,
   }
 )
+
+const bodyStyle = computed(() => ({ minHeight: `${props.rows * 3}rem` }))
 </script>
 
 <template>
@@ -24,30 +25,8 @@ withDefaults(
     aria-busy="true"
     :aria-label="label"
   >
-    <div class="mb-4 flex items-center justify-between gap-3">
-      <SkeletonBlock class="h-4 w-32" />
-      <SkeletonBlock variant="pill" class="h-7 w-20" />
-    </div>
-
-    <div
-      v-for="n in rows"
-      :key="n"
-      aria-hidden="true"
-      class="flex items-center gap-3 border-t border-[#F3F1ED] py-3 first:border-t-0"
-    >
-      <SkeletonBlock variant="circle" class="h-9 w-9 shrink-0" />
-      <div
-        class="flex-1 gap-3"
-        :style="{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
-      >
-        <SkeletonBlock
-          v-for="c in columns"
-          :key="c"
-          class="h-3.5 w-full"
-          :class="c === columns ? 'max-w-20' : ''"
-        />
-      </div>
-      <SkeletonBlock variant="pill" class="h-7 w-16 shrink-0" />
+    <div class="flex items-center justify-center" :style="bodyStyle">
+      <GooeyLoader size="md" />
     </div>
   </div>
 </template>

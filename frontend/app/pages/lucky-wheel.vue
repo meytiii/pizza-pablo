@@ -15,7 +15,7 @@ import {
   stepPointerSpring,
   type PointerSpringState,
 } from '~/utils/wheelPhysics'
-import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
+import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
 
 const cmsStore = useCmsStore()
@@ -387,17 +387,11 @@ useHead({
 
         <div
           v-if="loading"
-          class="grid items-center gap-10 lg:grid-cols-12"
+          class="flex min-h-[30rem] items-center justify-center rounded-3xl border border-[#E5E5E5] bg-white shadow-sm"
+          aria-busy="true"
+          aria-label="در حال بارگذاری گردونه شانس"
         >
-          <div class="flex justify-center lg:col-span-7">
-            <SkeletonBlock variant="circle" class="h-[300px] w-[300px] sm:h-[420px] sm:w-[420px]" />
-          </div>
-          <div class="mx-auto w-full max-w-[340px] space-y-4 rounded-3xl border border-[#E5E5E5] bg-white p-5 lg:col-span-5">
-            <SkeletonBlock class="h-5 w-1/2" />
-            <SkeletonBlock class="aspect-[3/4] w-full rounded-2xl" />
-            <SkeletonBlock class="h-6 w-2/3" />
-            <SkeletonBlock variant="pill" class="h-11 w-full" />
-          </div>
+          <GooeyLoader size="lg" />
         </div>
 
         <div

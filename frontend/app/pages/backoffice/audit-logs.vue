@@ -223,7 +223,7 @@ useHead({
       <AdminTableSkeleton
         v-if="loading"
         :rows="6"
-        :columns="4"
+       
         label="در حال دریافت گزارش عملیات"
       />
 

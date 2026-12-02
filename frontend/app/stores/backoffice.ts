@@ -11,7 +11,10 @@ export const useBackofficeStore = defineStore('backoffice', {
   }),
 
   getters: {
-    isAuthenticated: (state): boolean => Boolean(state.staff && state.csrfToken),
+    isAuthenticated: (state): boolean =>
+      Boolean(state.staff && state.staff.is_staff && state.csrfToken),
+    isSuperuser: (state): boolean =>
+      Boolean(state.staff && state.staff.is_superuser && state.csrfToken),
   },
 
   actions: {

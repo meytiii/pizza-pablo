@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { BarChart3, Clock, RefreshCw, TrendingDown, TrendingUp } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import DatePicker from '~/components/ui/DatePicker.vue'
 import { backofficeApi } from '~/services/api'
 import type { AnalyticsPeriod, SalesAnalyticsResponse } from '~/types'
 
@@ -116,26 +117,25 @@ useHead({
             class="flex flex-wrap items-end gap-3"
             @submit.prevent="loadAnalytics"
           >
-            <div>
-              <label for="an-from" class="mb-1 block text-xs font-semibold text-[#525252]">از تاریخ</label>
-              <input
+            <div class="w-44">
+              <DatePicker
                 id="an-from"
                 v-model="dateFrom"
-                type="date"
-                dir="ltr"
-                required
-                class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-xs"
+                label="از تاریخ"
+                size="sm"
+                :max="dateTo || todayIso"
+                :clearable="false"
               />
             </div>
-            <div>
-              <label for="an-to" class="mb-1 block text-xs font-semibold text-[#525252]">تا تاریخ</label>
-              <input
+            <div class="w-44">
+              <DatePicker
                 id="an-to"
                 v-model="dateTo"
-                type="date"
-                dir="ltr"
-                required
-                class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-xs"
+                label="تا تاریخ"
+                size="sm"
+                :min="dateFrom || undefined"
+                :max="todayIso"
+                :clearable="false"
               />
             </div>
             <button

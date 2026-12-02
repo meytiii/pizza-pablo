@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MapPin, Phone, Clock, ShieldCheck } from 'lucide-vue-next'
+import { MapPin, Phone, Clock } from 'lucide-vue-next'
 import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
 
@@ -131,13 +131,6 @@ const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
 
       <div class="pt-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/75">
         <p>{{ copyrightText }}</p>
-        <NuxtLink
-          to="/backoffice"
-          class="touch-target inline-flex items-center gap-1.5 text-white/85 hover:text-white transition-colors"
-        >
-          <ShieldCheck :size="14" aria-hidden="true" />
-          <span>ورود کارکنان و پنل مدیریت</span>
-        </NuxtLink>
       </div>
     </div>
   </footer>

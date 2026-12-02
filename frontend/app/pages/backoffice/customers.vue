@@ -263,14 +263,14 @@ onMounted(async () => {
   try {
     const [prodRes, tplRes] = await Promise.all([
       backofficeApi.catalog.listProducts({ limit: 200 }),
-      backofficeApi.rewards.listTemplates(true),
+      backofficeApi.rewards.listTemplates({ is_active: true, limit: 100 }),
     ])
     products.value = prodRes.results
-    rewardTemplates.value = tplRes
-    if (tplRes.length > 0) {
-      quickRewardForm.template_id = tplRes[0]!.id
-      quickRewardForm.duration_days = tplRes[0]!.default_duration_days
-      quickRewardForm.max_uses = tplRes[0]!.default_max_uses
+    rewardTemplates.value = tplRes.results
+    if (tplRes.results.length > 0) {
+      quickRewardForm.template_id = tplRes.results[0]!.id
+      quickRewardForm.duration_days = tplRes.results[0]!.default_duration_days
+      quickRewardForm.max_uses = tplRes.results[0]!.default_max_uses
     }
   } catch {
     rewardTemplates.value = []

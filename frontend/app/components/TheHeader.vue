@@ -3,7 +3,6 @@ import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from
 import {
   Search,
   Menu as MenuIcon,
-  ChefHat,
   ReceiptText,
   User,
   Bell,
@@ -84,7 +83,6 @@ const navLinks: NavLinkItem[] = [
   { label: 'منوی غذا', href: '/menu', id: 'menu', svg: '/svg/knife_fork.svg' },
   { label: 'گردونه شانس', href: '/lucky-wheel', id: 'lucky-wheel', svg: '/svg/lucky_wheel.svg', keepColor: true },
   { label: 'سفارش‌ها', href: '/orders', id: 'orders', icon: ReceiptText },
-  { label: 'درباره ما', href: '/about', id: 'about', icon: ChefHat },
 ]
 
 const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو')
@@ -199,7 +197,7 @@ onUnmounted(() => {
   >
     <div class="hidden w-full px-4 md:block">
       <div
-        class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 rounded-full border border-[#262626] bg-[#141414]/95 px-5 shadow-[var(--shadow-lg)] backdrop-blur-md"
+        class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 lg:gap-4 rounded-full border border-[#262626] bg-[#141414]/95 px-4 lg:px-5 shadow-[var(--shadow-lg)] backdrop-blur-md"
       >
       <a
         href="/"
@@ -222,7 +220,7 @@ onUnmounted(() => {
           <span class="text-base font-bold tracking-tight text-white">
             {{ brandName }}
           </span>
-          <span class="text-[11px] font-medium text-[var(--color-accent-yellow)]">
+          <span class="hidden text-[11px] font-medium text-[var(--color-accent-yellow)] lg:block">
             {{ brandTagline }}
           </span>
         </div>
@@ -258,7 +256,7 @@ onUnmounted(() => {
           :href="link.href"
           :aria-current="activeHref === link.href ? 'page' : undefined"
           @click.prevent="handleNavClick(link.href)"
-          class="touch-target relative z-10 flex items-center gap-1.5 px-3 py-1.5 text-xs lg:text-sm font-semibold transition-[color,background-color,transform] duration-200 ease-[var(--ease-out)] active:scale-[0.97] rounded-full cursor-pointer select-none whitespace-nowrap group"
+          class="touch-target relative z-10 flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-semibold transition-[color,background-color,transform] duration-200 ease-[var(--ease-out)] active:scale-[0.97] rounded-full cursor-pointer select-none whitespace-nowrap group"
           :class="
             activeHref === link.href
               ? 'text-white'
@@ -291,7 +289,7 @@ onUnmounted(() => {
         </a>
       </nav>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 xl:gap-2 shrink-0">
         <button
           type="button"
           @click="uiStore.toggleSearch"
@@ -422,8 +420,8 @@ onUnmounted(() => {
           class="touch-target flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-xs font-bold text-white transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-red)] hover:bg-white/15 active:scale-[0.97] whitespace-nowrap"
           aria-label="حساب کاربری و آدرس‌ها"
         >
-          <User :size="15" aria-hidden="true" class="text-[var(--color-accent-yellow)]" />
-          <span class="hidden xl:inline">{{ authStore.user?.full_name || toPersianDigits(authStore.user?.phone) }}</span>
+          <User :size="15" aria-hidden="true" class="shrink-0 text-[var(--color-accent-yellow)]" />
+          <span class="hidden max-w-[160px] truncate xl:inline">{{ authStore.user?.full_name || toPersianDigits(authStore.user?.phone) }}</span>
         </NuxtLink>
 
         <button
@@ -460,10 +458,10 @@ onUnmounted(() => {
               {{ toPersianDigits(cartStore.totalCount) }}
             </span>
           </div>
-          <span v-if="cartStore.subtotal > 0" class="hidden font-bold lg:inline text-white">
+          <span v-if="cartStore.subtotal > 0" class="hidden font-bold xl:inline text-white">
             {{ formatToman(cartStore.subtotal) }}
           </span>
-          <span v-else class="text-xs text-white/80">
+          <span v-else class="hidden text-xs text-white/80 xl:inline">
             سبد خرید
           </span>
         </button>

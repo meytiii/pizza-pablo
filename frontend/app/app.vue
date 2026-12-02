@@ -4,6 +4,7 @@ import { Toaster } from 'vue-sonner'
 import { useCartStore } from '~/stores/cart'
 import { useCmsStore } from '~/stores/cms'
 import { useAuthStore } from '~/stores/auth'
+import { useBackofficeStore } from '~/stores/backoffice'
 import { useMenuStore } from '~/stores/menu'
 import AnnouncementBar from '~/components/AnnouncementBar.vue'
 import TheHeader from '~/components/TheHeader.vue'
@@ -20,6 +21,7 @@ const AuroraBackground = defineAsyncComponent(() => import('~/components/ui/Auro
 const cartStore = useCartStore()
 const cmsStore = useCmsStore()
 const authStore = useAuthStore()
+const backofficeStore = useBackofficeStore()
 const menuStore = useMenuStore()
 const route = useRoute()
 
@@ -31,6 +33,7 @@ onMounted(async () => {
   await Promise.all([
     cmsStore.fetchAll(),
     authStore.hydrateSession(),
+    backofficeStore.hydrateSession(),
     menuStore.fetchMenu(),
   ])
 })

@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { KeyRound, Pencil, Plus, ShieldCheck, UserCog } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import { useBackofficeStore } from '~/stores/backoffice'
@@ -27,7 +28,10 @@ const roleLabels: Record<StaffRole, string> = {
   MANAGER: 'مدیر کل',
 }
 
-const roleOptions: StaffRole[] = ['MANAGER', 'CASHIER', 'KITCHEN']
+const roleSelectOptions = (['MANAGER', 'CASHIER', 'KITCHEN'] as StaffRole[]).map(role => ({
+  value: role,
+  label: roleLabels[role],
+}))
 
 const form = reactive({
   phone: '',
@@ -351,16 +355,16 @@ useHead({
 
         <div>
           <label for="staff-role" class="mb-1 block text-xs font-bold text-[#525252]">نقش</label>
-          <select
+          <AnimatedDropdown
             id="staff-role"
             v-model="form.staff_role"
+            :options="roleSelectOptions"
             :disabled="isEditingSelf"
-            class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm disabled:opacity-60"
-          >
-            <option v-for="role in roleOptions" :key="role" :value="role">
-              {{ roleLabels[role] }}
-            </option>
-          </select>
+            label="نقش"
+            variant="soft"
+            block
+            class="py-2.5"
+          />
           <p v-if="isEditingSelf" class="mt-1 text-[11px] text-[#737373]">
             نقش و وضعیت دسترسی حساب خودتان قابل تغییر نیست.
           </p>

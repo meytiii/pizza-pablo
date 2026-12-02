@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ImagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import { useMenuStore } from '~/stores/menu'
@@ -31,6 +32,23 @@ const productFilters = reactive({
   status: '' as ProductStatus | '',
   is_main_dish: '' as 'true' | 'false' | '',
 })
+
+const productStatusOptions: Array<{ value: ProductStatus; label: string }> = [
+  { value: 'AVAILABLE', label: 'موجود' },
+  { value: 'OUT_OF_STOCK', label: 'ناموجود' },
+  { value: 'HIDDEN', label: 'مخفی' },
+]
+
+const filterStatusOptions = computed(() => [{ value: '', label: 'همه' }, ...productStatusOptions])
+
+const filterCategoryOptions = computed(() => [
+  { value: '' as number | '', label: 'همه' },
+  ...categories.value.map(category => ({ value: category.id as number | '', label: category.name })),
+])
+
+const productCategoryOptions = computed(() =>
+  categories.value.map(category => ({ value: category.id as number, label: category.name })),
+)
 
 const productDialogRef = ref<HTMLDialogElement | null>(null)
 const categoryDialogRef = ref<HTMLDialogElement | null>(null)
@@ -505,31 +523,27 @@ useHead({
               </div>
               <div>
                 <label for="cat-prod-category" class="mb-1 block text-xs font-semibold text-[#525252]">دسته‌بندی</label>
-                <select
+                <AnimatedDropdown
                   id="cat-prod-category"
                   v-model="productFilters.category_id"
-                  class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-sm"
+                  :options="filterCategoryOptions"
+                  label="دسته‌بندی"
+                  variant="soft"
+                  class="py-2"
                   @change="fetchProductsOnly"
-                >
-                  <option value="">همه</option>
-                  <option v-for="cat in categories" :key="cat.id" :value="cat.id">
-                    {{ cat.name }}
-                  </option>
-                </select>
+                />
               </div>
               <div>
                 <label for="cat-prod-status" class="mb-1 block text-xs font-semibold text-[#525252]">وضعیت</label>
-                <select
+                <AnimatedDropdown
                   id="cat-prod-status"
                   v-model="productFilters.status"
-                  class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-sm"
+                  :options="filterStatusOptions"
+                  label="وضعیت"
+                  variant="soft"
+                  class="py-2"
                   @change="fetchProductsOnly"
-                >
-                  <option value="">همه</option>
-                  <option value="AVAILABLE">موجود</option>
-                  <option value="OUT_OF_STOCK">ناموجود</option>
-                  <option value="HIDDEN">مخفی</option>
-                </select>
+                />
               </div>
               <button
                 type="submit"
@@ -792,17 +806,28 @@ useHead({
             </div>
             <div>
               <label for="pf-cat" class="mb-1 block font-semibold">دسته‌بندی *</label>
-              <select id="pf-cat" v-model.number="productForm.category_id" required class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5">
-                <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
-              </select>
+              <AnimatedDropdown
+                id="pf-cat"
+                v-model.number="productForm.category_id"
+                :options="productCategoryOptions"
+                label="دسته‌بندی"
+                placeholder="انتخاب دسته‌بندی"
+                variant="soft"
+                block
+                class="py-2.5"
+              />
             </div>
             <div>
               <label for="pf-status" class="mb-1 block font-semibold">وضعیت فروش</label>
-              <select id="pf-status" v-model="productForm.status" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5">
-                <option value="AVAILABLE">موجود</option>
-                <option value="OUT_OF_STOCK">ناموجود</option>
-                <option value="HIDDEN">مخفی</option>
-              </select>
+              <AnimatedDropdown
+                id="pf-status"
+                v-model="productForm.status"
+                :options="productStatusOptions"
+                label="وضعیت فروش"
+                variant="soft"
+                block
+                class="py-2.5"
+              />
             </div>
             <div>
               <label for="pf-price" class="mb-1 block font-semibold">قیمت فروش (تومان) *</label>

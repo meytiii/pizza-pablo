@@ -15,6 +15,7 @@ import {
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import { backofficeApi } from '~/services/api'
 import type {
   Customer360Detail,
@@ -46,6 +47,27 @@ const segFilters = reactive({
   min_product_purchases: '' as string,
   inactive_days: '' as string,
 })
+
+const blockedFilterOptions: Array<{ value: '' | 'true' | 'false'; label: string }> = [
+  { value: '', label: 'همه' },
+  { value: 'false', label: 'عادی' },
+  { value: 'true', label: 'مسدودشده' },
+]
+
+const subscriptionOptions: Array<{ value: '' | 'true' | 'false'; label: string }> = [
+  { value: '', label: 'همه' },
+  { value: 'true', label: 'دارای کد VIP' },
+  { value: 'false', label: 'بدون کد VIP' },
+]
+
+const purchasedProductOptions = computed(() => [
+  { value: '', label: 'همه' },
+  ...products.value.map(product => ({ value: String(product.id), label: product.name })),
+])
+
+const rewardTemplateOptions = computed(() =>
+  rewardTemplates.value.map(template => ({ value: template.id, label: template.title })),
+)
 
 const selectedCustomer = ref<Customer360Detail | null>(null)
 const customerRewards = ref<CustomerRewardBackoffice[]>([])
@@ -306,16 +328,15 @@ useHead({
               </div>
               <div>
                 <label for="crm-blocked-filter" class="visually-hidden">فیلتر وضعیت</label>
-                <select
+                <AnimatedDropdown
                   id="crm-blocked-filter"
                   v-model="blockedFilter"
-                  class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-sm"
+                  :options="blockedFilterOptions"
+                  label="فیلتر وضعیت"
+                  variant="soft"
+                  class="py-2"
                   @change="fetchCustomers"
-                >
-                  <option value="">همه</option>
-                  <option value="false">عادی</option>
-                  <option value="true">مسدودشده</option>
-                </select>
+                />
               </div>
               <button
                 type="button"
@@ -337,11 +358,16 @@ useHead({
               <div class="grid gap-2.5 sm:grid-cols-2">
                 <div>
                   <label for="seg-sub" class="mb-1 block font-semibold text-[#525252]">وضعیت اشتراک VIP</label>
-                  <select id="seg-sub" v-model="segFilters.has_subscription" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-2.5 py-2">
-                    <option value="">همه</option>
-                    <option value="true">دارای کد VIP</option>
-                    <option value="false">بدون کد VIP</option>
-                  </select>
+                  <AnimatedDropdown
+                    id="seg-sub"
+                    v-model="segFilters.has_subscription"
+                    :options="subscriptionOptions"
+                    label="وضعیت اشتراک VIP"
+                    size="sm"
+                    variant="soft"
+                    block
+                    class="py-2"
+                  />
                 </div>
                 <div>
                   <label for="seg-inactive" class="mb-1 block font-semibold text-[#525252]">روزهای بدون خرید</label>
@@ -369,10 +395,16 @@ useHead({
                 </div>
                 <div>
                   <label for="seg-prod" class="mb-1 block font-semibold text-[#525252]">خریدار محصول</label>
-                  <select id="seg-prod" v-model="segFilters.product_id" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-2.5 py-2">
-                    <option value="">همه</option>
-                    <option v-for="p in products" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
-                  </select>
+                  <AnimatedDropdown
+                    id="seg-prod"
+                    v-model="segFilters.product_id"
+                    :options="purchasedProductOptions"
+                    label="خریدار محصول"
+                    size="sm"
+                    variant="soft"
+                    block
+                    class="py-2"
+                  />
                 </div>
                 <div>
                   <label for="seg-prod-cnt" class="mb-1 block font-semibold text-[#525252]">حداقل دفعات خرید محصول</label>
@@ -611,9 +643,15 @@ useHead({
               >
                 <div class="sm:col-span-2">
                   <label for="qr-tpl" class="mb-1 block font-semibold text-[#525252]">اعطای سریع جایزه</label>
-                  <select id="qr-tpl" v-model.number="quickRewardForm.template_id" class="w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2">
-                    <option v-for="t in rewardTemplates" :key="t.id" :value="t.id">{{ t.title }}</option>
-                  </select>
+                  <AnimatedDropdown
+                    id="qr-tpl"
+                    v-model.number="quickRewardForm.template_id"
+                    :options="rewardTemplateOptions"
+                    label="اعطای سریع جایزه"
+                    size="sm"
+                    block
+                    class="py-2"
+                  />
                 </div>
                 <div>
                   <label for="qr-days" class="mb-1 block font-semibold text-[#525252]">اعتبار (روز)</label>

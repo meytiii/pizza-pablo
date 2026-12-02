@@ -60,6 +60,28 @@ To ensure alignment across all developers and AI agents, project documentation i
 - Reusable UI elements (Buttons, Input Fields, Badges, Modals, Product Cards) reside in `frontend/components/ui/` or `frontend/components/common/`.
 - Do not duplicate component markup inline across multiple page templates.
 - Maintain a single source of truth for UI components adhering to the design tokens.
+- **Dropdowns:** Every dropdown, select, picker menu and option list is `frontend/app/components/ui/AnimatedDropdown.vue`. Never write a native `<select>`, never hand-roll an option list, and never add a competing dropdown component.
+
+  ```vue
+  import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+
+  <AnimatedDropdown
+    id="ord-status"
+    v-model="filters.status"
+    :options="statusOptions"
+    label="وضعیت سفارش"
+    variant="soft"
+    block
+    class="py-2.5"
+    @change="fetchOrders(true)"
+  />
+  ```
+
+  - `options` is `Array<{ value, label, description?, disabled?, href? }>`. `v-model` holds the selected `value`; `v-model.number` coerces. `@change` emits the new value, `@select` the whole option.
+  - `variant`: `outline` (default), `soft` (`#F3F1ED` fields), `ghost`. `size`: `sm`, `md`, `lg`. `block` fills the width. `align`: `start`, `end`, `center`.
+  - The panel teleports to `body`, flips above the trigger when space is short, and clamps to the viewport. Keyboard navigation, Escape, click-outside, focus return and RTL alignment are built in — do not reimplement them.
+  - Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (`DatePicker.vue`).
+  - Keep `<label for="...">` working by passing the same `id`. Native `required` no longer applies; validate in the submit handler. Sizing overrides go through `class` and merge via `tailwind-merge`.
 
 - **When Reviewing or Editing Components:** Follow the `emil-design-eng` skill (`.agents/skills/emil-design-eng/SKILL.md`): keep UI transitions under `300ms` with custom `ease-out` curves (never `ease-in` or `transition: all`), add `scale(0.97)` press feedback on `:active`, never animate entries from `scale(0)`, make popovers origin-aware while keeping modals centered, gate hover motion to `(hover: hover) and (pointer: fine)`, animate only `transform`/`opacity`, and never animate keyboard-triggered actions.
 

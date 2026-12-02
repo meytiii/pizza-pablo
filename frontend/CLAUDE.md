@@ -99,6 +99,40 @@ If a request requires a pattern not covered by, or conflicting with, `frontend/D
 - **Performance and restraint:** animate only `transform` and `opacity` (restrained `clip-path`), prefer CSS transitions over keyframes for interruptible UI, never animate keyboard-initiated shortcuts, use Sonner for non-blocking feedback, and respect `prefers-reduced-motion`.
 - When reviewing motion, report findings in a `Before | After | Why` table.
 
+### 3.4. Dropdowns & Select Controls
+
+> [!IMPORTANT]
+> **Every dropdown in the frontend is `app/components/ui/AnimatedDropdown.vue`.** Never write a native `<select>`, never hand-roll an option list, and never add a competing dropdown component. This covers filters, sort menus, form selects, pickers and navigation menus.
+
+```vue
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+
+<AnimatedDropdown
+  id="ord-status"
+  v-model="filters.status"
+  :options="statusOptions"
+  label="وضعیت سفارش"
+  variant="soft"
+  block
+  class="py-2.5"
+  @change="fetchOrders(true)"
+/>
+```
+
+| Prop | Use |
+| --- | --- |
+| `options` | `Array<{ value, label, description?, disabled?, href? }>` |
+| `v-model` | Selected `value`; `v-model.number` coerces to `Number` |
+| `@change` / `@select` | New value / whole option; `change` fires only on a real change |
+| `variant` | `outline` (default), `soft` (`#F3F1ED` fields), `ghost` |
+| `size` | `sm`, `md` (default), `lg` |
+| `block`, `align` | Full width; panel `start` (default), `end`, `center` |
+| `teleport` | `true` by default; `false` only inside a popup that owns its own outside-click handling (`DatePicker.vue`) |
+
+- The panel teleports to `body`, flips above the trigger when space is short, and clamps to the viewport. Keyboard navigation, Escape, click-outside, focus return and RTL alignment are built in — do not reimplement them.
+- Keep the page's `<label for="...">` working by passing the same `id`. Native `required` no longer applies; validate in the submit handler.
+- Sizing overrides go through `class` and merge via `tailwind-merge`.
+
 ---
 
 ## 4. Anti-Slop & Professional Craft Standards

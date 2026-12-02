@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { Eye, Search, Wallet } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import type {
@@ -31,6 +32,29 @@ const filters = reactive({
   limit: 15,
   offset: 0,
 })
+
+const statusOptions: Array<{ value: OrderStatus | ''; label: string }> = [
+  { value: '', label: 'همه' },
+  { value: 'PENDING_PAYMENT', label: 'در انتظار پرداخت' },
+  { value: 'PROCESSING', label: 'در حال آماده‌سازی' },
+  { value: 'READY', label: 'آماده تحویل' },
+  { value: 'COMPLETED', label: 'تکمیل شده' },
+  { value: 'CANCELED', label: 'لغو شده' },
+]
+
+const paymentStatusOptions: Array<{ value: PaymentStatus | ''; label: string }> = [
+  { value: '', label: 'همه' },
+  { value: 'UNPAID', label: 'پرداخت‌نشده' },
+  { value: 'PAID', label: 'پرداخت‌شده' },
+  { value: 'AWAITING_REFUND', label: 'در انتظار عودت' },
+  { value: 'REFUNDED', label: 'عودت شده' },
+]
+
+const deliveryTypeOptions: Array<{ value: DeliveryType | ''; label: string }> = [
+  { value: '', label: 'همه' },
+  { value: 'DELIVERY', label: 'ارسال پیک' },
+  { value: 'PICKUP', label: 'تحویل حضوری' },
+]
 
 const detailDialogRef = ref<HTMLDialogElement | null>(null)
 const detailOrder = ref<OrderDetailBackoffice | null>(null)
@@ -279,49 +303,44 @@ useHead({
 
           <div>
             <label for="ord-status" class="mb-1 block text-xs font-semibold text-[#525252]">وضعیت سفارش</label>
-            <select
+            <AnimatedDropdown
               id="ord-status"
               v-model="filters.status"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm"
+              :options="statusOptions"
+              label="وضعیت سفارش"
+              variant="soft"
+              block
+              class="py-2.5"
               @change="fetchOrders(true)"
-            >
-              <option value="">همه</option>
-              <option value="PENDING_PAYMENT">در انتظار پرداخت</option>
-              <option value="PROCESSING">در حال آماده‌سازی</option>
-              <option value="READY">آماده تحویل</option>
-              <option value="COMPLETED">تکمیل شده</option>
-              <option value="CANCELED">لغو شده</option>
-            </select>
+            />
           </div>
 
           <div>
             <label for="ord-pay" class="mb-1 block text-xs font-semibold text-[#525252]">وضعیت پرداخت</label>
-            <select
+            <AnimatedDropdown
               id="ord-pay"
               v-model="filters.payment_status"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm"
+              :options="paymentStatusOptions"
+              label="وضعیت پرداخت"
+              variant="soft"
+              block
+              class="py-2.5"
               @change="fetchOrders(true)"
-            >
-              <option value="">همه</option>
-              <option value="UNPAID">پرداخت‌نشده</option>
-              <option value="PAID">پرداخت‌شده</option>
-              <option value="AWAITING_REFUND">در انتظار عودت</option>
-              <option value="REFUNDED">عودت شده</option>
-            </select>
+            />
           </div>
 
           <div>
             <label for="ord-deliv" class="mb-1 block text-xs font-semibold text-[#525252]">نحوه تحویل</label>
-            <select
+            <AnimatedDropdown
               id="ord-deliv"
               v-model="filters.delivery_type"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm"
+              :options="deliveryTypeOptions"
+              label="نحوه تحویل"
+              variant="soft"
+              block
+              class="py-2.5"
               @change="fetchOrders(true)"
-            >
-              <option value="">همه</option>
-              <option value="DELIVERY">ارسال پیک</option>
-              <option value="PICKUP">تحویل حضوری</option>
-            </select>
+            />
           </div>
 
           <div class="flex items-end gap-2">

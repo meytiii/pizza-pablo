@@ -27,6 +27,7 @@ import type {
   ValidatePromoResponse,
 } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 
 const cartStore = useCartStore()
 const authStore = useAuthStore()
@@ -149,6 +150,23 @@ const newAddress = ref({
   is_default: true,
   replace_address_id: null as number | null,
 })
+
+const replaceAddressOptions = computed(() =>
+  authStore.addresses.map(address => ({
+    value: address.id,
+    label: `${address.title || 'نشانی'}: ${address.address_text}`,
+  })),
+)
+
+const rewardOptions = computed(() => [
+  { value: null, label: 'بدون استفاده از جایزه' },
+  ...availableRewards.value.map(reward => ({
+    value: reward.id,
+    label: reward.template_title,
+    description:
+      reward.min_order_amount > 0 ? `حداقل خرید ${formatToman(reward.min_order_amount)}` : undefined,
+  })),
+])
 const savingAddress = ref(false)
 
 watch(
@@ -673,19 +691,15 @@ const submitOrderAndPay = async () => {
                     حداکثر ۴ نشانی ذخیره می‌شود؛ یکی از نشانی‌ها را برای جایگزینی انتخاب کنید:
                   </p>
                   <label for="checkout-replace-addr" class="visually-hidden">انتخاب نشانی برای جایگزینی</label>
-                  <select
+                  <AnimatedDropdown
                     id="checkout-replace-addr"
                     v-model.number="newAddress.replace_address_id"
-                    class="h-10 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 text-xs text-[#141414]"
-                  >
-                    <option
-                      v-for="addr in authStore.addresses"
-                      :key="addr.id"
-                      :value="addr.id"
-                    >
-                      {{ addr.title || 'نشانی' }}: {{ addr.address_text }}
-                    </option>
-                  </select>
+                    :options="replaceAddressOptions"
+                    label="انتخاب نشانی برای جایگزینی"
+                    placeholder="انتخاب نشانی"
+                    block
+                    class="h-10 text-xs"
+                  />
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -862,23 +876,15 @@ const submitOrderAndPay = async () => {
               </p>
 
               <div v-else class="space-y-1.5">
-                <select
+                <AnimatedDropdown
                   id="checkout-reward-select"
                   v-model="selectedRewardId"
-                  class="h-10 w-full rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 px-3 text-xs font-semibold text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
-                >
-                  <option :value="null">بدون استفاده از جایزه</option>
-                  <option
-                    v-for="reward in availableRewards"
-                    :key="reward.id"
-                    :value="reward.id"
-                  >
-                    {{ reward.template_title }}
-                    <template v-if="reward.min_order_amount > 0">
-                      (حداقل خرید {{ formatToman(reward.min_order_amount) }})
-                    </template>
-                  </option>
-                </select>
+                  :options="rewardOptions"
+                  label="انتخاب جایزه"
+                  variant="soft"
+                  block
+                  class="h-10 text-xs"
+                />
                 <p v-if="previewingReward" class="text-[11px] text-[var(--color-text-secondary)]">
                   در حال محاسبه تخفیف جایزه...
                 </p>

@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { Pencil, Plus, Search, Tag, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import type { PromoCodeAdmin, PromoCodeWritePayload, PromoDiscountType } from '~/types'
@@ -13,6 +14,17 @@ const promoCodes = ref<PromoCodeAdmin[]>([])
 const loading = ref(true)
 const searchQuery = ref('')
 const activeFilter = ref<'all' | 'active' | 'inactive'>('all')
+
+const statusFilterOptions: Array<{ value: 'all' | 'active' | 'inactive'; label: string }> = [
+  { value: 'all', label: 'همه کدها' },
+  { value: 'active', label: 'فعال' },
+  { value: 'inactive', label: 'غیرفعال' },
+]
+
+const discountTypeOptions: Array<{ value: PromoDiscountType; label: string }> = [
+  { value: 'PERCENTAGE', label: 'درصدی' },
+  { value: 'FIXED', label: 'مبلغ ثابت (تومان)' },
+]
 
 const promoDialogRef = ref<HTMLDialogElement | null>(null)
 const deleteDialogRef = ref<HTMLDialogElement | null>(null)
@@ -244,16 +256,15 @@ useHead({
             <label for="promo-status-filter" class="mb-1 block text-xs font-semibold text-[#525252]">
               وضعیت
             </label>
-            <select
+            <AnimatedDropdown
               id="promo-status-filter"
               v-model="activeFilter"
-              class="rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-2.5 text-sm"
+              :options="statusFilterOptions"
+              label="وضعیت کد تخفیف"
+              variant="soft"
+              class="py-2.5"
               @change="loadPromoCodes"
-            >
-              <option value="all">همه کدها</option>
-              <option value="active">فعال</option>
-              <option value="inactive">غیرفعال</option>
-            </select>
+            />
           </div>
 
           <button
@@ -401,14 +412,15 @@ useHead({
 
             <div>
               <label for="pf-type" class="mb-1 block font-semibold">نوع تخفیف *</label>
-              <select
+              <AnimatedDropdown
                 id="pf-type"
                 v-model="promoForm.discount_type"
-                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5"
-              >
-                <option value="PERCENTAGE">درصدی</option>
-                <option value="FIXED">مبلغ ثابت (تومان)</option>
-              </select>
+                :options="discountTypeOptions"
+                label="نوع تخفیف"
+                variant="soft"
+                block
+                class="py-2.5"
+              />
             </div>
           </div>
 

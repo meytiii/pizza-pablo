@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { ImagePlus, Plus, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import { backofficeApi } from '~/services/api'
 import { useCmsStore } from '~/stores/cms'
 import type {
@@ -48,6 +49,19 @@ const sectionLabels: Record<SiteSectionKey, string> = {
 
 const mediaAssets = ref<MediaAssetAdmin[]>([])
 const mediaKindFilter = ref<'' | MediaAssetKind>('')
+const mediaKindOptions: Array<{ value: MediaAssetKind; label: string }> = [
+  { value: 'gallery', label: 'نگارخانه (Gallery)' },
+  { value: 'banner', label: 'بنر (Banner)' },
+  { value: 'logo', label: 'لوگو (Logo)' },
+]
+
+const mediaKindFilterOptions = [
+  { value: '' as '' | MediaAssetKind, label: 'همه' },
+  { value: 'gallery' as '' | MediaAssetKind, label: 'نگارخانه' },
+  { value: 'banner' as '' | MediaAssetKind, label: 'بنر' },
+  { value: 'logo' as '' | MediaAssetKind, label: 'لوگو' },
+]
+
 const mediaForm = reactive({
   kind: 'gallery' as MediaAssetKind,
   title: '',
@@ -584,11 +598,15 @@ useHead({
           >
             <div>
               <label for="ma-kind" class="mb-1 block text-xs font-semibold">نوع رسانه</label>
-              <select id="ma-kind" v-model="mediaForm.kind" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm">
-                <option value="gallery">نگارخانه (Gallery)</option>
-                <option value="banner">بنر (Banner)</option>
-                <option value="logo">لوگو (Logo)</option>
-              </select>
+              <AnimatedDropdown
+                id="ma-kind"
+                v-model="mediaForm.kind"
+                :options="mediaKindOptions"
+                label="نوع رسانه"
+                variant="soft"
+                block
+                class="py-2.5"
+              />
             </div>
             <div>
               <label for="ma-title" class="mb-1 block text-xs font-semibold">عنوان</label>
@@ -622,17 +640,14 @@ useHead({
 
           <div class="flex items-center gap-3">
             <label for="ma-filter" class="text-xs font-semibold text-[#525252]">فیلتر نوع:</label>
-            <select
+            <AnimatedDropdown
               id="ma-filter"
               v-model="mediaKindFilter"
-              class="rounded-xl border border-[#E5E5E5] bg-white px-3 py-2 text-sm"
+              :options="mediaKindFilterOptions"
+              label="فیلتر نوع رسانه"
+              class="py-2"
               @change="refreshMediaList"
-            >
-              <option value="">همه</option>
-              <option value="gallery">نگارخانه</option>
-              <option value="banner">بنر</option>
-              <option value="logo">لوگو</option>
-            </select>
+            />
           </div>
 
           <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

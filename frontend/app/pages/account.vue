@@ -35,6 +35,7 @@ import type {
   RewardState,
 } from '~/types'
 import DatePicker from '~/components/ui/DatePicker.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import ProductCard from '~/components/ProductCard.vue'
 import OrderCardSkeleton from '~/components/skeletons/OrderCardSkeleton.vue'
 
@@ -253,6 +254,13 @@ const form = reactive<CustomerAddressPayload>({
   is_default: false,
   replace_address_id: undefined,
 })
+
+const replaceAddressOptions = computed(() =>
+  authStore.addresses.map(address => ({
+    value: address.id,
+    label: `${address.title || 'نشانی'}: ${address.address_text}`,
+  })),
+)
 
 function resetAddressDialog() {
   editingAddressId.value = null
@@ -1240,20 +1248,15 @@ useHead({
             <label for="addr-replace" class="block text-xs font-semibold text-[#141414]">
               جایگزینی با نشانی *
             </label>
-            <select
+            <AnimatedDropdown
               id="addr-replace"
               v-model.number="form.replace_address_id"
-              required
-              class="w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-xs text-[#141414] focus:border-[#C81E1E] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
-            >
-              <option
-                v-for="addr in authStore.addresses"
-                :key="addr.id"
-                :value="addr.id"
-              >
-                {{ addr.title || 'نشانی' }}: {{ addr.address_text }}
-              </option>
-            </select>
+              :options="replaceAddressOptions"
+              label="جایگزینی با نشانی"
+              placeholder="انتخاب نشانی"
+              block
+              class="py-2.5 text-xs"
+            />
           </div>
 
           <div class="flex flex-wrap items-center justify-end gap-3 pt-2">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import {
   JALALI_MONTH_NAMES,
   getJalaliMonthDays,
@@ -108,6 +109,12 @@ const yearOptions = computed(() => {
   }
   return years
 })
+
+const monthOptions = JALALI_MONTH_NAMES.map((monthName, index) => ({ value: index + 1, label: monthName }))
+
+const yearSelectOptions = computed(() =>
+  yearOptions.value.map(year => ({ value: year, label: toPersianDigits(year) })),
+)
 
 const isIsoDisabled = (iso: string): boolean => {
   if (props.min && iso < props.min) return true
@@ -461,31 +468,33 @@ onBeforeUnmount(() => {
           class="font-sans rounded-2xl border border-[#E5E5E5] bg-white p-3.5 shadow-[0_12px_32px_rgba(20,20,20,0.10),0_4px_12px_rgba(0,0,0,0.05)]"
         >
         <div class="mb-3 flex gap-2">
-          <select
-            v-model.number="viewMonth"
-            aria-label="انتخاب ماه"
-            class="flex-1 rounded-lg border border-[#E5E5E5] bg-[#FAF8F5] px-2 py-1.5 text-xs font-semibold text-[#141414] focus:border-[#C81E1E] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
-            @change="activeView = 'day'"
-          >
-            <option
-              v-for="(monthName, idx) in JALALI_MONTH_NAMES"
-              :key="monthName"
-              :value="idx + 1"
-            >
-              {{ monthName }}
-            </option>
-          </select>
+          <div class="flex-1">
+            <AnimatedDropdown
+              v-model.number="viewMonth"
+              :options="monthOptions"
+              label="انتخاب ماه"
+              size="sm"
+              variant="soft"
+              :teleport="false"
+              block
+              class="rounded-lg px-2 py-1.5 text-xs"
+              @change="activeView = 'day'"
+            />
+          </div>
 
-          <select
-            v-model.number="viewYear"
-            aria-label="انتخاب سال"
-            class="flex-1 rounded-lg border border-[#E5E5E5] bg-[#FAF8F5] px-2 py-1.5 text-xs font-semibold text-[#141414] focus:border-[#C81E1E] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
-            @change="activeView = 'day'"
-          >
-            <option v-for="y in yearOptions" :key="y" :value="y">
-              {{ toPersianDigits(y) }}
-            </option>
-          </select>
+          <div class="flex-1">
+            <AnimatedDropdown
+              v-model.number="viewYear"
+              :options="yearSelectOptions"
+              label="انتخاب سال"
+              size="sm"
+              variant="soft"
+              :teleport="false"
+              block
+              class="rounded-lg px-2 py-1.5 text-xs"
+              @change="activeView = 'day'"
+            />
+          </div>
         </div>
 
         <div class="mb-2.5 flex items-center justify-between text-xs font-bold text-[#141414]">

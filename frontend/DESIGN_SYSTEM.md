@@ -332,6 +332,22 @@ Directly adapting the reservation card from `reference.png`:
   4. *Newsletter:* Email input field + "عضویت" button + Social icons (Instagram, Telegram, LinkedIn).
 - **Bottom Bar:** Copyright notice and legal licensing info with border-t `rgba(255, 255, 255, 0.08)`.
 
+### 6.11. Dropdowns & Select Controls
+The single implementation is `app/components/ui/AnimatedDropdown.vue`. No native `<select>`, no hand-rolled option lists, no second dropdown component anywhere in the storefront or backoffice.
+
+| Aspect | Specification |
+| :--- | :--- |
+| **Trigger** | Button with the selected label and a trailing `ChevronDown` that rotates `180deg` over `200ms` `var(--ease-out)` while open. |
+| **Trigger variants** | `outline` — white surface, `--color-border-subtle` border, brand-red border on hover. `soft` — `--color-surface-soft` (`#F3F1ED`) fill for backoffice form fields. `ghost` — transparent, warm hover only. |
+| **Sizes** | `sm` (`h-9`, `text-xs`), `md` (`h-10`, `text-sm`), `lg` (`h-12`, `text-sm`). Page-specific overrides pass through `class` and merge via `tailwind-merge`. |
+| **Panel** | White surface, `rounded-xl`, `--color-border-subtle` border, `--shadow-dropdown` elevation, `max-height` capped with internal scroll. |
+| **Entry motion** | Panel enters with the `t-pop` transition (`opacity` + `translateY(6px)` + `scale(0.96)`, `transform-origin` anchored to the trigger edge). Options stagger in at `24ms` intervals, sliding `10px` from the inline start; both are disabled under `prefers-reduced-motion`. |
+| **Placement** | Panel teleports to `body`, aligns to the logical inline start by default (RTL-aware), flips above the trigger when space below is short, and clamps inside a `12px` viewport margin. |
+| **States** | Hover and keyboard-active options share `--color-surface-warm`; the selected option uses brand red with bold weight; disabled options drop to `45%` opacity with no pointer events. |
+| **Accessibility** | `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls`, `role="listbox"`/`role="option"`, `aria-selected`, `aria-activedescendant`. Arrow keys, Home/End, Enter/Space, Escape and Tab are handled; focus returns to the trigger on close. |
+| **Form integration** | `v-model` holds the selected `value` and `v-model.number` coerces; `@change` mirrors native change semantics. Pass the original `id` so `<label for="...">` keeps working, and move native `required` validation into the submit handler. |
+| **Nested popups** | Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (see `DatePicker.vue`). |
+
 ---
 
 ## 7. Interaction & Motion Design
@@ -657,6 +673,7 @@ The complete frontend implementation stack is:
 - **DON'T** mix icon sets or use heavy filled icons next to delicate outline icons.
 - **DON'T** allow English or Latin digits in customer-facing menu prices.
 - **DON'T** use abrupt linear animations or disorienting page transitions.
+- **DON'T** use native `<select>` elements or hand-rolled dropdown/option markup.
 
 ---
 
@@ -672,6 +689,7 @@ Before committing any frontend code or component modification, verify compliance
 - [ ] **Icon Mirroring:** Are directional arrows mirrored correctly, while non-directional icons remain un-mirrored?
 - [ ] **Touch Targets:** Are all mobile buttons and interactive controls at least 44×44px in size?
 - [ ] **Focus Rings:** Does keyboard navigation reveal a clean `2px solid #C81E1E` focus ring?
+- [ ] **Dropdowns:** Is every dropdown, select and option list built with `AnimatedDropdown` rather than a native `<select>` or hand-rolled markup?
 - [ ] **Contrast:** Does text meet or exceed the 4.5:1 WCAG AA contrast threshold against its background?
 - [ ] **Motion & Feedback:** Are state changes accompanied by crisp, purposeful spring micro-interactions without violating `prefers-reduced-motion`?
 - [ ] **Empty & Error States:** Are error messages, empty cart states, and loading skeletons accounted for?

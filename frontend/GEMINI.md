@@ -70,6 +70,27 @@ If a user prompt or task requires a pattern not explicitly covered or seemingly 
 - **Tactile & Entry Discipline:** Give pressable controls `:active { transform: scale(0.97); }` (`active:scale-[0.97]`), never enter from `scale(0)` (start from `scale(0.95)` + `opacity: 0`), make popovers origin-aware (`transform-origin`), keep modals centered, and gate hover transforms behind `@media (hover: hover) and (pointer: fine)`.
 - **Performance & Restraint:** Animate only compositor properties (`transform`, `opacity`, restrained `clip-path`), prefer CSS transitions over keyframes for interruptible UI, never animate keyboard-initiated shortcuts, use Sonner toasts for non-blocking feedback, and respect `prefers-reduced-motion`.
 
+### 3.4. Dropdowns & Select Controls
+- **Single Component Rule:** Every dropdown, select, picker menu and option list is `app/components/ui/AnimatedDropdown.vue`. Never write a native `<select>`, never hand-roll an option list, and never add a competing dropdown component.
+- **Usage:**
+  ```vue
+  import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+
+  <AnimatedDropdown
+    id="ord-status"
+    v-model="filters.status"
+    :options="statusOptions"
+    label="وضعیت سفارش"
+    variant="soft"
+    block
+    class="py-2.5"
+    @change="fetchOrders(true)"
+  />
+  ```
+- **Contract:** `options` is `Array<{ value, label, description?, disabled?, href? }>`; `v-model` holds the selected `value` and `v-model.number` coerces; `@change` emits the new value and `@select` the whole option. `variant` is `outline` (default), `soft` (`#F3F1ED` fields) or `ghost`; `size` is `sm`, `md`, `lg`; `block` fills the width; `align` is `start`, `end` or `center`.
+- **Behaviour:** The panel teleports to `body`, flips above the trigger when space is short, clamps to the viewport, and already handles keyboard navigation, Escape, click-outside, focus return and RTL alignment. Do not reimplement them.
+- **Constraints:** Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (`DatePicker.vue`). Keep `<label for="...">` working by passing the same `id`; native `required` no longer applies, so validate in the submit handler. Sizing overrides go through `class` and merge via `tailwind-merge`.
+
 ---
 
 ## 4. Anti-Slop & Professional Craft Standards

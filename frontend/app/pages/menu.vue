@@ -9,6 +9,7 @@ import ProductCard from '~/components/ProductCard.vue'
 import ProductCardSkeleton from '~/components/skeletons/ProductCardSkeleton.vue'
 import SpecialOffers from '~/components/SpecialOffers.vue'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 
 const menuStore = useMenuStore()
 const route = useRoute()
@@ -142,15 +143,13 @@ useHead({
                   <label for="menu-sort-select" class="text-xs font-bold text-[var(--color-text-primary)] shrink-0">
                     مرتب‌سازی:
                   </label>
-                  <select
+                  <AnimatedDropdown
                     id="menu-sort-select"
                     v-model="menuStore.sortBy"
-                    class="h-12 rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs font-semibold text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
-                  >
-                    <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">
-                      {{ opt.label }}
-                    </option>
-                  </select>
+                    :options="sortOptions"
+                    label="مرتب‌سازی"
+                    class="h-12 px-3 text-xs"
+                  />
                 </div>
 
                 <button

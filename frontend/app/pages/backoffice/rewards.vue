@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { Edit3, Gift, Plus, Send, Trash2, Users } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
 import type {
@@ -74,6 +75,43 @@ const rewardTypeLabels: Record<RewardType, string> = {
   PRODUCT_DISCOUNT: 'تخفیف روی محصول مشخص',
   FREE_PRODUCT: 'محصول رایگان (هدیه)',
 }
+
+const rewardTypeOptions = (Object.keys(rewardTypeLabels) as RewardType[]).map(type => ({
+  value: type,
+  label: rewardTypeLabels[type],
+}))
+
+const discountTypeOptions: Array<{ value: RewardDiscountType; label: string }> = [
+  { value: 'PERCENTAGE', label: 'درصدی (٪)' },
+  { value: 'FIXED', label: 'مبلغ ثابت (تومان)' },
+]
+
+const targetProductOptions = computed(() =>
+  products.value.map(product => ({
+    value: product.id,
+    label: `${product.name} (${formatToman(product.price)})`,
+  })),
+)
+
+const assignableTemplateOptions = computed(() =>
+  templates.value
+    .filter(template => template.is_active)
+    .map(template => ({
+      value: template.id,
+      label: `${template.title} (${formatTemplateBenefit(template)})`,
+    })),
+)
+
+const assignSubscriptionOptions: Array<{ value: '' | 'true' | 'false'; label: string }> = [
+  { value: '', label: 'همه' },
+  { value: 'true', label: 'دارای کد VIP' },
+  { value: 'false', label: 'بدون کد VIP' },
+]
+
+const assignProductOptions = computed(() => [
+  { value: '', label: 'همه محصولات' },
+  ...products.value.map(product => ({ value: String(product.id), label: product.name })),
+])
 
 const filteredTemplates = computed(() => {
   if (activeFilter.value === 'active') return templates.value.filter(t => t.is_active)
@@ -493,27 +531,28 @@ useHead({
 
           <div>
             <label for="tpl-type" class="mb-1 block font-semibold">نوع جایزه</label>
-            <select
+            <AnimatedDropdown
               id="tpl-type"
               v-model="templateForm.reward_type"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm"
-            >
-              <option v-for="(label, key) in rewardTypeLabels" :key="key" :value="key">
-                {{ label }}
-              </option>
-            </select>
+              :options="rewardTypeOptions"
+              label="نوع جایزه"
+              variant="soft"
+              block
+              class="py-2.5"
+            />
           </div>
 
           <div v-if="templateForm.reward_type === 'PRODUCT_DISCOUNT'">
             <label for="tpl-disc-type" class="mb-1 block font-semibold">نحوه محاسبه تخفیف محصول</label>
-            <select
+            <AnimatedDropdown
               id="tpl-disc-type"
               v-model="templateForm.discount_type"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm"
-            >
-              <option value="PERCENTAGE">درصدی (٪)</option>
-              <option value="FIXED">مبلغ ثابت (تومان)</option>
-            </select>
+              :options="discountTypeOptions"
+              label="نحوه محاسبه تخفیف محصول"
+              variant="soft"
+              block
+              class="py-2.5"
+            />
           </div>
 
           <div v-if="showDiscountFields">
@@ -544,15 +583,16 @@ useHead({
 
           <div v-if="showTargetProductField">
             <label for="tpl-target-product" class="mb-1 block font-semibold">محصول هدف</label>
-            <select
+            <AnimatedDropdown
               id="tpl-target-product"
               v-model.number="templateForm.target_product"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm"
-            >
-              <option v-for="p in products" :key="p.id" :value="p.id">
-                {{ p.name }} ({{ formatToman(p.price) }})
-              </option>
-            </select>
+              :options="targetProductOptions"
+              label="محصول هدف"
+              placeholder="انتخاب محصول"
+              variant="soft"
+              block
+              class="py-2.5"
+            />
           </div>
 
           <div v-if="templateForm.reward_type === 'FREE_PRODUCT'">
@@ -644,15 +684,16 @@ useHead({
 
         <div>
           <label for="assign-tpl" class="mb-1 block font-semibold">انتخاب قالب جایزه</label>
-          <select
+          <AnimatedDropdown
             id="assign-tpl"
             v-model.number="assignForm.template_id"
-            class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm"
-          >
-            <option v-for="t in templates.filter(x => x.is_active)" :key="t.id" :value="t.id">
-              {{ t.title }} ({{ formatTemplateBenefit(t) }})
-            </option>
-          </select>
+            :options="assignableTemplateOptions"
+            label="انتخاب قالب جایزه"
+            placeholder="انتخاب قالب"
+            variant="soft"
+            block
+            class="py-2.5"
+          />
         </div>
 
         <div class="flex gap-2 rounded-xl bg-[#F3F1ED] p-1">
@@ -677,11 +718,16 @@ useHead({
         <div v-if="assignMode === 'filters'" class="grid gap-3 sm:grid-cols-3 rounded-2xl border border-[#E5E5E5] p-4">
           <div>
             <label for="af-sub" class="mb-1 block font-semibold">وضعیت VIP</label>
-            <select id="af-sub" v-model="assignForm.has_subscription" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-2.5 py-2">
-              <option value="">همه</option>
-              <option value="true">دارای کد VIP</option>
-              <option value="false">بدون کد VIP</option>
-            </select>
+            <AnimatedDropdown
+              id="af-sub"
+              v-model="assignForm.has_subscription"
+              :options="assignSubscriptionOptions"
+              label="وضعیت VIP"
+              size="sm"
+              variant="soft"
+              block
+              class="py-2"
+            />
           </div>
           <div>
             <label for="af-min-ord" class="mb-1 block font-semibold">حداقل سفارش</label>
@@ -705,10 +751,16 @@ useHead({
           </div>
           <div>
             <label for="af-prod" class="mb-1 block font-semibold">خریدار محصول</label>
-            <select id="af-prod" v-model="assignForm.product_id" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-2.5 py-2">
-              <option value="">همه محصولات</option>
-              <option v-for="p in products" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
-            </select>
+            <AnimatedDropdown
+              id="af-prod"
+              v-model="assignForm.product_id"
+              :options="assignProductOptions"
+              label="خریدار محصول"
+              size="sm"
+              variant="soft"
+              block
+              class="py-2"
+            />
           </div>
           <div>
             <label for="af-prod-cnt" class="mb-1 block font-semibold">حداقل دفعات خرید محصول</label>

@@ -29,3 +29,26 @@ All frontend work in this project must adhere to the high-craft design and inter
 - **Toasts & Feedback:** Use Sonner patterns for sleek, non-blocking toast notifications.
 - **Review Output Format:** When reviewing UI/motion code under `/emil-design-eng`, output fixes in a markdown table with `| Before | After | Why |` columns.
 
+## 4. Dropdowns — One Component, No Exceptions
+
+Every dropdown, select, picker menu and option list in the frontend is `frontend/app/components/ui/AnimatedDropdown.vue`. Never write a native `<select>`, never hand-roll an option list, and never add a competing dropdown component.
+
+```vue
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+
+<AnimatedDropdown
+  id="ord-status"
+  v-model="filters.status"
+  :options="statusOptions"
+  label="وضعیت سفارش"
+  variant="soft"
+  block
+  class="py-2.5"
+  @change="fetchOrders(true)"
+/>
+```
+
+- **Contract:** `options` is `Array<{ value, label, description?, disabled?, href? }>`. `v-model` holds the selected `value` and `v-model.number` coerces; `@change` emits the new value, `@select` the whole option. `variant`: `outline` (default), `soft` (`#F3F1ED` fields), `ghost`. `size`: `sm`, `md`, `lg`. `block` fills the width. `align`: `start`, `end`, `center`.
+- **Built in, never reimplemented:** teleport to `body`, flipping above the trigger when space is short, viewport clamping, staggered item entry, keyboard navigation, Escape, click-outside, focus return and RTL-aware panel alignment.
+- **Constraints:** Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (`DatePicker.vue`). Keep `<label for="...">` working by passing the same `id`. Native `required` no longer applies, so validate in the submit handler. Sizing overrides go through `class` and merge via `tailwind-merge`.
+

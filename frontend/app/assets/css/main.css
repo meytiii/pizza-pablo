@@ -402,6 +402,45 @@ dialog[open]:not([data-closing])::backdrop {
   animation: enterPop 300ms var(--ease-out) backwards;
 }
 
+.dropdown-stagger > * {
+  animation: dropdownItemIn 200ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 24ms);
+}
+
+html[dir='ltr'] .dropdown-stagger > * {
+  animation-name: dropdownItemInLtr;
+}
+
+@keyframes dropdownItemIn {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dropdownItemInLtr {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-stagger > * {
+    animation: none;
+  }
+}
+
 .t-fade-enter-active {
   transition: opacity 200ms var(--ease-out);
 }

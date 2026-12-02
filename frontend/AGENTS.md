@@ -27,6 +27,32 @@ This document configures the project-level agent skills and mandatory developmen
 
 This rule applies to all new pages, existing pages, components, layouts, typography, colors, spacing, responsive behaviors, animations, and accessibility.
 
+### 2.1. Dropdowns — One Component, No Exceptions
+
+> [!IMPORTANT]
+> **Every dropdown is `app/components/ui/AnimatedDropdown.vue`.** Never write a native `<select>`, never hand-roll an option list, and never add a competing dropdown component. This covers filters, sort menus, form selects, pickers and navigation menus.
+
+```vue
+import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+
+<AnimatedDropdown
+  id="ord-status"
+  v-model="filters.status"
+  :options="statusOptions"
+  label="وضعیت سفارش"
+  variant="soft"
+  block
+  class="py-2.5"
+  @change="fetchOrders(true)"
+/>
+```
+
+- `options`: `Array<{ value, label, description?, disabled?, href? }>`. `v-model` holds the selected `value`; `v-model.number` coerces. `@change` fires with the new value, `@select` with the whole option.
+- `variant`: `outline` (default), `soft` (`#F3F1ED` fields), `ghost`. `size`: `sm`, `md`, `lg`. `block` fills the width. `align`: `start`, `end`, `center`.
+- The panel teleports to `body`, flips above the trigger when space is short, and clamps to the viewport. Keyboard navigation, Escape, click-outside, focus return and RTL alignment are built in — do not reimplement them.
+- Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (`DatePicker.vue`).
+- Keep `<label for="...">` working by passing the same `id`. Native `required` no longer applies; validate in the submit handler. Sizing overrides go through `class` and merge via `tailwind-merge`.
+
 ---
 
 ## 3. Active Skills Suite

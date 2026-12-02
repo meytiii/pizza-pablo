@@ -14,6 +14,8 @@ import {
   Pencil,
   Plus,
   Receipt,
+  Settings,
+  ShieldCheck,
   Sparkles,
   Trash2,
   User,
@@ -23,6 +25,7 @@ import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDia
 import { storefrontApi } from '~/services/api'
 import { MockApiError } from '~/services/mockDatabase'
 import { useAuthStore } from '~/stores/auth'
+import { useBackofficeStore } from '~/stores/backoffice'
 import { useCmsStore } from '~/stores/cms'
 import { useFavoritesStore } from '~/stores/favorites'
 import { useNotificationsStore } from '~/stores/notifications'
@@ -40,10 +43,12 @@ type AccountTab = 'profile' | 'rewards' | 'favorites' | 'notifications'
 
 const route = useRoute()
 const authStore = useAuthStore()
+const backofficeStore = useBackofficeStore()
 const cmsStore = useCmsStore()
 const favoritesStore = useFavoritesStore()
 const notificationsStore = useNotificationsStore()
 const { formatDateTime, formatToman, toEnglishDigits, toPersianDigits } = usePersian()
+const isSuperuser = computed(() => authStore.isSuperuser || backofficeStore.isSuperuser)
 
 const todayIso = computed(() => new Date().toISOString().slice(0, 10))
 
@@ -394,7 +399,7 @@ watch(
 )
 
 onMounted(async () => {
-  await Promise.all([cmsStore.fetchAll(), authStore.hydrateSession()])
+  await Promise.all([cmsStore.fetchAll(), authStore.hydrateSession(), backofficeStore.hydrateSession()])
   if (authStore.isAuthenticated) {
     await loadAuthenticatedData()
   }
@@ -563,6 +568,26 @@ useHead({
                   <LogOut class="h-4 w-4" />
                   <span>خروج از حساب</span>
                 </button>
+              </div>
+
+              <div
+                v-if="isSuperuser"
+                class="flex flex-wrap items-center gap-3 border-b border-[#F3F1ED] pb-5"
+              >
+                <NuxtLink
+                  to="/backoffice"
+                  class="touch-target inline-flex items-center gap-2 rounded-full bg-[#141414] px-5 py-2.5 text-sm font-bold text-white transition-[background-color,transform] duration-150 ease-[var(--ease-out)] hover:bg-[#262626] active:scale-[0.97]"
+                >
+                  <ShieldCheck class="h-4 w-4 text-[#F59E0B]" />
+                  <span>ورود به پنل مدیریت</span>
+                </NuxtLink>
+                <NuxtLink
+                  to="/backoffice/cms"
+                  class="touch-target inline-flex items-center gap-2 rounded-full border border-[#E5E5E5] bg-[#FAF8F5] px-5 py-2.5 text-sm font-bold text-[#141414] transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[#141414] hover:bg-white active:scale-[0.97]"
+                >
+                  <Settings class="h-4 w-4 text-[#C81E1E]" />
+                  <span>تنظیمات و CMS</span>
+                </NuxtLink>
               </div>
 
               <form class="space-y-4" @submit.prevent="handleSaveProfile">

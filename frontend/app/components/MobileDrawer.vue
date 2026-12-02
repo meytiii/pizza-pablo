@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { X, Phone, MapPin, Clock, User, LogOut, ShieldCheck, Bell } from 'lucide-vue-next'
+import { X, Phone, MapPin, Clock, User, LogOut, ShieldCheck, Settings, Bell } from 'lucide-vue-next'
 import { useUiStore } from '~/stores/ui'
 import { useCmsStore } from '~/stores/cms'
 import { useAuthStore } from '~/stores/auth'
+import { useBackofficeStore } from '~/stores/backoffice'
 import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
@@ -11,8 +12,10 @@ import GooeyButton from '~/components/ui/GooeyButton.vue'
 const uiStore = useUiStore()
 const cmsStore = useCmsStore()
 const authStore = useAuthStore()
+const backofficeStore = useBackofficeStore()
 const notificationsStore = useNotificationsStore()
 const { formatTime, toPersianDigits } = usePersian()
+const isSuperuser = computed(() => authStore.isSuperuser || backofficeStore.isSuperuser)
 
 const links = [
   { label: 'صفحه اصلی', href: '/' },
@@ -152,7 +155,7 @@ const handleLogout = async () => {
               {{ item.label }}
             </a>
           </li>
-          <li>
+          <li v-if="isSuperuser">
             <a
               href="/account?tab=notifications"
               @click.prevent="navigateToSection('/account?tab=notifications')"
@@ -177,7 +180,17 @@ const handleLogout = async () => {
               class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
             >
               <ShieldCheck :size="16" aria-hidden="true" />
-              <span>پنل مدیریت و آشپزخانه</span>
+              <span>پنل مدیریت</span>
+            </a>
+          </li>
+          <li v-if="isSuperuser">
+            <a
+              href="/backoffice/cms"
+              @click.prevent="navigateToSection('/backoffice/cms')"
+              class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
+            >
+              <Settings :size="16" aria-hidden="true" />
+              <span>تنظیمات و CMS</span>
             </a>
           </li>
         </ul>

@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MapPin, Phone, Clock, ShieldCheck } from 'lucide-vue-next'
+import { MapPin, Phone, Clock, ShieldCheck, Settings } from 'lucide-vue-next'
 import { useCmsStore } from '~/stores/cms'
+import { useAuthStore } from '~/stores/auth'
+import { useBackofficeStore } from '~/stores/backoffice'
 import { usePersian } from '~/composables/usePersian'
 
 const cmsStore = useCmsStore()
+const authStore = useAuthStore()
+const backofficeStore = useBackofficeStore()
 const { formatTime, formatToman } = usePersian()
+const isSuperuser = computed(() => authStore.isSuperuser || backofficeStore.isSuperuser)
 
 const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو')
 const tagline = computed(() => cmsStore.headerSection?.tagline || 'دست‌پخت اصیل و مواد اولیه تازه')
@@ -131,13 +136,22 @@ const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
 
       <div class="pt-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/75">
         <p>{{ copyrightText }}</p>
-        <NuxtLink
-          to="/backoffice"
-          class="touch-target inline-flex items-center gap-1.5 text-white/85 hover:text-white transition-colors"
-        >
-          <ShieldCheck :size="14" aria-hidden="true" />
-          <span>ورود کارکنان و پنل مدیریت</span>
-        </NuxtLink>
+        <div v-if="isSuperuser" class="flex flex-wrap items-center gap-3">
+          <NuxtLink
+            to="/backoffice"
+            class="touch-target inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-white/90 transition-[border-color,background-color,color,transform] duration-150 ease-[var(--ease-out)] hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.97]"
+          >
+            <ShieldCheck :size="14" aria-hidden="true" />
+            <span>پنل مدیریت</span>
+          </NuxtLink>
+          <NuxtLink
+            to="/backoffice/cms"
+            class="touch-target inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-white/90 transition-[border-color,background-color,color,transform] duration-150 ease-[var(--ease-out)] hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.97]"
+          >
+            <Settings :size="14" aria-hidden="true" />
+            <span>تنظیمات و CMS</span>
+          </NuxtLink>
+        </div>
       </div>
     </div>
   </footer>

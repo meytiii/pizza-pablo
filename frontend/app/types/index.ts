@@ -24,6 +24,8 @@ export interface CustomerProfile {
   subscription_code: string | null
   subscription_issued_at: string | null
   is_blocked: boolean
+  is_staff?: boolean
+  is_superuser?: boolean
   date_joined: string
   created_at: string
 }

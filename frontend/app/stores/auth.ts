@@ -25,6 +25,8 @@ export const useAuthStore = defineStore('auth', {
 
   getters: {
     isAuthenticated: (state): boolean => Boolean(state.user && state.accessToken),
+    isSuperuser: (state): boolean =>
+      Boolean(state.user && state.accessToken && state.user.is_superuser && !state.user.is_blocked),
     defaultAddress: (state): CustomerAddress | null => {
       return state.addresses.find(a => a.is_default) ?? state.addresses[0] ?? null
     },

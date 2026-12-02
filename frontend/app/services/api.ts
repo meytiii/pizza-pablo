@@ -216,6 +216,8 @@ function toCustomerProfile(customer: MockCustomerRecord): CustomerProfile {
     subscription_code: customer.subscription_code ?? null,
     subscription_issued_at: customer.subscription_issued_at ?? null,
     is_blocked: customer.is_blocked,
+    is_staff: customer.is_staff,
+    is_superuser: customer.is_superuser,
     date_joined: customer.date_joined,
     created_at: customer.created_at,
   }
@@ -979,7 +981,7 @@ function requireStaffSession() {
   }
   const db = readMockDb()
   const staff = db.customers.find(c => c.id === auth.staffId)
-  if (!staff || !staff.is_staff || !staff.is_active || staff.is_blocked) {
+  if (!staff || !staff.is_staff || !staff.is_superuser || !staff.is_active || staff.is_blocked) {
     throw new MockApiError(403, 'PERMISSION_DENIED', 'شما مجوز دسترسی به پنل مدیریت را ندارید.')
   }
   return { db, staff, auth }
@@ -2541,7 +2543,7 @@ export const backofficeApi = {
       if (!user.is_active) {
         throw new MockApiError(403, 'ACCOUNT_INACTIVE', 'حساب کاربری غیرفعال است.')
       }
-      if (!user.is_staff) {
+      if (!user.is_staff || !user.is_superuser) {
         throw new MockApiError(403, 'NOT_STAFF', 'این حساب دسترسی پنل مدیریت ندارد.')
       }
       if (user.password !== payload.password) {

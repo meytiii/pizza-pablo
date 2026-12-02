@@ -9,7 +9,7 @@ from common.views import BackofficeAPIView
 
 from apps.payments.selectors import list_order_payments_backoffice
 from common.openapi import pagination_parameters
-from common.permissions import IsStaffUser
+from common.permissions import IsCashierOrAbove
 from common.serializers import ErrorEnvelopeSerializer
 
 from .serializers import (
@@ -19,7 +19,7 @@ from .serializers import (
 
 
 class OrderPaymentListView(BackofficeAPIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = [IsCashierOrAbove]
 
     @extend_schema(
         tags=["Backoffice — Orders"],

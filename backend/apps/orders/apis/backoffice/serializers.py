@@ -304,3 +304,43 @@ class SalesAnalyticsSerializer(SalesAnalyticsKPISerializer):
     least_selling_products = LeastSellingProductSerializer(many=True)
     peak_hours = PeakHourSerializer(many=True)
     daily_trend = DailyTrendSerializer(many=True)
+
+
+# ---------------------------------------------------------------------------
+# Daily shift / reconciliation
+# ---------------------------------------------------------------------------
+class ReconciliationOrderSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    daily_number = serializers.IntegerField(allow_null=True)
+    customer_phone = serializers.CharField()
+    total_amount = serializers.IntegerField()
+    status = serializers.CharField()
+    payment_status = serializers.CharField()
+    refund_card_number = serializers.CharField(allow_blank=True)
+    refund_tracking_code = serializers.CharField(allow_blank=True)
+    refunded_by_phone = serializers.CharField(allow_null=True)
+    refunded_at = serializers.DateTimeField(allow_null=True)
+    canceled_at = serializers.DateTimeField(allow_null=True)
+
+
+class CollectedBreakdownSerializer(serializers.Serializer):
+    subtotal = serializers.IntegerField()
+    delivery_fee = serializers.IntegerField()
+    packaging_fee = serializers.IntegerField()
+    promo_discount = serializers.IntegerField()
+    reward_discount = serializers.IntegerField()
+
+
+class DailyReconciliationSerializer(serializers.Serializer):
+    date = serializers.DateField()
+    collected_today_count = serializers.IntegerField()
+    collected_today_amount = serializers.IntegerField()
+    collected_breakdown = CollectedBreakdownSerializer()
+    refunded_today_count = serializers.IntegerField()
+    refunded_today_amount = serializers.IntegerField()
+    refunded_orders = ReconciliationOrderSerializer(many=True)
+    net_today_amount = serializers.IntegerField()
+    awaiting_refund_count = serializers.IntegerField()
+    awaiting_refund_total_amount = serializers.IntegerField()
+    awaiting_refund_orders = ReconciliationOrderSerializer(many=True)
+    unpaid_canceled_today_count = serializers.IntegerField()

@@ -53,6 +53,11 @@ class CustomerManager(BaseUserManager):
 
 
 class Customer(AbstractBaseUser, PermissionsMixin):
+    class StaffRole(models.TextChoices):
+        KITCHEN = "KITCHEN", "آشپزخانه"
+        CASHIER = "CASHIER", "صندوقدار"
+        MANAGER = "MANAGER", "مدیر کل"
+
     phone = models.CharField(max_length=15, unique=True, db_index=True)
     full_name = models.CharField(max_length=255, blank=True)
     birth_date = models.DateField(null=True, blank=True)
@@ -67,6 +72,14 @@ class Customer(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     is_blocked = models.BooleanField(default=False)
+    #: Backoffice role. Only meaningful when ``is_staff`` is true; manager is
+    #: the safe default so pre-existing staff rows keep full access.
+    staff_role = models.CharField(
+        max_length=16,
+        choices=StaffRole.choices,
+        default=StaffRole.MANAGER,
+        db_index=True,
+    )
     date_joined = models.DateTimeField(auto_now_add=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -83,6 +96,13 @@ class Customer(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return self.phone
+
+    @property
+    def effective_staff_role(self) -> str:
+        """A superuser is always treated as a manager, whatever the field says."""
+        if self.is_superuser:
+            return self.StaffRole.MANAGER
+        return self.staff_role or self.StaffRole.MANAGER
 
 
 class CustomerAddress(BaseModel):
@@ -271,6 +291,33 @@ class CustomerReward(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.customer.phone}: {self.template.title}"
+
+
+class AuditLog(models.Model):
+    """Immutable record of a sensitive Backoffice operation."""
+
+    actor = models.ForeignKey(
+        Customer,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="audit_logs",
+    )
+    actor_phone_snapshot = models.CharField(max_length=20, blank=True)
+    action = models.CharField(max_length=64, db_index=True)
+    target_type = models.CharField(max_length=50, db_index=True)
+    target_id = models.CharField(max_length=50, db_index=True)
+    summary = models.CharField(max_length=255)
+    changes = models.JSONField(default=dict, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        verbose_name = "Audit Log"
+        verbose_name_plural = "Audit Logs"
+
+    def __str__(self) -> str:
+        return f"{self.action} {self.target_type}#{self.target_id}"
 
 
 class CustomerRewardUsage(BaseModel):

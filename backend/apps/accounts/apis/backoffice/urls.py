@@ -2,6 +2,13 @@ from __future__ import annotations
 
 from django.urls import path
 
+from .staff_views import (
+    AuditLogListView,
+    ChangePasswordView,
+    StaffDetailView,
+    StaffListCreateView,
+    StaffPasswordResetView,
+)
 from .views import (
     CustomerDetailView,
     CustomerIssueSubscriptionView,
@@ -22,6 +29,31 @@ urlpatterns = [
     path("auth/login/", StaffLoginView.as_view(), name="backoffice-auth-login"),
     path("auth/logout/", StaffLogoutView.as_view(), name="backoffice-auth-logout"),
     path("auth/me/", StaffMeView.as_view(), name="backoffice-auth-me"),
+    path(
+        "auth/change-password/",
+        ChangePasswordView.as_view(),
+        name="backoffice-auth-change-password",
+    ),
+
+    # Staff management (manager only)
+    path("staff/", StaffListCreateView.as_view(), name="backoffice-staff"),
+    path(
+        "staff/<int:pk>/",
+        StaffDetailView.as_view(),
+        name="backoffice-staff-detail",
+    ),
+    path(
+        "staff/<int:pk>/reset-password/",
+        StaffPasswordResetView.as_view(),
+        name="backoffice-staff-reset-password",
+    ),
+
+    # Audit trail (manager only)
+    path(
+        "audit-logs/",
+        AuditLogListView.as_view(),
+        name="backoffice-audit-logs",
+    ),
 
     # CRM (mounted at /api/v1/backoffice/ — see config/api_urls_backoffice.py)
     path(

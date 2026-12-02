@@ -37,3 +37,19 @@ class InvalidCredentialsError(BusinessException):
     default_code = "INVALID_CREDENTIALS"
     default_message = "شماره یا رمز عبور نامعتبر است."
     status_code = 401
+
+
+class SelfModificationForbidden(PermissionDeniedError):
+    default_code = "SELF_MODIFICATION_FORBIDDEN"
+    default_message = (
+        "شما نمی‌توانید نقش یا وضعیت حساب کارمندی خودتان را تغییر دهید."
+    )
+    status_code = 403
+
+
+class LastManagerProtected(ValidationError):
+    default_code = "LAST_MANAGER_PROTECTED"
+    default_message = (
+        "امکان غیرفعال‌سازی، مسدودسازی یا تغییر نقش آخرین مدیر فعال وجود ندارد."
+    )
+    status_code = 422

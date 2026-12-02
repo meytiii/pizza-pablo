@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from django.apps import apps as django_apps
 from django.db.models import (
@@ -26,6 +27,7 @@ from django.utils import timezone
 from common.exceptions import NotFoundError
 
 from .models import (
+    AuditLog,
     Customer,
     CustomerAddress,
     CustomerNote,
@@ -33,6 +35,8 @@ from .models import (
     CustomerReward,
     RewardTemplate,
 )
+
+TEHRAN_TZ = ZoneInfo("Asia/Tehran")
 
 #: Captured money that was not refunded: counts for spend/order KPIs.
 NON_REFUNDED_PAYMENT_STATUSES = ("PAID", "AWAITING_REFUND")
@@ -495,3 +499,60 @@ def list_rewards_for_customer_backoffice(
     customer_id: int,
 ) -> QuerySet[CustomerReward]:
     return list_customer_rewards(customer_id, status="all")
+
+
+# ---------------------------------------------------------------------------
+# Staff management
+# ---------------------------------------------------------------------------
+def list_staff_accounts(*, search: str | None = None) -> QuerySet[Customer]:
+    qs = Customer.objects.filter(is_staff=True)
+    if search:
+        qs = qs.filter(Q(phone__icontains=search) | Q(full_name__icontains=search))
+    return qs.order_by("-date_joined", "-id")
+
+
+def get_staff_account(staff_id: int) -> Customer:
+    try:
+        return Customer.objects.get(pk=staff_id, is_staff=True)
+    except Customer.DoesNotExist:
+        raise NotFoundError(
+            message="حساب کارمند یافت نشد.",
+            code="STAFF_NOT_FOUND",
+        )
+
+
+# ---------------------------------------------------------------------------
+# Audit log
+# ---------------------------------------------------------------------------
+def list_audit_logs(
+    *,
+    action: str | None = None,
+    target_type: str | None = None,
+    target_id: str | None = None,
+    actor_id: int | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> QuerySet[AuditLog]:
+    """Newest-first audit entries, with inclusive Tehran-date bounds."""
+    qs = AuditLog.objects.select_related("actor")
+    if action:
+        qs = qs.filter(action=action)
+    if target_type:
+        qs = qs.filter(target_type=target_type)
+    if target_id:
+        qs = qs.filter(target_id=target_id)
+    if actor_id is not None:
+        qs = qs.filter(actor_id=actor_id)
+    if date_from is not None:
+        qs = qs.filter(
+            created_at__gte=datetime.combine(
+                date_from, time.min, tzinfo=TEHRAN_TZ
+            )
+        )
+    if date_to is not None:
+        qs = qs.filter(
+            created_at__lt=datetime.combine(
+                date_to + timedelta(days=1), time.min, tzinfo=TEHRAN_TZ
+            )
+        )
+    return qs.order_by("-created_at", "-id")

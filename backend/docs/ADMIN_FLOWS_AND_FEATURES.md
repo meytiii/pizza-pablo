@@ -2,7 +2,7 @@
 
 **دامنه سند:** فقط بخش Backoffice (مدیر، صندوق و آشپزخانه) — آدرس پایه: `/api/v1/backoffice/`
 **مبنا:** کد پیاده‌سازی‌شده در `config/api_urls_backoffice.py`، `apps/*/apis/backoffice/`، `apps/*/selectors.py`، `apps/*/services.py`، `common/permissions.py`، `common/views.py`، `common/exception_handler.py` و دستورهای مدیریتی
-**آخرین به‌روزرسانی:** ۲ دسامبر ۲۰۲۶ (پس از اصلاح `date_to`، فیلترهای عملیاتی، محدودسازی staff در CRM، رد درخواست لغو، یکتایی شرطی کد تخفیف و تاریخچه پرداخت)
+**آخرین به‌روزرسانی:** ۲ دسامبر ۲۰۲۶ (پس از افزودن RBAC سه‌نقشی، مدیریت کارکنان، audit log عملیات حساس و گزارش تسویه روزانه)
 
 این سند از روی رفتار واقعی کد نوشته شده است، نه از روی طرح اولیه یا توضیحات OpenAPI. هرجا schema یا برداشت اولیه با کد اختلاف داشته باشد، مبنای این سند کد است. نکات کلیدی وضعیت فعلی:
 
@@ -12,8 +12,11 @@
 - `date_to` در فهرست سفارش‌ها با تایم‌زون تهران **کل روز پایانی را شامل می‌شود** و فیلترهای `customer_id`، `cancellation_requested` و `is_printed` اضافه شده‌اند.
 - مسیر کانونیکال `/customers/` فقط فهرست مشتریان است؛ جزئیات، ویرایش و یادداشت‌ها همچنان زیر `/crm/customers/` هستند.
 - Customer 360 فیلد `recent_orders` (۱۰ سفارش آخر) را برمی‌گرداند و فهرست سفارش‌ها فیلتر `customer_id` دارد.
+- سه نقش `KITCHEN` (آشپزخانه)، `CASHIER` (صندوقدار) و `MANAGER` (مدیر کل) وجود دارد؛ مدیر ارشد (`is_superuser`) همیشه معادل `MANAGER` رفتار می‌کند. دسترسی‌ها سلسله‌مراتبی‌اند: آشپزخانه < صندوق < مدیر.
+- مدیریت کارکنان، تغییر نقش/وضعیت، بازنشانی رمز و تغییر رمز شخصی از API پنل انجام می‌شود؛ قفل‌های «تغییر حساب خود» و «آخرین مدیر فعال» فعال‌اند و مسدودسازی، نشست‌های فعال کارمند را فوراً باطل می‌کند.
+- عملیات حساس (قیمت محصول، لغو/رد لغو/بازپرداخت، مسدودی مشتری، جایزه، کد تخفیف، تنظیمات، کارکنان) در `AuditLog` ثبت می‌شوند و با `GET /audit-logs/` قابل پیگیری‌اند.
+- گزارش `GET /reports/daily-reconciliation/` وصول‌های همان روز (بر اساس `paid_at`) را از بازپرداخت‌های همان روز (بر اساس `refunded_at`) جدا می‌کند و صف `AWAITING_REFUND` را نشان می‌دهد.
 - حساب‌های کارکنان از فهرست CRM حذف شده‌اند و تغییر مسدودی/فعال‌بودن آن‌ها از CRM مجاز نیست.
-- هیچ تفکیک نقشی بین صندوقدار، آشپزخانه و مدیر کل وجود ندارد و همه کارکنان به همه endpointها دسترسی دارند.
 
 ---
 
@@ -35,6 +38,8 @@
 - [۶. مدیریت کدهای تخفیف](#۶-مدیریت-کدهای-تخفیف)
 - [۷. تنظیمات رستوران و مدیریت محتوای سایت](#۷-تنظیمات-رستوران-و-مدیریت-محتوای-سایت)
 - [۸. داشبورد فروش و گزارش‌گیری](#۸-داشبورد-فروش-و-گزارشگیری)
+  - [۸.۴ گزارش تسویه روزانه و شیفت](#۸۴-گزارش-تسویه-روزانه-و-شیفت)
+- [۹. ردپای عملیات حساس (Audit Log)](#۹-ردپای-عملیات-حساس-audit-log)
 - [پیوست الف — نقشه کامل endpointها](#پیوست-الف--نقشه-کامل-endpointها)
 - [پیوست ب — مشاهدات کد و شکاف‌های مدیریتی](#پیوست-ب--مشاهدات-کد-و-شکافهای-مدیریتی)
 
@@ -89,17 +94,23 @@ CORS:
 
 ### ۰.۳ نقش‌ها و سطح دسترسی
 
-در کد فعلی فقط دو حالت وجود دارد:
+هر حساب کارمند یک فیلد `staff_role` دارد. مقدار پیش‌فرض برای رکوردهای قدیمی و سوپرکاربر `MANAGER` است تا مهاجرت باعث قفل‌شدن پنل نشود.
 
-| حالت | دسترسی |
-| --- | --- |
-| کاربر ناشناس | هیچ endpointای جز CSRF، ورود و ریشه توضیحی پنل |
-| `is_staff=True` | همه endpointهای پنل، بدون تفکیک نقش |
-| `is_superuser=True` | همان دسترسی `is_staff`؛ هیچ قدرت اضافه‌ای در API ندارد |
+| نقش | مقدار | دسترسی |
+| --- | --- | --- |
+| آشپزخانه | `KITCHEN` | فید زنده، جزئیات سفارش، mark-ready/completed/printed، تغییر زمان آماده‌سازی، `auth/me` و `auth/logout` |
+| صندوقدار | `CASHIER` | همه دسترسی‌های آشپزخانه + فهرست سفارش‌ها، لغو/رد لغو، پرداخت‌های سفارش، خواندن CRM و کاتالوگ |
+| مدیر کل | `MANAGER` | همه دسترسی‌های صندوق + بازپرداخت، گزارش‌ها، تحلیل‌ها، نوشتن کاتالوگ/CMS، کد تخفیف، جوایز، مدیریت کارکنان و audit log |
+| سوپرکاربر | `is_superuser=True` | مستقل از مقدار فیلد، همیشه `MANAGER` مؤثر |
 
-یعنی صندوقدار، آشپز، مدیر مالی و مدیر کل از نظر API یکسان‌اند. هیچ permission سطح شیء (object-level) برای «فقط سفارش خودش»، «فقط بازپرداخت»، «فقط CMS» یا «فقط گزارش» وجود ندارد. این مهم‌ترین شکاف امنیتی/عملیاتی سند است و در پیوست ب با جزئیات آمده است.
+پیاده‌سازی در `common/permissions.py`:
 
-دو محافظت مرتبط با حساب کارکنان اعمال شده است:
+- `IsStaffUser` همچنان پایه است: احراز هویت + `is_staff` + `is_active` + نبود `is_blocked` در هر درخواست.
+- `IsKitchenOrAbove`، `IsCashierOrAbove` و `IsManagerOnly` از یک کلاس پایه با رتبه نقش ارث می‌برند.
+- `IsManagerOrCashierReadOnly` روی endpointهای ترکیبی کاتالوگ و CMS اعمال می‌شود: `GET/HEAD/OPTIONS` برای صندوق به بالا، نوشتن فقط مدیر.
+- نقش ناشناخته در دیتابیس محافظه‌کارانه `KITCHEN` (کمترین دسترسی) تفسیر می‌شود؛ فیلدهای قدیمی به‌دلیل default مدل `MANAGER` هستند و از دسترسی کامل محروم نمی‌شوند.
+
+دو محافظت مرتبط با حساب کارکنان:
 
 - حساب‌های `is_staff=True` یا `is_superuser=True` از فهرست CRM حذف می‌شوند؛ بنابراین کارکنان با مشتریان رستوران مخلوط نمی‌شوند.
 - `PATCH /crm/customers/<id>/` برای حساب کارکنان، تغییر `is_blocked` یا `is_active` را با `422 STAFF_ACCOUNT_PROTECTED` رد می‌کند. تغییر `full_name` همچنان مجاز است.
@@ -141,7 +152,8 @@ CORS:
   - `GET /cms/site-sections/` (آبجکت شش‌کلیدی)
   - `GET /cms/media-assets/` (آرایه)
   - `GET /analytics/sales/` (آبجکت)
-- بقیه فهرست‌ها (سفارش‌ها، پرداخت‌ها، مشتریان، قالب‌های جایزه، کدهای تخفیف، دسته‌ها، محصولات، افزودنی‌ها) صفحه‌بندی‌شده‌اند.
+- بقیه فهرست‌ها (سفارش‌ها، پرداخت‌ها، مشتریان، کارکنان، audit log، قالب‌های جایزه، کدهای تخفیف، دسته‌ها، محصولات، افزودنی‌ها) صفحه‌بندی‌شده‌اند.
+- گزارش تسویه روزانه آرایه‌های `refunded_orders`/`awaiting_refund_orders` را کامل برمی‌گرداند و خودش صفحه‌بندی نمی‌شود؛ حجم آن به تعداد بازپرداخت/صف روز محدود است اما صف سیستم‌گستر می‌تواند بزرگ شود.
 
 ### ۰.۶ قالب خطا و کدهای وضعیت
 
@@ -162,10 +174,10 @@ CORS:
 | --- | --- | --- |
 | `400` | اعتبارسنجی serializer/DRF | `INVALID` |
 | `401` | ورود ناموفق (فقط auth login) | `INVALID_CREDENTIALS` |
-| `403` | نبودن staff، CSRF، حساب مسدود/غیرفعال/غیرکارمند در ورود | `PERMISSION_DENIED`، `ACCOUNT_BLOCKED`، `ACCOUNT_INACTIVE`، `NOT_STAFF` |
+| `403` | نبودن staff/نقش کافی، CSRF، مسدودی/غیرفعالی، تغییر حساب خود | `PERMISSION_DENIED`، `ACCOUNT_BLOCKED`، `ACCOUNT_INACTIVE`، `NOT_STAFF`، `SELF_MODIFICATION_FORBIDDEN` |
 | `404` | موجود نبودن منبع | `ORDER_NOT_FOUND`، `CUSTOMER_NOT_FOUND`، `PRODUCT_NOT_FOUND` |
 | `409` | وضعیت نامعتبر برای عملیات | `INVALID_ORDER_STATE` |
-| `422` | قاعده کسب‌وکار | `SLUG_ALREADY_EXISTS`، `CATEGORY_HAS_PRODUCTS`، `SUBSCRIPTION_ALREADY_ISSUED` |
+| `422` | قاعده کسب‌وکار | `SLUG_ALREADY_EXISTS`، `CATEGORY_HAS_PRODUCTS`، `SUBSCRIPTION_ALREADY_ISSUED`، `LAST_MANAGER_PROTECTED`، `STAFF_ALREADY_EXISTS` |
 | `429` | throttle | `THROTTLED` |
 | `500` | خطای پیش‌بینی‌نشده | `INTERNAL_ERROR` |
 
@@ -193,23 +205,44 @@ CORS:
 `django.contrib.admin` در پروژه نصب نیست. تنها راه رسمی ساخت کارمند، دستور مدیریتی است:
 
 ```bash
-python manage.py create_staff 09120000000 'YourStrongPassword' --superuser
+python manage.py create_staff 09120000000 'YourStrongPassword' --role CASHIER --name 'صندوق‌دار شیفت صبح'
 ```
 
 رفتار دقیق دستور:
 
 - `phone` و `password` هر دو الزامی‌اند؛ در غیر این صورت `CommandError`.
-- کاربر با `get_or_create(phone=phone)` ساخته یا پیدا می‌شود.
-- رمز عبور **هر بار ریست می‌شود**.
-- `is_staff=True` و `is_active=True` اجباری ست می‌شوند.
-- اگر `--superuser` داده شود، `is_superuser=True` می‌شود.
-- اگر کاربر از قبل superuser باشد و دستور بدون `--superuser` اجرا شود، **superuser بودن او برداشته نمی‌شود**.
-- `full_name` تغییر نمی‌کند.
-- خروجی: `Created staff user: ...` یا `Updated superuser user: ...`.
+- شماره با `normalize_phone` نرمال می‌شود؛ `+98`، `0098`، `98` دوازده‌رقمی و ۱۰ رقمیِ شروع‌شده با `9` به `09xxxxxxxxx` تبدیل می‌شوند. شماره نامعتبر `CommandError` می‌دهد.
+- `--role` یکی از `KITCHEN`/`CASHIER`/`MANAGER` است و پیش‌فرض آن `MANAGER`.
+- کاربر با `get_or_create` پیدا یا ساخته می‌شود؛ رمز عبور **هر بار ریست می‌شود**.
+- `is_staff=True` و `is_active=True` اجباری ست می‌شوند و `staff_role` همیشه با `--role` همگام می‌شود.
+- `--name` فقط وقتی داده شود `full_name` را تغییر می‌دهد.
+- اگر `--superuser` داده شود، `is_superuser=True` می‌شود؛ حذف این فلگ باعث برداشته‌شدن superuser نمی‌شود.
+- خروجی: `Created staff (CASHIER) user: ...` یا `Updated superuser user: ...`.
 
-نکته مهم: دستور شماره را نرمال‌سازی نمی‌کند و فقط `strip()` می‌زند. اگر با `+989120000000` اجرا شود، رکوردی ساخته می‌شود که ورود با نرمال‌سازی `09120000000` آن را پیدا نمی‌کند. همیشه از قالب `09xxxxxxxxx` استفاده کنید.
+این دستور می‌تواند یک **مشتری واقعی** با همان شماره را به کارمند تبدیل کند؛ چون مدل کاربر واحد است. در این حالت سفارش‌ها و آدرس‌های قبلی او در CRM دیده می‌شوند.
 
-همچنین این دستور می‌تواند یک **مشتری واقعی** با همان شماره را به کارمند تبدیل کند؛ چون مدل کاربر واحد است. در این حالت سفارش‌ها و آدرس‌های قبلی او در CRM دیده می‌شوند.
+#### ۱.۱.۱ مدیریت کارکنان از API (فقط `MANAGER`)
+
+| متد | مسیر | رفتار |
+| --- | --- | --- |
+| GET | `/staff/` | فهرست صفحه‌بندی‌شده کارکنان (`is_staff=True`) با `id`، `phone`، `full_name`، `staff_role`، `is_active`، `is_blocked`، `is_superuser`، `last_login`، `date_joined` |
+| POST | `/staff/` | ساخت کارمند با `phone` نرمال‌شده، `full_name`، `password`، `staff_role` |
+| PATCH | `/staff/<id>/` | تغییر `full_name`، `staff_role`، `is_active` یا `is_blocked` |
+| POST | `/staff/<id>/reset-password/` | تعیین رمز جدید با اعتبارسنجی قدرت رمز |
+| POST | `/auth/change-password/` | تغییر رمز خود با `current_password` و `new_password` (هر کارمند) |
+
+قواعد ساخت:
+
+- اگر شماره از قبل کارمند باشد: `422 STAFF_ALREADY_EXISTS`.
+- اگر شماره متعلق به یک **مشتری غیرکارمند** باشد، بدون `confirm_promotion=true` خطای `422 STAFF_PROMOTION_REQUIRES_CONFIRMATION` برمی‌گردد؛ با تأیید صریح، همان رکورد به کارمند ارتقا می‌یابد (سفارش‌ها و آدرس‌های قبلی حفظ می‌شوند).
+- رمز جدید حداقل ۸ کاراکتر است و از اعتبارسنج‌های جنگو (`CommonPassword`، `NumericPassword`، شباهت به کاربر) عبور می‌کند؛ در غیر این صورت `422 WEAK_PASSWORD`.
+
+قواعد ویرایش:
+
+- مدیر نمی‌تواند نقش یا وضعیت **حساب خودش** را تغییر دهد: `403 SELF_MODIFICATION_FORBIDDEN`. تغییر نام نمایشی خود مجاز است.
+- اگر تغییر باعث شود هیچ `MANAGER`/`is_superuser` فعال و غیرمسدودی باقی نماند: `422 LAST_MANAGER_PROTECTED`.
+- ست‌کردن `is_blocked=true` یا `is_active=false` همه Sessionهای فعال آن کارمند را حذف می‌کند؛ درخواست بعدی او فوراً `403` می‌گیرد. بازنشانی رمز هم نشست‌های قبلی را باطل می‌کند.
+- همه این اقدامات در `AuditLog` با اکشن‌های `STAFF_CREATED`/`STAFF_UPDATED`/`STAFF_PASSWORD_RESET`/`STAFF_PASSWORD_CHANGED` ثبت می‌شوند.
 
 ### ۱.۲ گردش ورود
 
@@ -241,6 +274,7 @@ Content-Type: application/json
     "full_name": "مدیر رستوران",
     "is_staff": true,
     "is_superuser": false,
+    "staff_role": "MANAGER",
     "date_joined": "2026-11-01T10:00:00+03:30"
   },
   "csrf_token": "newToken..."
@@ -272,7 +306,8 @@ X-CSRFToken: ...
 - رمز حداکثر ۱۲۸ کاراکتر.
 - `last_login` در سرویس ورود به‌روزرسانی می‌شود، نه توسط سیگنال جنگو.
 - نشست فقط برای مرورگری معنا دارد که کوکی را نگه می‌دارد؛ برای کلاینت‌های غیرمرورگری باید کوکی و CSRF را دستی مدیریت کرد.
-- هیچ endpointای برای تغییر رمز، فراموشی رمز، لیست کارکنان، تغییر نقش یا غیرفعال‌سازی کارمند وجود ندارد. تنها راه، اجرای دوباره `create_staff` (برای ریست رمز) یا تغییر مستقیم دیتابیس است.
+- `staff_role` در پاسخ ورود و `GET /auth/me/` برگردانده می‌شود تا فرانت‌اند ناوبری مناسب نقش را رندر کند؛ برای سوپرکاربر همیشه `MANAGER` است.
+- تغییر رمز شخصی با `POST /auth/change-password/`، بازنشانی رمز دیگران با `POST /staff/<id>/reset-password/` و چرخه کامل کارکنان با `/staff/` انجام می‌شود؛ نیازی به دستور مدیریتی نیست.
 
 ### ۱.۳ خطاهای ورود
 
@@ -1444,11 +1479,125 @@ GET /api/v1/backoffice/analytics/sales/?period=custom&date_from=2026-11-01&date_
 }
 ```
 
+### ۸.۴ گزارش تسویه روزانه و شیفت
+
+```http
+GET /api/v1/backoffice/reports/daily-reconciliation/?date=2026-12-02
+```
+
+- دسترسی: فقط `MANAGER` (صندوقدار و آشپزخانه `403`).
+- `date` اختیاری است؛ نبودنش به معنی «امروز» به وقت تهران است.
+- تاریخ نامعتبر `422 VALIDATION_ERROR` با کد `VALIDATION_ERROR` می‌دهد.
+- مبنای همه مرزها نیمه‌شب تهران است: `[00:00 day, 00:00 day+1)`.
+
+| فیلد | تعریف |
+| --- | --- |
+| `collected_today_count` | تعداد سفارش‌هایی که `paid_at` آن‌ها در روز انتخابی است |
+| `collected_today_amount` | جمع `total_amount` همان سفارش‌ها |
+| `collected_breakdown.subtotal` | جمع `subtotal` |
+| `collected_breakdown.delivery_fee` | جمع `delivery_fee` |
+| `collected_breakdown.packaging_fee` | جمع `packaging_fee` |
+| `collected_breakdown.promo_discount` | جمع `discount_amount` (کد تخفیف) |
+| `collected_breakdown.reward_discount` | جمع `reward_discount_amount` |
+| `refunded_today_count` | سفارش‌هایی که `refunded_at` آن‌ها در روز انتخابی است، **مستقل از تاریخ ثبت سفارش** |
+| `refunded_today_amount` | جمع `total_amount` بازپرداخت‌های همان روز |
+| `refunded_orders` | ردیف‌های `id`، `daily_number`، `customer_phone`، `total_amount`، `refund_card_number`، `refund_tracking_code`، `refunded_by_phone`، `refunded_at` |
+| `net_today_amount` | `collected_today_amount - refunded_today_amount` |
+| `awaiting_refund_count` | همه سفارش‌های `AWAITING_REFUND` در کل سیستم، نه فقط امروز |
+| `awaiting_refund_total_amount` | جمع مبلغ صف انتظار |
+| `awaiting_refund_orders` | ردیف‌های همان صف برای پاک‌سازی کارت‌به‌کارت |
+| `unpaid_canceled_today_count` | سفارش‌های **ثبت‌شده** در روز انتخابی که `CANCELED` + `UNPAID` هستند (لغو خودکار یا دستی قبل از پرداخت) |
+
+نکات تفسیری:
+
+- این گزارش دقیقاً برخلاف داشبورد فروش (بخش ۸.۳) بازپرداخت را به **تاریخ بازپرداخت** نسبت می‌دهد؛ پس سفارش دیروز که امروز بازپرداخت شده، فقط در بخش بازپرداخت امروز ظاهر می‌شود.
+- `net_today_amount` جریان نقدی روز است، نه سود؛ نه هزینه مواد و نه کارمزد درگاه در آن نیست.
+- صف `AWAITING_REFUND` تاریخ‌دار نیست و همه سفارش‌های باز مانده را نشان می‌دهد؛ برای تسویه پایان شیفت مناسب است.
+- سفارش‌های `REFUNDED` در بخش وصول امروز حساب نمی‌شوند چون `paid_at` آن‌ها ممکن است امروز باشد اما پول برگشته است؛ برای دیدن فروش خالص از همان روز می‌توانید `collected - refunded` همین گزارش را مبنا بگیرید.
+- گزارش کش نمی‌شود و برای هر درخواست چند کوئری aggregate + دو کوئری فهرست اجرا می‌کند.
+
+نمونه پاسخ:
+
+```json
+{
+  "date": "2026-12-02",
+  "collected_today_count": 18,
+  "collected_today_amount": 4250000,
+  "collected_breakdown": {
+    "subtotal": 3800000,
+    "delivery_fee": 300000,
+    "packaging_fee": 90000,
+    "promo_discount": 120000,
+    "reward_discount": 60000
+  },
+  "refunded_today_count": 1,
+  "refunded_today_amount": 350000,
+  "refunded_orders": [
+    {
+      "id": 901,
+      "daily_number": 12,
+      "customer_phone": "09121234567",
+      "total_amount": 350000,
+      "status": "CANCELED",
+      "payment_status": "REFUNDED",
+      "refund_card_number": "6037991234567890",
+      "refund_tracking_code": "TRACK-9",
+      "refunded_by_phone": "09120000000",
+      "refunded_at": "2026-12-02T18:40:00+03:30",
+      "canceled_at": "2026-12-02T17:55:00+03:30"
+    }
+  ],
+  "net_today_amount": 3900000,
+  "awaiting_refund_count": 2,
+  "awaiting_refund_total_amount": 780000,
+  "awaiting_refund_orders": [],
+  "unpaid_canceled_today_count": 3
+}
+```
+
+---
+
+## ۹. ردپای عملیات حساس (Audit Log)
+
+مدل `AuditLog` در `apps/accounts/models.py` است و نوشتن آن فقط از طریق `record_audit_log` در `common/audit.py` انجام می‌شود. هر رکورد شامل:
+
+| فیلد | توضیح |
+| --- | --- |
+| `actor` / `actor_phone_snapshot` | کارمند انجام‌دهنده و اسنپ‌شات شماره او (اگر کاربر حذف شود، رکورد می‌ماند) |
+| `action` | اکشن ماشینی مثل `PRODUCT_PRICE_UPDATED`، `ORDER_REFUNDED`، `STAFF_UPDATED` |
+| `target_type` / `target_id` | نوع و شناسه منبع (`Order`، `Product`، `Customer`، `CustomerReward`، `PromoCode`، `RestaurantSettings`، `Staff`) |
+| `summary` | خلاصه فارسی خوانا |
+| `changes` | diff ساختاری `{"field": {"old": ..., "new": ...}}` |
+| `ip_address` | از `X-Forwarded-For` یا `REMOTE_ADDR` |
+| `created_at` | زمان ثبت (ایندکس‌شده) |
+
+اکشن‌های خودکار:
+
+- کاتالوگ: `PRODUCT_CREATED`، `PRODUCT_PRICE_UPDATED` (تغییر فقط قیمت/قیمت قبل از تخفیف)، `PRODUCT_UPDATED` (تغییر نام/وضعیت)، `PRODUCT_DELETED`.
+- سفارش: `ORDER_CANCELED`، `ORDER_CANCELLATION_REJECTED`، `ORDER_REFUNDED`.
+- CRM: `CUSTOMER_BLOCK_CHANGED` برای تغییر `is_blocked`/`is_active`.
+- جوایز: `REWARD_ASSIGNED` (یک رکورد برای کل عملیات گروهی)، `REWARD_REVOKED`.
+- کد تخفیف: `PROMO_CODE_CHANGED` برای ساخت/ویرایش/حذف.
+- تنظیمات: `SETTINGS_UPDATED` با diff فیلدهای تغییر‌یافته (زمان‌ها به رشته تبدیل می‌شوند تا JSON معتبر بماند).
+- کارکنان: `STAFF_CREATED`، `STAFF_UPDATED`، `STAFF_PASSWORD_RESET`، `STAFF_PASSWORD_CHANGED`.
+
+```http
+GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&date_to=2026-12-02
+```
+
+- فقط `MANAGER`؛ فهرست نزولی و صفحه‌بندی‌شده.
+- فیلترها: `action`، `target_type`، `target_id`، `actor_id`، `date_from`، `date_to` (هر دو شامل کل روز به وقت تهران).
+- پاسخ هر ردیف: `id`، `actor_id`، `actor_phone_snapshot`، `action`، `target_type`، `target_id`، `summary`، `changes`، `ip_address`، `created_at`.
+
 ---
 
 ## پیوست الف — نقشه کامل endpointها
 
-همه مسیرها نسبت به پایه `/api/v1/backoffice/` هستند. «Staff» یعنی `SessionAuthentication` + `IsStaffUser`؛ همه نوشتن‌های Staff نیازمند CSRF هستند.
+همه مسیرها نسبت به پایه `/api/v1/backoffice/` هستند. احراز هویت همه `SessionAuthentication` + `IsStaffUser` است و همه نوشتن‌ها CSRF می‌خواهند. معنی ستون دسترسی:
+
+- **همه کارکنان**: `KITCHEN`، `CASHIER` و `MANAGER`.
+- **صندوق+**: `CASHIER` و `MANAGER`.
+- **فقط مدیر**: `MANAGER`؛ سوپرکاربر همیشه مدیر مؤثر است.
 
 ### احراز هویت و ریشه
 
@@ -1457,150 +1606,154 @@ GET /api/v1/backoffice/analytics/sales/?period=custom&date_from=2026-11-01&date_
 | GET | `/` | عمومی | پیام placeholder پنل | — |
 | GET | `/auth/csrf/` | عمومی | دریافت توکن و ست کوکی CSRF | — |
 | POST | `/auth/login/` | عمومی + throttle | ورود با phone/password و ساخت نشست | — |
-| POST | `/auth/logout/` | Staff | پاک‌کردن نشست | — |
-| GET | `/auth/me/` | Staff | پروفایل کارمند جاری | — |
+| POST | `/auth/logout/` | همه کارکنان | پاک‌کردن نشست | — |
+| GET | `/auth/me/` | همه کارکنان | پروفایل + `staff_role` مؤثر | — |
+| POST | `/auth/change-password/` | همه کارکنان | تغییر رمز خود با تأیید رمز فعلی | — |
 | GET | `/schema/` | Staff | OpenAPI پنل (خارج از include اصلی) | — |
 | GET | `/docs/` | Staff | Swagger UI پنل | — |
+
+### کارکنان و audit
+
+| متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
+| --- | --- | --- | --- | --- |
+| GET | `/staff/` | فقط مدیر | فهرست کارکنان و نقش/وضعیت | بله |
+| POST | `/staff/` | فقط مدیر | ساخت کارمند یا ارتقای مشتری با تأیید صریح | — |
+| PATCH | `/staff/<id>/` | فقط مدیر | ویرایش نام/نقش/فعال/مسدود با قفل خود و آخرین مدیر | — |
+| POST | `/staff/<id>/reset-password/` | فقط مدیر | بازنشانی رمز و ابطال نشست‌های قبلی | — |
+| GET | `/audit-logs/` | فقط مدیر | ردپای عملیات حساس + فیلتر action/target/actor/date | بله |
 
 ### مشتریان و CRM
 
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
 | --- | --- | --- | --- | --- |
-| GET | `/customers/` | Staff | فهرست کانونیکال مشتریان + فیلترهای CRM | بله |
-| GET | `/crm/customers/` | Staff | alias سازگاری فهرست مشتریان (پنهان از schema) | بله |
-| GET | `/crm/customers/<id>/` | Staff | Customer 360 | — |
-| PATCH | `/crm/customers/<id>/` | Staff | ویرایش نام/مسدود/فعال | — |
-| GET | `/crm/customers/<id>/notes/` | Staff | یادداشت‌های مشتری | — |
-| POST | `/crm/customers/<id>/notes/` | Staff | افزودن یادداشت | — |
-| DELETE | `/crm/customers/<id>/notes/<note_id>/` | Staff | حذف نرم یادداشت | — |
-| POST | `/customers/<id>/issue-subscription/` | Staff | صدور دستی کد VIP | — |
-| GET | `/customers/<id>/rewards/` | Staff | همه جوایز مشتری | — |
+| GET | `/customers/` | صندوق+ | فهرست کانونیکال مشتریان + فیلترهای CRM | بله |
+| GET | `/crm/customers/` | صندوق+ | alias سازگاری فهرست مشتریان (پنهان از schema) | بله |
+| GET | `/crm/customers/<id>/` | صندوق+ | Customer 360 | — |
+| PATCH | `/crm/customers/<id>/` | فقط مدیر | ویرایش نام/مسدود/فعال | — |
+| GET | `/crm/customers/<id>/notes/` | صندوق+ | یادداشت‌های مشتری | — |
+| POST | `/crm/customers/<id>/notes/` | صندوق+ | افزودن یادداشت | — |
+| DELETE | `/crm/customers/<id>/notes/<note_id>/` | صندوق+ | حذف نرم یادداشت | — |
+| POST | `/customers/<id>/issue-subscription/` | صندوق+ | صدور دستی کد VIP | — |
+| GET | `/customers/<id>/rewards/` | صندوق+ | همه جوایز مشتری | — |
 
 ### جوایز
 
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
 | --- | --- | --- | --- | --- |
-| GET | `/reward-templates/` | Staff | فهرست قالب‌ها | بله |
-| POST | `/reward-templates/` | Staff | ساخت قالب | — |
-| GET | `/reward-templates/<id>/` | Staff | جزئیات قالب | — |
-| PATCH | `/reward-templates/<id>/` | Staff | ویرایش قالب | — |
-| DELETE | `/reward-templates/<id>/` | Staff | حذف نرم قالب | — |
-| POST | `/rewards/assign/` | Staff | اعطای جایزه به IDs یا فیلتر | — |
-| POST | `/customer-rewards/<id>/revoke/` | Staff | ابطال جایزه (idempotent) | — |
+| GET | `/reward-templates/` | فقط مدیر | فهرست قالب‌ها | بله |
+| POST | `/reward-templates/` | فقط مدیر | ساخت قالب | — |
+| GET | `/reward-templates/<id>/` | فقط مدیر | جزئیات قالب | — |
+| PATCH | `/reward-templates/<id>/` | فقط مدیر | ویرایش قالب | — |
+| DELETE | `/reward-templates/<id>/` | فقط مدیر | حذف نرم قالب | — |
+| POST | `/rewards/assign/` | فقط مدیر | اعطای جایزه به IDs یا فیلتر | — |
+| POST | `/customer-rewards/<id>/revoke/` | فقط مدیر | ابطال جایزه (idempotent) | — |
 
 ### کاتالوگ
 
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
 | --- | --- | --- | --- | --- |
-| GET | `/catalog/categories/` | Staff | فهرست دسته‌ها | بله |
-| POST | `/catalog/categories/` | Staff | ساخت دسته | — |
-| GET | `/catalog/categories/<id>/` | Staff | جزئیات دسته | — |
-| PATCH | `/catalog/categories/<id>/` | Staff | ویرایش دسته | — |
-| DELETE | `/catalog/categories/<id>/` | Staff | حذف نرم دسته | — |
-| POST | `/catalog/categories/<id>/image/` | Staff | آپلود/جایگزینی تصویر | — |
-| GET | `/catalog/addons/` | Staff | فهرست افزودنی‌ها | بله |
-| POST | `/catalog/addons/` | Staff | ساخت افزودنی | — |
-| GET | `/catalog/addons/<id>/` | Staff | جزئیات افزودنی | — |
-| PATCH | `/catalog/addons/<id>/` | Staff | ویرایش افزودنی | — |
-| DELETE | `/catalog/addons/<id>/` | Staff | حذف نرم افزودنی | — |
-| GET | `/catalog/products/` | Staff | فهرست محصولات | بله |
-| POST | `/catalog/products/` | Staff | ساخت محصول | — |
-| GET | `/catalog/products/<id>/` | Staff | جزئیات محصول | — |
-| PATCH | `/catalog/products/<id>/` | Staff | ویرایش محصول | — |
-| DELETE | `/catalog/products/<id>/` | Staff | حذف نرم محصول | — |
-| POST | `/catalog/products/<id>/image/` | Staff | آپلود/جایگزینی تصویر | — |
-| GET | `/catalog/products/<id>/addons/` | Staff | محصول + لینک افزودنی‌ها | — |
-| PUT | `/catalog/products/<id>/addons/` | Staff | جایگزینی کامل لینک‌ها | — |
+| GET | `/catalog/categories/` | صندوق+ | فهرست دسته‌ها | بله |
+| POST | `/catalog/categories/` | فقط مدیر | ساخت دسته | — |
+| GET | `/catalog/categories/<id>/` | صندوق+ | جزئیات دسته | — |
+| PATCH | `/catalog/categories/<id>/` | فقط مدیر | ویرایش دسته | — |
+| DELETE | `/catalog/categories/<id>/` | فقط مدیر | حذف نرم دسته | — |
+| POST | `/catalog/categories/<id>/image/` | فقط مدیر | آپلود/جایگزینی تصویر | — |
+| GET | `/catalog/addons/` | صندوق+ | فهرست افزودنی‌ها | بله |
+| POST | `/catalog/addons/` | فقط مدیر | ساخت افزودنی | — |
+| GET | `/catalog/addons/<id>/` | صندوق+ | جزئیات افزودنی | — |
+| PATCH | `/catalog/addons/<id>/` | فقط مدیر | ویرایش افزودنی | — |
+| DELETE | `/catalog/addons/<id>/` | فقط مدیر | حذف نرم افزودنی | — |
+| GET | `/catalog/products/` | صندوق+ | فهرست محصولات | بله |
+| POST | `/catalog/products/` | فقط مدیر | ساخت محصول | — |
+| GET | `/catalog/products/<id>/` | صندوق+ | جزئیات محصول | — |
+| PATCH | `/catalog/products/<id>/` | فقط مدیر | ویرایش محصول | — |
+| DELETE | `/catalog/products/<id>/` | فقط مدیر | حذف نرم محصول | — |
+| POST | `/catalog/products/<id>/image/` | فقط مدیر | آپلود/جایگزینی تصویر | — |
+| GET | `/catalog/products/<id>/addons/` | صندوق+ | محصول + لینک افزودنی‌ها | — |
+| PUT | `/catalog/products/<id>/addons/` | فقط مدیر | جایگزینی کامل لینک‌ها | — |
 
 ### سفارش‌ها، POS و پرداخت‌ها
 
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
 | --- | --- | --- | --- | --- |
-| GET | `/orders/` | Staff | فهرست سفارش‌ها با فیلتر | بله |
-| GET | `/orders/live/` | Staff | فید آشپزخانه | — |
-| GET | `/orders/live/stream/` | Staff | SSE کانال POS | — |
-| GET | `/orders/<id>/` | Staff | جزئیات کامل سفارش/رسید | — |
-| POST | `/orders/<id>/mark-ready/` | Staff | `PROCESSING → READY` | — |
-| POST | `/orders/<id>/mark-completed/` | Staff | `READY → COMPLETED` | — |
-| POST | `/orders/<id>/mark-printed/` | Staff | ثبت چاپ رسید | — |
-| POST | `/orders/<id>/cancel/` | Staff | لغو مدیر | — |
-| POST | `/orders/<id>/reject-cancellation/` | Staff | رد درخواست لغو مشتری | — |
-| PATCH | `/orders/<id>/prep-time/` | Staff | تغییر ETA | — |
-| POST | `/orders/<id>/refund/` | Staff | ثبت بازپرداخت دستی | — |
-| GET | `/orders/<order_id>/payments/` | Staff | تاریخچه تراکنش‌های سفارش | بله |
+| GET | `/orders/` | صندوق+ | فهرست سفارش‌ها با فیلتر | بله |
+| GET | `/orders/live/` | همه کارکنان | فید آشپزخانه | — |
+| GET | `/orders/live/stream/` | همه کارکنان | SSE کانال POS | — |
+| GET | `/orders/<id>/` | همه کارکنان | جزئیات کامل سفارش/رسید | — |
+| POST | `/orders/<id>/mark-ready/` | همه کارکنان | `PROCESSING → READY` | — |
+| POST | `/orders/<id>/mark-completed/` | همه کارکنان | `READY → COMPLETED` | — |
+| POST | `/orders/<id>/mark-printed/` | همه کارکنان | ثبت چاپ رسید | — |
+| POST | `/orders/<id>/cancel/` | صندوق+ | لغو مدیر | — |
+| POST | `/orders/<id>/reject-cancellation/` | صندوق+ | رد درخواست لغو مشتری | — |
+| PATCH | `/orders/<id>/prep-time/` | همه کارکنان | تغییر ETA | — |
+| POST | `/orders/<id>/refund/` | فقط مدیر | ثبت بازپرداخت دستی | — |
+| GET | `/orders/<order_id>/payments/` | صندوق+ | تاریخچه تراکنش‌های سفارش | بله |
 
 ### کدهای تخفیف
 
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
 | --- | --- | --- | --- | --- |
-| GET | `/promo-codes/` | Staff | فهرست کدها + usage_count | بله |
-| POST | `/promo-codes/` | Staff | ساخت کد | — |
-| GET | `/promo-codes/<id>/` | Staff | جزئیات کد | — |
-| PATCH | `/promo-codes/<id>/` | Staff | ویرایش کد | — |
-| DELETE | `/promo-codes/<id>/` | Staff | حذف نرم کد | — |
+| GET | `/promo-codes/` | فقط مدیر | فهرست کدها + usage_count | بله |
+| POST | `/promo-codes/` | فقط مدیر | ساخت کد | — |
+| GET | `/promo-codes/<id>/` | فقط مدیر | جزئیات کد | — |
+| PATCH | `/promo-codes/<id>/` | فقط مدیر | ویرایش کد | — |
+| DELETE | `/promo-codes/<id>/` | فقط مدیر | حذف نرم کد | — |
 
-### تحلیل فروش
+### گزارش‌ها و تحلیل
 
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
 | --- | --- | --- | --- | --- |
-| GET | `/analytics/sales/` | Staff | KPIها، محصولات، ساعات و روند روزانه | — |
+| GET | `/analytics/sales/` | فقط مدیر | KPIها، محصولات، ساعات و روند روزانه | — |
+| GET | `/reports/daily-reconciliation/` | فقط مدیر | وصول/بازپرداخت همان روز + صف بازپرداخت | — |
 
 ### CMS
 
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
 | --- | --- | --- | --- | --- |
-| GET | `/cms/restaurant-settings/` | Staff | تنظیمات رستوران | — |
-| PATCH | `/cms/restaurant-settings/` | Staff | ویرایش تنظیمات | — |
-| GET | `/cms/site-sections/` | Staff | نقشه شش بخش سایت | — |
-| GET | `/cms/site-sections/<key>/` | Staff | یک بخش | — |
-| PUT | `/cms/site-sections/<key>/` | Staff | جایگزینی محتوای بخش | — |
-| GET | `/cms/media-assets/` | Staff | فهرست رسانه‌ها | — |
-| POST | `/cms/media-assets/` | Staff | آپلود رسانه | — |
-| GET | `/cms/media-assets/<id>/` | Staff | جزئیات رسانه | — |
-| PATCH | `/cms/media-assets/<id>/` | Staff | ویرایش عنوان/alt | — |
-| DELETE | `/cms/media-assets/<id>/` | Staff | حذف نرم رسانه | — |
-
----
+| GET | `/cms/restaurant-settings/` | صندوق+ | تنظیمات رستوران | — |
+| PATCH | `/cms/restaurant-settings/` | فقط مدیر | ویرایش تنظیمات | — |
+| GET | `/cms/site-sections/` | صندوق+ | نقشه شش بخش سایت | — |
+| GET | `/cms/site-sections/<key>/` | صندوق+ | یک بخش | — |
+| PUT | `/cms/site-sections/<key>/` | فقط مدیر | جایگزینی محتوای بخش | — |
+| GET | `/cms/media-assets/` | صندوق+ | فهرست رسانه‌ها | — |
+| POST | `/cms/media-assets/` | فقط مدیر | آپلود رسانه | — |
+| GET | `/cms/media-assets/<id>/` | صندوق+ | جزئیات رسانه | — |
+| PATCH | `/cms/media-assets/<id>/` | فقط مدیر | ویرایش عنوان/alt | — |
+| DELETE | `/cms/media-assets/<id>/` | فقط مدیر | حذف نرم رسانه | — |
 
 ## پیوست ب — مشاهدات کد و شکاف‌های مدیریتی
 
 این بخش فقط رفتارهایی است که در کد تأیید شده و برای تصمیم‌گیری درباره بهبودهای بعدی مهم‌اند. اولویت‌ها پیشنهادی‌اند.
 
-### ب.۱ — نبود تفکیک نقش و اصل حداقل دسترسی (اولویت بالا)
+### ب.۱ — نبود تفکیک نقش و اصل حداقل دسترسی (رفع شد؛ اولویت بالا)
 
-**واقعیت کد:** `IsStaffUser` فقط `is_authenticated` و `is_staff` را بررسی می‌کند. هیچ permission دیگری، گروه، role یا بررسی `is_superuser` در endpointها وجود ندارد. صندوقدار می‌تواند CMS، قیمت‌ها، کد تخفیف، بازپرداخت و تنظیمات رستوران را تغییر دهد.
+**وضعیت فعلی (رفع شد):** `Customer.staff_role` با سه نقش `KITCHEN`/`CASHIER`/`MANAGER` اضافه شد و `common/permissions.py` سه کلاس `IsKitchenOrAbove`، `IsCashierOrAbove` و `IsManagerOnly` (به‌علاوه `IsManagerOrCashierReadOnly` برای کاتالوگ/CMS) دارد. بازپرداخت، گزارش‌ها، تحلیل، کد تخفیف، جوایز، نوشتن کاتالوگ/CMS، مدیریت کارکنان و audit log فقط برای مدیر باز است. `is_superuser` همیشه مدیر مؤثر است.
 
-**اثر:** یک حساب صندوق compromise‌شده کنترل کامل کسب‌وکار را می‌دهد؛ خطای انسانی هم محدود نمی‌شود.
-
-**پیشنهاد:** نقش‌های `CASHIER`/`KITCHEN`/`MANAGER`/`ADMIN` و permission per action؛ حداقل جدا کردن بازپرداخت و تنظیمات مالی از صندوق.
+**باقیمانده:** هنوز permission سطح شیء وجود ندارد (مثلاً محدود کردن صندوق به شیفت خودش). نقش‌ها ثابت‌اند و نقش سفارشی/گروهی تعریف نمی‌شود. ناوبری فرانت باید بر اساس `staff_role` باشد؛ بک‌اند هر درخواست را مستقل بررسی می‌کند.
 
 ### ب.۲ — نشست کارمند مسدودشده (رفع شد؛ اولویت بالا)
 
-**وضعیت فعلی (رفع شد):** `IsStaffUser` علاوه بر `is_authenticated` و `is_staff`، مقدار `is_active=True` و `is_blocked=False` را هم در **هر درخواست** بررسی می‌کند. بنابراین مسدود یا غیرفعال کردن کارمند، از درخواست بعدی حتی با کوکی نشست معتبر، `403` می‌دهد.
+**وضعیت فعلی (رفع شد):** `IsStaffUser` در **هر درخواست** `is_active=True` و `is_blocked=False` را بررسی می‌کند. علاوه بر آن، `PATCH /staff/<id>/` هنگام مسدودسازی/غیرفعال‌سازی، همه Sessionهای فعال آن کاربر را حذف می‌کند؛ بازنشانی رمز هم همین کار را می‌کند. بنابراین خروج اجباری فوری است، نه فقط رد درخواست بعدی.
 
-**باقیمانده:** نشست کاربر در دیتابیس/سرور باطل نمی‌شود؛ فقط دسترسی رد می‌شود. اگر نیاز به «خروج اجباری» یا ثبت audit مسدودسازی دارید، بستن صریح نشست‌ها و ثبت actor لازم است.
+**باقیمانده:** تغییر مستقیم دیتابیس یا CRM این مسیر را دور می‌زند (CRM برای کارکنان ممنوع است). مکانیزمی برای «خروج از همه دستگاه‌ها» توسط خود کارمند وجود ندارد.
 
-### ب.۳ — نبود audit log و ردپای ناقص اقدامات حساس (اولویت بالا)
+### ب.۳ — نبود audit log و ردپای ناقص اقدامات حساس (رفع شد؛ اولویت بالا)
 
-**واقعیت کد:** فقط چند فیلد پراکنده ذخیره می‌شود: `canceled_by`، `refunded_by`، `printed_at`، نویسنده یادداشت، `assigned_by` جایزه. هیچ جدول audit یا تاریخچه تغییر برای قیمت، موجودی، کد تخفیف، تنظیمات، CMS، مسدودسازی مشتری/کارمند، اعطا/ابطال جایزه یا ورود کارمند وجود ندارد. `refunded_by` اکنون به‌صورت `refunded_by_phone` در جزئیات سفارش دیده می‌شود، اما `revoked_by` اصلاً وجود ندارد.
+**وضعیت فعلی (رفع شد):** مدل `AuditLog` (actor + اسنپ‌شات شماره، action، target_type/id، summary، diff، IP، زمان) اضافه شد. `record_audit_log` در سرویس‌های محصول (ساخت/قیمت/وضعیت/حذف)، لغو/رد لغو/بازپرداخت سفارش، مسدودی مشتری، اعطا/ابطال جایزه، کد تخفیف، تنظیمات رستوران و کارکنان فراخوانی می‌شود. `GET /audit-logs/` با فیلتر action/target/actor/بازه تاریخ فقط برای مدیر باز است.
 
-**اثر:** پاسخ به «چه کسی این قیمت را عوض کرد؟»، «چه کسی این مشتری را بلاک کرد؟»، «چه کسی این جایزه را ابطال کرد؟» ممکن نیست.
+**باقیمانده:** تغییر دسته/افزودنی، بخش‌های CMS، رسانه، یادداشت CRM و صدور کد VIP هنوز audit نمی‌شوند. رکوردها immutable هستند اما hash chain/امضای دیجیتال و سیاست نگهداشت/خروجی CSV ندارند. ورود/خروج ناموفق کارمند هم ثبت نمی‌شود.
 
-**پیشنهاد:** audit log ساختاریافته با actor، action، target، before/after، IP و timestamp؛ نمایش در جزئیات و امکان فیلتر.
+### ب.۴ — چرخه عمر حساب کارکنان ناقص است (رفع شد؛ اولویت بالا)
 
-### ب.۴ — چرخه عمر حساب کارکنان ناقص است (اولویت بالا)
+**وضعیت فعلی (رفع شد):** `GET/POST /staff/`، `PATCH /staff/<id>/`، `POST /staff/<id>/reset-password/` و `POST /auth/change-password/` اضافه شدند. `create_staff` اکنون شماره را نرمال می‌کند، `--role` و `--name` دارد و نقش را ذخیره می‌کند. ساخت/ارتقا، تغییر نقش/وضعیت و بازنشانی رمز audit می‌شوند؛ تغییر حساب خود و حذف آخرین مدیر فعال مسدود است و مسدودسازی نشست‌ها را باطل می‌کند.
 
-**واقعیت کد:** تنها `create_staff` وجود دارد. هیچ endpoint/دستوری برای لیست کارکنان، تغییر نقش، غیرفعال‌سازی، ابطال نشست، تغییر رمز توسط خود کاربر یا بازنشانی رمز بدون ریست کامل نیست. `create_staff` شماره را normalize نمی‌کند، `full_name` را ست نمی‌کند و می‌تواند حساب یک مشتری واقعی را به کارمند تبدیل کند.
-
-**اثر:** offboarding سخت و پرخطاست؛ ممکن است حساب مشتری به‌اشتباه ارتقا یابد.
-
-**پیشنهاد:** مدیریت staff جدا از Customer (یا حداقل نقش و وضعیت صریح)، نرمال‌سازی شماره، دستور `deactivate_staff`، تغییر رمز و فهرست کارکنان.
+**باقیمانده:** حذف کامل حساب کارمند (به‌جای غیرفعال‌سازی) وجود ندارد و ارتقای مشتری همچنان همه تاریخچه خرید او را به حساب کارمند منتقل می‌کند.
 
 ### ب.۵ — دسترسی CRM به حساب کارکنان (رفع شد؛ اولویت بالا)
 
 **وضعیت فعلی (رفع شد):** فهرست CRM حساب‌های `is_staff=True` و `is_superuser=True` را حذف می‌کند و `PATCH /crm/customers/<id>/` برای این حساب‌ها تغییر `is_blocked` یا `is_active` را با `422 STAFF_ACCOUNT_PROTECTED` رد می‌کند.
 
-**باقیمانده:** دسترسی مستقیم به `<id>` کارمند برای مشاهده و تغییر `full_name` همچنان ممکن است و audit نمی‌شود. محافظت از آخرین superuser در سطح مدل/سرویس عمومی وجود ندارد (فقط مسیر CRM محدود شده است).
+**باقیمانده:** دسترسی مستقیم به `<id>` کارمند برای مشاهده و تغییر `full_name` همچنان ممکن است (تغییر نام audit نمی‌شود). محافظت از آخرین مدیر فعال اکنون در سرویس `/staff/` پیاده شده، اما برای تغییر مستقیم دیتابیس/مدل عمومی اعمال نمی‌شود.
 
 ### ب.۶ — تاریخچه سفارش در Customer 360 (رفع شد؛ اولویت بالا)
 
@@ -1648,13 +1801,11 @@ GET /api/v1/backoffice/analytics/sales/?period=custom&date_from=2026-11-01&date_
 
 **پیشنهاد:** تصمیم صریح کسب‌وکار و در صورت نیاز آزادسازی سهمیه در لغو پرداخت‌شده.
 
-### ب.۱۳ — نبود مدیریت شیفت، صندوق نقدی و تسویه پایان روز (اولویت بالا)
+### ب.۱۳ — مدیریت شیفت، صندوق نقدی و تسویه پایان روز (گزارش تسویه اضافه شد؛ اولویت بالا)
 
-**واقعیت کد:** هیچ مدل/endpoint/گزارشی برای shift، cash drawer، پرداخت نقدی، رسید صندوق، Z-report یا تطبیق پایان روز وجود ندارد. همه پرداخت‌ها آنلاین زرین‌پال هستند و تحلیل فروش فقط aggregate آنلاین است.
+**وضعیت فعلی (تا حد زیادی رفع شد):** `GET /reports/daily-reconciliation/` برای مدیر، وصول همان روز را بر اساس `paid_at`، بازپرداخت همان روز را بر اساس `refunded_at`، خالص روز، صف زنده `AWAITING_REFUND` و تعداد لغوهای پرداخت‌نشده همان روز برمی‌گرداند.
 
-**اثر:** برای رستورانی که نقدی یا چند صندوق دارد، عملیات مالی ناقص است.
-
-**پیشنهاد:** مدل Shift، payment method، باز/بستن صندوق، جمع نقدی/آنلاین و گزارش پایان شیفت.
+**باقیمانده:** هنوز مدل Shift، cash drawer، پرداخت نقدی، باز/بستن صندوق، تفکیک روش پرداخت و Z-report وجود ندارد. همه پرداخت‌ها آنلاین زرین‌پال‌اند؛ گزارش تسویه یک نمای فقط‌خواندنی است و وضعیت «بسته‌شده» یا تأیید دو نفره ندارد. برای رستوران چندصندوقه/نقدی کافی نیست.
 
 ### ب.۱۴ — اختلاف schema با وضعیت‌های واقعی کاتالوگ و CMS (اولویت متوسط)
 
@@ -1682,7 +1833,7 @@ GET /api/v1/backoffice/analytics/sales/?period=custom&date_from=2026-11-01&date_
 
 **وضعیت فعلی (تا حد زیادی رفع شد):** `get_reward_state` حالا `template.deleted_at` را هم بررسی می‌کند و جایزه با قالب soft-deleted `state=INACTIVE` و `is_usable=false` می‌دهد؛ تناقض UI برطرف شده است.
 
-**باقیمانده:** `revoke_customer_reward` فقط `is_active=false` می‌کند؛ `revoked_by`/`revoked_at` و اعلان ندارد و usage را آزاد نمی‌کند. ابطال audit نمی‌شود.
+**باقیمانده:** `revoke_customer_reward` فقط `is_active=false` می‌کند؛ `revoked_by`/`revoked_at` و اعلان ندارد و usage را آزاد نمی‌کند. ابطال اکنون audit می‌شود (`REWARD_REVOKED`)، اما اعلان به مشتری و امکان بازگرداندن جایزه وجود ندارد.
 
 ### ب.۱۸ — کد VIP پس از بازپرداخت باقی می‌ماند و ابطال ندارد (اولویت متوسط)
 
@@ -1708,11 +1859,9 @@ GET /api/v1/backoffice/analytics/sales/?period=custom&date_from=2026-11-01&date_
 
 ### ب.۲۱ — تفسیرپذیری گزارش فروش (اولویت متوسط)
 
-**واقعیت کد:** بازپرداخت به تاریخ `created_at` سفارش نسبت داده می‌شود، نه `refunded_at`. `gross_sales` شامل `REFUNDED` است. `total_discounts` فقط تخفیف کد تخفیف است و جایزه/ارسال را ندارد. آیتم رایگان با quantity در top products می‌آید ولی revenue صفر. AOV و paid count، سفارش‌های refunded را حذف می‌کنند. بازه custom سقف ندارد.
+**وضعیت فعلی (تا حد زیادی رفع شد):** گزارش تسویه روزانه (بخش ۸.۴) بازپرداخت را بر اساس `refunded_at` و وصول را بر اساس `paid_at` جدا می‌کند و تفکیک `subtotal`/ارسال/بسته‌بندی/تخفیف کد/جایزه را می‌دهد.
 
-**اثر:** جمع‌ها با هم قابل تطبیق نیستند و گزارش می‌تواند گمراه‌کننده باشد.
-
-**پیشنهاد:** مستندسازی فرمول‌ها در UI، افزودن refund date، تفکیک تخفیف‌ها و سقف بازه.
+**باقیمانده:** داشبورد `analytics/sales/` همچنان بازپرداخت را به `created_at` سفارش نسبت می‌دهد و `gross_sales` شامل `REFUNDED` است. `total_discounts` فقط تخفیف کد تخفیف است. آیتم رایگان با quantity در top products می‌آید ولی revenue صفر. AOV و paid count، سفارش‌های refunded را حذف می‌کنند و بازه custom سقف ندارد.
 
 ### ب.۲۲ — نکات امنیتی/قراردادی احراز هویت (اولویت متوسط)
 
@@ -1726,8 +1875,8 @@ GET /api/v1/backoffice/analytics/sales/?period=custom&date_from=2026-11-01&date_
 
 ### جمع‌بندی اولویت‌های پیشنهادی
 
-1. **امنیت و پاسخگویی (نیمه‌انجام):** تفکیک نقش و audit log باقی مانده‌اند؛ بررسی `is_blocked`/`is_active` در permission و محافظت از حساب کارکنان در CRM انجام شد.
-2. **یکپارچگی داده و UX صندوق (نیمه‌انجام):** `date_to`، فیلترهای `customer_id`/`cancellation_requested`/`is_printed`، رد درخواست لغو و تاریخچه اخیر سفارش مشتری انجام شد؛ صف صفحه‌بندی‌شده درخواست‌ها و اعتبارسنجی enum فیلترها باقی است.
-3. **مالی:** اتصال/تأیید بازپرداخت، صف بازپرداخت، شیفت و صندوق.
-4. **مقیاس‌پذیری:** اجرای async اعطای جایزه، سقف صفحه‌بندی، حذف N+1 تاریخچه پرداخت.
-5. **صحت گزارش:** تفکیک تخفیف‌ها، تاریخ بازپرداخت و مستندسازی فرمول‌ها.
+1. **امنیت و پاسخگویی (انجام‌شده):** RBAC سه‌نقشی، مدیریت کارکنان با قفل خود/آخرین مدیر، ابطال نشست و audit log پیاده شد؛ باقیمانده: permission سطح شیء، ثبت ورودها و پوشش audit برای CMS/دسته/رسانه.
+2. **یکپارچگی داده و UX صندوق (نیمه‌انجام):** `date_to`، فیلترهای عملیاتی، رد درخواست لغو و تاریخچه اخیر مشتری انجام شد؛ صف صفحه‌بندی‌شده درخواست‌ها و اعتبارسنجی enum فیلترها باقی است.
+3. **مالی:** گزارش تسویه روزانه و صف بازپرداخت انجام شد؛ اتصال/تأیید واقعی بازپرداخت، مدل شیفت و صندوق نقدی باقی است.
+4. **مقیاس‌پذیری:** اجرای async اعطای جایزه، سقف `max_limit` صفحه‌بندی.
+5. **صحت گزارش:** یکسان‌سازی فرمول داشبورد فروش با گزارش تسویه و مستندسازی در UI.

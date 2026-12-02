@@ -485,3 +485,103 @@ def get_sales_analytics(
         "peak_hours": peak_hours,
         "daily_trend": daily_trend,
     }
+
+
+# ---------------------------------------------------------------------------
+# Daily shift / financial reconciliation
+# ---------------------------------------------------------------------------
+def _reconciliation_order_row(order: Order) -> dict[str, Any]:
+    return {
+        "id": order.pk,
+        "daily_number": order.daily_number,
+        "customer_phone": order.customer.phone,
+        "total_amount": order.total_amount,
+        "status": order.status,
+        "payment_status": order.payment_status,
+        "refund_card_number": order.refund_card_number,
+        "refund_tracking_code": order.refund_tracking_code,
+        "refunded_by_phone": (
+            order.refunded_by.phone if order.refunded_by_id else None
+        ),
+        "refunded_at": order.refunded_at,
+        "canceled_at": order.canceled_at,
+    }
+
+
+def get_daily_reconciliation(target_date: date | None = None) -> dict[str, Any]:
+    """Shift report: same-day collections, same-day refunds and open queues.
+
+    Collections are keyed on ``paid_at`` and refunds on ``refunded_at``, both
+    bounded to the requested Tehran day, so an order paid yesterday but
+    refunded today appears only in today's refund leg. Pending refunds are a
+    live system-wide queue regardless of date.
+    """
+    day = target_date or timezone.localdate(timezone=TEHRAN_TZ)
+    start_dt, end_dt = _range_bounds(day, day)
+
+    paid_today = Order.objects.filter(
+        paid_at__gte=start_dt,
+        paid_at__lt=end_dt,
+        deleted_at__isnull=True,
+    )
+    collected = paid_today.aggregate(
+        total=Sum("total_amount"),
+        subtotal=Sum("subtotal"),
+        delivery_fee=Sum("delivery_fee"),
+        packaging_fee=Sum("packaging_fee"),
+        promo_discount=Sum("discount_amount"),
+        reward_discount=Sum("reward_discount_amount"),
+    )
+
+    refunded_today = (
+        Order.objects.select_related("customer", "refunded_by")
+        .filter(
+            refunded_at__gte=start_dt,
+            refunded_at__lt=end_dt,
+            deleted_at__isnull=True,
+        )
+        .order_by("-refunded_at", "-id")
+    )
+    refunded_rows = [_reconciliation_order_row(order) for order in refunded_today]
+    refunded_amount = sum(row["total_amount"] for row in refunded_rows)
+
+    awaiting_refund = (
+        Order.objects.select_related("customer", "refunded_by")
+        .filter(
+            payment_status=Order.PaymentStatus.AWAITING_REFUND,
+            deleted_at__isnull=True,
+        )
+        .order_by("canceled_at", "id")
+    )
+    awaiting_rows = [_reconciliation_order_row(order) for order in awaiting_refund]
+
+    collected_amount = int(collected["total"] or 0)
+
+    return {
+        "date": day,
+        "collected_today_count": paid_today.count(),
+        "collected_today_amount": collected_amount,
+        "collected_breakdown": {
+            "subtotal": int(collected["subtotal"] or 0),
+            "delivery_fee": int(collected["delivery_fee"] or 0),
+            "packaging_fee": int(collected["packaging_fee"] or 0),
+            "promo_discount": int(collected["promo_discount"] or 0),
+            "reward_discount": int(collected["reward_discount"] or 0),
+        },
+        "refunded_today_count": len(refunded_rows),
+        "refunded_today_amount": refunded_amount,
+        "refunded_orders": refunded_rows,
+        "net_today_amount": collected_amount - refunded_amount,
+        "awaiting_refund_count": len(awaiting_rows),
+        "awaiting_refund_total_amount": sum(
+            row["total_amount"] for row in awaiting_rows
+        ),
+        "awaiting_refund_orders": awaiting_rows,
+        "unpaid_canceled_today_count": Order.objects.filter(
+            created_at__gte=start_dt,
+            created_at__lt=end_dt,
+            status=Order.Status.CANCELED,
+            payment_status=Order.PaymentStatus.UNPAID,
+            deleted_at__isnull=True,
+        ).count(),
+    }

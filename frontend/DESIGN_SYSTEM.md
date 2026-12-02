@@ -409,6 +409,7 @@ One-shot entrance utilities: `.enter-rise`, `.enter-fade`, `.enter-pop` (with `-
   - `--icon-sm`: `18px` (button icons, input field icons)
   - `--icon-md`: `24px` (navigation actions, drawer controls)
   - `--icon-lg`: `32px` (category highlights, feature icons)
+- **Optical Sizing:** these are *ink* sizes, not box sizes. Artwork that leaves padding inside its viewBox is scaled up until the drawn pixels match the token — a wheel glyph at 87% fill needs a 21px box to render an 18px wheel. Never "fix" mismatched icon numbers by making them all equal.
 - **Color:** Default icons inherit text color (`currentColor`) or brand Crimson Red (`#C81E1E`); rating stars use Amber Yellow (`#F59E0B`); hot/promo accents use Flame Orange (`#EA580C`).
 
 ### 8.2. Food Photography Directives

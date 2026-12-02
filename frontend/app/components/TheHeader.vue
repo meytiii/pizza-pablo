@@ -75,14 +75,14 @@ interface NavLinkItem {
   id: string
   icon?: any
   svg?: string
-  keepColor?: boolean
+  size: number
 }
 
 const navLinks: NavLinkItem[] = [
-  { label: 'صفحه اصلی', href: '/', id: 'home', svg: '/svg/home.svg' },
-  { label: 'منوی غذا', href: '/menu', id: 'menu', svg: '/svg/knife_fork.svg' },
-  { label: 'گردونه شانس', href: '/lucky-wheel', id: 'lucky-wheel', svg: '/svg/lucky_wheel.svg', keepColor: true },
-  { label: 'سفارش‌ها', href: '/orders', id: 'orders', icon: ReceiptText },
+  { label: 'صفحه اصلی', href: '/', id: 'home', svg: '/svg/home.svg', size: 18 },
+  { label: 'منوی غذا', href: '/menu', id: 'menu', svg: '/svg/knife_fork.svg', size: 18 },
+  { label: 'گردونه شانس', href: '/lucky-wheel', id: 'lucky-wheel', svg: '/svg/lucky_wheel_light.svg', size: 21 },
+  { label: 'سفارش‌ها', href: '/orders', id: 'orders', icon: ReceiptText, size: 20 },
 ]
 
 const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو')
@@ -266,19 +266,17 @@ onUnmounted(() => {
             v-if="link.svg"
             :src="link.svg"
             alt=""
-            width="18"
-            height="18"
+            :width="link.size"
+            :height="link.size"
             aria-hidden="true"
-            class="w-[18px] h-[18px] shrink-0 transition-[transform,opacity] duration-200 ease-[var(--ease-out)] object-contain"
-            :class="[
-              link.keepColor ? '' : 'filter brightness-0 invert',
-              activeHref === link.href ? 'scale-105 opacity-100' : 'opacity-80 group-hover:opacity-100',
-            ]"
+            class="shrink-0 transition-[transform,opacity] duration-200 ease-[var(--ease-out)] object-contain filter brightness-0 invert"
+            :style="{ width: `${link.size}px`, height: `${link.size}px` }"
+            :class="activeHref === link.href ? 'scale-105 opacity-100' : 'opacity-80 group-hover:opacity-100'"
           />
           <component
             :is="link.icon"
             v-else-if="link.icon"
-            :size="15"
+            :size="link.size"
             :stroke-width="2"
             aria-hidden="true"
             class="shrink-0 transition-transform duration-200 ease-[var(--ease-out)]"

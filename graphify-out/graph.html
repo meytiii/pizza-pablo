@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>fastfoody — code graph</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #fbfaf8;
+    --panel: #ffffff;
+    --ink: #1a1614;
+    --muted: #6b6560;
+    --line: #e7e2dc;
+    --brand: #c81e1e;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 15px;
+    font-weight: 650;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  h1 span { color: var(--brand); }
+  .stats { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .search {
+    margin-left: auto;
+    position: relative;
+  }
+  .search input {
+    width: 260px;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+  }
+  .search input:focus { border-color: var(--brand); background: #fff; }
+  main { flex: 1; display: flex; min-height: 0; }
+  #stage { flex: 1; position: relative; min-width: 0; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  aside {
+    width: 260px;
+    border-left: 1px solid var(--line);
+    background: var(--panel);
+    padding: 16px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  aside h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+  .legend { display: flex; flex-direction: column; gap: 2px; margin-bottom: 22px; }
+  .legend button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .legend button:hover { background: var(--bg); }
+  .legend button.off { opacity: 0.32; }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .legend .count { margin-left: auto; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  #detail { font-size: 12.5px; }
+  #detail .empty { color: var(--muted); font-size: 12px; line-height: 1.6; }
+  #detail .name { font-weight: 650; font-size: 13.5px; margin-bottom: 2px; }
+  #detail .path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); word-break: break-all; margin-bottom: 10px; }
+  #detail .desc { color: #3d3733; margin-bottom: 12px; }
+  #detail ul { list-style: none; padding: 0; margin: 0; }
+  #detail li {
+    padding: 4px 0;
+    border-top: 1px solid var(--line);
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+  }
+  #detail li .rel { color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; flex-shrink: 0; width: 58px; }
+  #detail li .lbl { font-size: 12px; }
+  #tip {
+    position: fixed;
+    pointer-events: none;
+    background: #1a1614;
+    color: #fff;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.1s;
+    z-index: 10;
+    transform: translate(-50%, -140%);
+  }
+  footer {
+    padding: 6px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>fastfoody <span>·</span> code graph</h1>
+  <div class="stats" id="stats"></div>
+  <div class="search"><input id="q" type="search" placeholder="Filter nodes…" autocomplete="off" /></div>
+</header>
+<main>
+  <div id="stage"><canvas id="c"></canvas></div>
+  <aside>
+    <h2>Communities</h2>
+    <div class="legend" id="legend"></div>
+    <h2>Selection</h2>
+    <div id="detail"><p class="empty">Click a node to see its file, description and every connection. Click empty space to clear.</p></div>
+  </aside>
+</main>
+<footer>71 files · 209 extracted import edges · 8 communities — hover to inspect, drag to reposition, scroll to zoom</footer>
+<div id="tip"></div>
+
+<script>
+const COMMUNITIES = [
+  "App Shell & Layout",
+  "Storefront Pages & Sections",
+  "Backoffice Console",
+  "State (Pinia Stores)",
+  "API & Mock Backend",
+  "UI Primitives",
+  "Loading Skeletons",
+  "Utilities, i18n & Types"
+];
+const COLORS = ["#c81e1e","#e8730c","#7c3aed","#0e9f6e","#2563eb","#db2777","#64748b","#b45309"];
+
+// [slug, label, community, file, description]
+const NODES = [
+  ["app","App Root",0,"app/app.vue","Root component: wires stores, mounts header, announcement bar, cart pill and the Toaster."],
+  ["announce","AnnouncementBar",0,"app/components/AnnouncementBar.vue","Dismissible CMS-driven promo bar."],
+  ["header","TheHeader",0,"app/components/TheHeader.vue","Sticky header, nav, cart badge, notifications; subscribes to the order stream."],
+  ["footer","TheFooter",0,"app/components/TheFooter.vue","CMS-driven footer with contact and hours."],
+  ["pill","FloatingCartPill",0,"app/components/FloatingCartPill.vue","Mobile floating cart button with live totals."],
+  ["mdrawer","MobileDrawer",0,"app/components/MobileDrawer.vue","Off-canvas mobile navigation; fans out to six stores."],
+  ["cartdrawer","CartDrawer",0,"app/components/CartDrawer.vue","Slide-over cart with upsells, add-ons and skeleton loading."],
+  ["search","SearchModal",0,"app/components/SearchModal.vue","Command-palette style product search dialog."],
+  ["authmodal","AuthModal",0,"app/components/AuthModal.vue","OTP phone login dialog."],
+
+  ["home","Home Page",1,"app/pages/index.vue","Landing route; only consumer of the three.js NimbuMirchi scene."],
+  ["menu","Menu Page",1,"app/pages/menu.vue","Catalog browsing with filters, sort and pagination."],
+  ["prodindex","Products Index Page",1,"app/pages/products/index.vue","Thin alias route that re-exports the menu page."],
+  ["proddetail","Product Detail Page",1,"app/pages/products/[slug].vue","Single product with add-ons, quantity and favorite toggle."],
+  ["about","About Page",1,"app/pages/about.vue","CMS content page with lazy sections."],
+  ["account","Account Page",1,"app/pages/account.vue","Customer dashboard: profile, addresses, orders, favorites, notifications."],
+  ["checkout","Checkout Page",1,"app/pages/checkout.vue","Address, delivery type, promo code and order placement."],
+  ["orders","Orders List Page",1,"app/pages/orders/index.vue","Customer order history with status filters."],
+  ["orderdetail","Order Detail Page",1,"app/pages/orders/[id].vue","Live order tracking; subscribes to the order event stream."],
+  ["wheel","Lucky Wheel Page",1,"app/pages/lucky-wheel.vue","Spin-to-win promotion backed by the storefront API."],
+  ["gateway","Payment Gateway Page",1,"app/pages/payment/gateway.vue","Simulated PSP hand-off screen."],
+  ["payresult","Payment Result Page",1,"app/pages/payment/result.vue","Verifies the payment callback and updates the order."],
+  ["hero","HeroSection",1,"app/components/HeroSection.vue","Above-the-fold hero block."],
+  ["offers","SpecialOffers",1,"app/components/SpecialOffers.vue","Horizontal offers rail of ProductCards."],
+  ["catnav","CategoryNav",1,"app/components/CategoryNav.vue","Sticky category chip navigation."],
+  ["card","ProductCard",1,"app/components/ProductCard.vue","Reusable product tile; the most reused storefront component."],
+  ["pdmodal","ProductDetailModal",1,"app/components/ProductDetailModal.vue","Quick-view modal with add-on selection."],
+  ["reserve","ReservationSection",1,"app/components/ReservationSection.vue","Table reservation form."],
+  ["testimonials","TestimonialsSection",1,"app/components/TestimonialsSection.vue","Static social-proof block; imports no internal modules."],
+
+  ["boshell","BackofficeShell",2,"app/components/backoffice/BackofficeShell.vue","Admin chrome and auth guard; every admin page renders inside it."],
+  ["bodash","Backoffice Dashboard",2,"app/pages/backoffice/index.vue","Live order board fed by the order stream."],
+  ["boorders","Backoffice Orders",2,"app/pages/backoffice/orders.vue","Order search, status changes and payment capture."],
+  ["bocatalog","Backoffice Catalog",2,"app/pages/backoffice/catalog.vue","Product/category CRUD with image upload."],
+  ["bocms","Backoffice CMS",2,"app/pages/backoffice/cms.vue","Site section, media and settings editor."],
+  ["bocustomers","Backoffice Customers",2,"app/pages/backoffice/customers.vue","Customer CRM list and notes."],
+  ["boanalytics","Backoffice Analytics",2,"app/pages/backoffice/analytics.vue","Sales analytics over a Jalali date range."],
+  ["bopromo","Backoffice Promo Codes",2,"app/pages/backoffice/promo-codes.vue","Discount code CRUD."],
+  ["borewards","Backoffice Rewards",2,"app/pages/backoffice/rewards.vue","Loyalty reward templates and grants."],
+  ["bologin","Backoffice Login",2,"app/pages/backoffice/login.vue","Staff sign-in; only talks to the backoffice store."],
+
+  ["cart","useCartStore",3,"app/stores/cart.ts","Cart lines, add-ons, totals and persistence."],
+  ["cms","useCmsStore",3,"app/stores/cms.ts","Site content, restaurant status and media assets."],
+  ["auth","useAuthStore",3,"app/stores/auth.ts","Customer session, OTP flow; hydrates favorites and notifications."],
+  ["bostore","useBackofficeStore",3,"app/stores/backoffice.ts","Staff session and admin identity."],
+  ["menustore","useMenuStore",3,"app/stores/menu.ts","Catalog cache: categories, products, filters."],
+  ["fav","useFavoritesStore",3,"app/stores/favorites.ts","Saved products, requires a session."],
+  ["notif","useNotificationsStore",3,"app/stores/notifications.ts","Customer notification inbox and unread counts."],
+  ["ui","useUiStore",3,"app/stores/ui.ts","Dialog/drawer open state; depends on nothing."],
+
+  ["api","storefrontApi / backofficeApi",4,"app/services/api.ts","The single API facade. Two exported objects over the mock DB, plus subscribeOrderStream. Highest-degree node in the graph."],
+  ["mockdb","mockDatabase",4,"app/services/mockDatabase.ts","In-browser persisted database, auth sessions and MockApiError."],
+  ["seed","mockSeed",4,"app/services/mockSeed.ts","Initial fixture data for the mock DB."],
+  ["searchengine","searchEngine",4,"app/services/searchEngine.ts","Local scoring/ranking for product search suggestions."],
+
+  ["gooey","GooeyButton",5,"app/components/ui/GooeyButton.vue","Signature CTA button; used by 17 components and pages."],
+  ["lazyimg","LazyImage",5,"app/components/ui/LazyImage.vue","Intersection-observer image with placeholder."],
+  ["lazysection","LazySection",5,"app/components/ui/LazySection.vue","Defers rendering until scrolled into view."],
+  ["skel","SkeletonBlock",5,"app/components/ui/SkeletonBlock.vue","Shimmer placeholder; base for every skeleton."],
+  ["datepicker","DatePicker",5,"app/components/ui/DatePicker.vue","Jalali-aware calendar popover."],
+  ["nimbu","NimbuMirchi",5,"app/components/ui/NimbuMirchi.vue","three.js decorative scene; the only 3D dependency."],
+  ["tubelight","TubelightNavbar",5,"app/components/ui/TubelightNavbar.vue","Animated nav with a travelling glow."],
+  ["aurora","AuroraBackground",5,"app/components/ui/AuroraBackground.vue","Ambient gradient background; currently unreferenced."],
+
+  ["skelcard","ProductCardSkeleton",6,"app/components/skeletons/ProductCardSkeleton.vue","Loading state for ProductCard."],
+  ["skelcat","CategoryNavSkeleton",6,"app/components/skeletons/CategoryNavSkeleton.vue","Loading state for CategoryNav."],
+  ["skeldetail","ProductDetailSkeleton",6,"app/components/skeletons/ProductDetailSkeleton.vue","Loading state for product detail views."],
+  ["skelorder","OrderCardSkeleton",6,"app/components/skeletons/OrderCardSkeleton.vue","Loading state for order cards."],
+  ["skelorderdetail","OrderDetailSkeleton",6,"app/components/skeletons/OrderDetailSkeleton.vue","Loading state for the order detail page."],
+
+  ["types","Domain Types",7,"app/types/index.ts","Every shared interface: catalog, orders, customers, CMS, analytics. Type-only, zero runtime cost."],
+  ["persian","usePersian",7,"app/composables/usePersian.ts","fa-IR number, currency and date formatting. Second-highest degree; nearly every view formats through it."],
+  ["dialog","useDialogControl",7,"app/composables/useDialogControl.ts","Shared dialog lifecycle: scroll lock, escape, light dismiss, smooth close."],
+  ["cn","cn()",7,"app/utils/cn.ts","clsx + tailwind-merge class joiner."],
+  ["libutils","lib/utils re-export",7,"app/lib/utils.ts","Compatibility shim re-exporting cn from ../utils/cn."],
+  ["jalali","jalali utils",7,"app/utils/jalali.ts","Jalali calendar conversion helpers."],
+  ["physics","wheelPhysics",7,"app/utils/wheelPhysics.ts","Spin easing/physics for the lucky wheel."],
+  ["css","main.css",7,"app/assets/css/main.css","Tailwind entry, RTL base styles, design tokens."]
+];
+
+const EDGES = {
+  app:["cart","cms","auth","bostore","menustore","announce","header","pill"],
+  announce:["cms","ui","persian"],
+  authmodal:["auth","persian","dialog","gooey"],
+  cartdrawer:["cart","menustore","cms","persian","types","gooey","lazyimg","skel"],
+  catnav:["menustore","persian","skelcat"],
+  pill:["cart","persian","gooey"],
+  hero:["persian","gooey"],
+  mdrawer:["ui","cms","auth","bostore","notif","persian","gooey"],
+  card:["types","menustore","cart","fav","persian","api","gooey","lazyimg"],
+  pdmodal:["menustore","cart","fav","persian","dialog","types","gooey","lazyimg","skeldetail"],
+  reserve:["persian","gooey"],
+  search:["ui","menustore","persian","dialog","types"],
+  offers:["menustore","card","skelcard"],
+  footer:["cms","persian"],
+  header:["cart","ui","cms","auth","notif","api","types","persian","gooey"],
+  boshell:["mockdb","auth","bostore","cms","menustore"],
+  skelcard:["skel"], skelcat:["skel"], skeldetail:["skel"], skelorder:["skel"], skelorderdetail:["skel"],
+  libutils:["cn"],
+  about:["cms","lazyimg","lazysection"],
+  account:["dialog","api","mockdb","auth","bostore","cms","fav","notif","datepicker","card","skelorder"],
+  boanalytics:["boshell","datepicker","api","types"],
+  bocatalog:["boshell","dialog","api","menustore"],
+  bocms:["boshell","api","cms"],
+  bocustomers:["boshell","api"],
+  bodash:["boshell","dialog","api","types"],
+  bologin:["bostore"],
+  boorders:["boshell","dialog","api"],
+  bopromo:["boshell","dialog","api","types"],
+  borewards:["boshell","dialog","api"],
+  checkout:["cart","auth","cms","persian","api","gooey"],
+  home:["cms","persian","gooey","nimbu"],
+  wheel:["api","cms","menustore","types"],
+  menu:["menustore","persian","types","catnav","card","skelcard","offers","gooey"],
+  orderdetail:["skelorderdetail","api","auth","cart","cms","notif","persian","types","gooey"],
+  orders:["api","auth","cart","persian","types","gooey","skelorder"],
+  gateway:["api","persian","gooey"],
+  payresult:["api","mockdb","auth","notif","persian","types","gooey"],
+  proddetail:["api","cart","fav","persian","types","gooey","lazyimg","skeldetail"],
+  prodindex:["menu"],
+  mockdb:["types","seed"],
+  api:["types","mockdb","seed","searchengine"],
+  auth:["api","mockdb","fav","notif"],
+  bostore:["api","mockdb","types"],
+  cart:["cms"],
+  cms:["api","types"],
+  fav:["api","auth","types"],
+  menustore:["api"],
+  notif:["api","auth","types"]
+};
+
+// ---------- build model ----------
+const byId = new Map();
+const nodes = NODES.map(([id,label,community,file,desc],i)=>{
+  const n = { id, label, community, file, desc, index:i, x:0, y:0, vx:0, vy:0,
+              deg:0, inDeg:0, outDeg:0, visible:true, r:4 };
+  byId.set(id,n);
+  return n;
+});
+
+const links = [];
+for (const [s, targets] of Object.entries(EDGES)) {
+  for (const t of targets) {
+    const a = byId.get(s), b = byId.get(t);
+    if (!a || !b) { console.warn("bad edge", s, t); continue; }
+    links.push({ a, b });
+    a.outDeg++; b.inDeg++; a.deg++; b.deg++;
+  }
+}
+const neighbours = new Map(nodes.map(n => [n.id, new Set()]));
+for (const l of links) {
+  neighbours.get(l.a.id).add(l.b.id);
+  neighbours.get(l.b.id).add(l.a.id);
+}
+const maxDeg = Math.max(...nodes.map(n => n.deg));
+for (const n of nodes) n.r = 4 + 9 * Math.sqrt(n.deg / maxDeg);
+
+// ---------- layout ----------
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+let zoom = 1, panX = 0, panY = 0;
+
+function resize() {
+  const rect = cv.parentElement.getBoundingClientRect();
+  W = rect.width; H = rect.height;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+const cx = () => W / 2, cy = () => H / 2;
+nodes.forEach((n, i) => {
+  const a = (i / nodes.length) * Math.PI * 2;
+  const rad = Math.min(W, H) * 0.32 || 200;
+  n.x = Math.cos(a) * rad + (Math.random() - 0.5) * 40;
+  n.y = Math.sin(a) * rad + (Math.random() - 0.5) * 40;
+});
+
+function tick(alpha) {
+  // repulsion
+  for (let i = 0; i < nodes.length; i++) {
+    const a = nodes[i];
+    for (let j = i + 1; j < nodes.length; j++) {
+      const b = nodes[j];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let d2 = dx * dx + dy * dy || 0.01;
+      if (d2 > 90000) continue;
+      const d = Math.sqrt(d2);
+      const f = (1400 * alpha) / d2;
+      const fx = (dx / d) * f, fy = (dy / d) * f;
+      a.vx -= fx; a.vy -= fy;
+      b.vx += fx; b.vy += fy;
+    }
+  }
+  // springs
+  for (const l of links) {
+    const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y;
+    const d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+    const target = 78;
+    const f = ((d - target) / d) * 0.035 * alpha;
+    const fx = dx * f, fy = dy * f;
+    l.a.vx += fx; l.a.vy += fy;
+    l.b.vx -= fx; l.b.vy -= fy;
+  }
+  // centering + integration
+  for (const n of nodes) {
+    n.vx += (cx() - n.x) * 0.0022 * alpha;
+    n.vy += (cy() - n.y) * 0.0022 * alpha;
+    n.vx *= 0.86; n.vy *= 0.86;
+    n.x += n.vx; n.y += n.vy;
+  }
+}
+
+// ---------- interaction state ----------
+let hovered = null, selected = null, dragNode = null;
+let query = "";
+const hiddenCommunities = new Set();
+let mouseX = 0, mouseY = 0;
+const tip = document.getElementById("tip");
+
+function screenToWorld(sx, sy) {
+  return { x: (sx - cx() - panX) / zoom + cx(), y: (sy - cy() - panY) / zoom + cy() };
+}
+
+function isHighlighted(n) {
+  if (selected) return n.id === selected.id || neighbours.get(selected.id).has(n.id);
+  if (query) return n.label.toLowerCase().includes(query) || n.file.toLowerCase().includes(query);
+  return true;
+}
+
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(cx() + panX, cy() + panY);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-cx(), -cy());
+
+  const focusMode = !!(selected || query);
+
+  // edges
+  for (const l of links) {
+    const active = selected
+      ? (l.a.id === selected.id || l.b.id === selected.id)
+      : (query ? isHighlighted(l.a) && isHighlighted(l.b) : false);
+    ctx.beginPath();
+    ctx.moveTo(l.a.x, l.a.y);
+    ctx.lineTo(l.b.x, l.b.y);
+    if (focusMode) {
+      ctx.strokeStyle = active ? "rgba(200,30,30,0.55)" : "rgba(160,150,142,0.10)";
+      ctx.lineWidth = active ? 1.6 : 0.8;
+    } else {
+      ctx.strokeStyle = "rgba(160,150,142,0.30)";
+      ctx.lineWidth = 0.9;
+    }
+    ctx.stroke();
+  }
+
+  // nodes
+  for (const n of nodes) {
+    const dim = focusMode && !isHighlighted(n);
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS[n.community];
+    ctx.globalAlpha = dim ? 0.13 : 1;
+    ctx.fill();
+    if (n === hovered || n === selected) {
+      ctx.strokeStyle = "#1a1614";
+      ctx.lineWidth = 1.8 / zoom;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // labels — only for god nodes, hovered, selected, or search hits
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (const n of nodes) {
+    const always = n.deg >= 8;
+    const show = always || n === hovered || n === selected || (query && isHighlighted(n));
+    if (!show) continue;
+    const dim = focusMode && !isHighlighted(n);
+    ctx.globalAlpha = dim ? 0.18 : 1;
+    const size = (n.deg >= 16 ? 13 : n.deg >= 8 ? 12 : 11) / Math.sqrt(zoom);
+    ctx.font = `${n.deg >= 16 ? 650 : 500} ${size}px ui-sans-serif, -apple-system, "Segoe UI", sans-serif`;
+    const ty = n.y + n.r + 4 / zoom;
+    ctx.lineWidth = 3 / zoom;
+    ctx.strokeStyle = "rgba(251,250,248,0.92)";
+    ctx.strokeText(n.label, n.x, ty);
+    ctx.fillStyle = "#1a1614";
+    ctx.fillText(n.label, n.x, ty);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.restore();
+}
+
+// ---------- simulation loop ----------
+let alpha = 1;
+function loop() {
+  if (alpha > 0.012) {
+    tick(alpha);
+    alpha *= 0.994;
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ---------- events ----------
+function pick(sx, sy) {
+  const w = screenToWorld(sx, sy);
+  let best = null, bestD = Infinity;
+  for (const n of nodes) {
+    const d = Math.hypot(n.x - w.x, n.y - w.y);
+    if (d < n.r + 6 && d < bestD) { best = n; bestD = d; }
+  }
+  return best;
+}
+
+cv.addEventListener("mousemove", e => {
+  const rect = cv.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  mouseX = e.clientX; mouseY = e.clientY;
+
+  if (dragNode) {
+    const w = screenToWorld(sx, sy);
+    dragNode.x = w.x; dragNode.y = w.y;
+    dragNode.vx = dragNode.vy = 0;
+    alpha = Math.max(alpha, 0.35);
+    return;
+  }
+  const hit = pick(sx, sy);
+  if (hit !== hovered) {
+    hovered = hit;
+    if (hit) {
+      tip.textContent = `${hit.label} · ${hit.deg} links`;
+      tip.style.left = e.clientX + "px";
+      tip.style.top = e.clientY + "px";
+      tip.style.opacity = 1;
+      cv.style.cursor = "pointer";
+    } else {
+      tip.style.opacity = 0;
+      cv.style.cursor = "grab";
+    }
+  } else if (hit) {
+    tip.style.left = e.clientX + "px";
+    tip.style.top = e.clientY + "px";
+  }
+});
+
+cv.addEventListener("mouseleave", () => { tip.style.opacity = 0; hovered = null; });
+
+cv.addEventListener("mousedown", e => {
+  const rect = cv.getBoundingClientRect();
+  const hit = pick(e.clientX - rect.left, e.clientY - rect.top);
+  if (hit) {
+    dragNode = hit;
+    cv.classList.add("dragging");
+  } else {
+    dragNode = { x: 0, y: 0, vx: 0, vy: 0, panning: true };
+    dragNode._start = { x: e.clientX, y: e.clientY, panX, panY };
+  }
+});
+
+window.addEventListener("mouseup", () => {
+  dragNode = null;
+  cv.classList.remove("dragging");
+});
+
+window.addEventListener("mousemove", e => {
+  if (dragNode && dragNode.panning) {
+    panX = dragNode._start.panX + (e.clientX - dragNode._start.x);
+    panY = dragNode._start.panY + (e.clientY - dragNode._start.y);
+  }
+});
+
+cv.addEventListener("click", e => {
+  const rect = cv.getBoundingClientRect();
+  const hit = pick(e.clientX - rect.left, e.clientY - rect.top);
+  selected = hit && hit === selected ? null : hit;
+  renderDetail();
+});
+
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const factor = Math.exp(-e.deltaY * 0.0012);
+  zoom = Math.min(3, Math.max(0.35, zoom * factor));
+}, { passive: false });
+
+// ---------- sidebar ----------
+const legendEl = document.getElementById("legend");
+const counts = COMMUNITIES.map((_, i) => nodes.filter(n => n.community === i).length);
+COMMUNITIES.forEach((name, i) => {
+  const b = document.createElement("button");
+  b.innerHTML = `<span class="swatch" style="background:${COLORS[i]}"></span><span>${name}</span><span class="count">${counts[i]}</span>`;
+  b.addEventListener("click", () => {
+    if (hiddenCommunities.has(i)) hiddenCommunities.delete(i); else hiddenCommunities.add(i);
+    b.classList.toggle("off");
+    nodes.forEach(n => { n.visible = !hiddenCommunities.has(n.community); });
+    alpha = Math.max(alpha, 0.4);
+  });
+  legendEl.appendChild(b);
+});
+
+const detailEl = document.getElementById("detail");
+function renderDetail() {
+  if (!selected) {
+    detailEl.innerHTML = '<p class="empty">Click a node to see its file, description and every connection. Click empty space to clear.</p>';
+    return;
+  }
+  const n = selected;
+  const out = links.filter(l => l.a.id === n.id).map(l => [l.b, "imports"]);
+  const inn = links.filter(l => l.b.id === n.id).map(l => [l.a, "imported by"]);
+  const rows = [...out, ...inn].map(([m, rel]) =>
+    `<li><span class="rel">${rel}</span><span class="lbl">${m.label}</span></li>`
+  ).join("");
+  detailEl.innerHTML = `
+    <div class="name">${n.label}</div>
+    <div class="path">frontend/${n.file}</div>
+    <div class="desc">${n.desc}</div>
+    <ul>${rows || '<li><span class="rel">—</span><span class="lbl">no connections</span></li>'}</ul>
+  `;
+}
+
+const qEl = document.getElementById("q");
+qEl.addEventListener("input", () => {
+  query = qEl.value.trim().toLowerCase();
+  if (query) selected = null;
+  renderDetail();
+});
+
+document.getElementById("stats").textContent =
+  `${nodes.length} nodes · ${links.length} edges`;
+
+// ---------- boot ----------
+resize();
+window.addEventListener("resize", resize);
+nodes.forEach((n, i) => {
+  const a = (i / nodes.length) * Math.PI * 2;
+  const rad = Math.min(W, H) * 0.33;
+  n.x = Math.cos(a) * rad;
+  n.y = Math.sin(a) * rad;
+});
+loop();
+</script>
+</body>
+</html>

@@ -8,7 +8,6 @@ import { useBackofficeStore } from '~/stores/backoffice'
 import { useMenuStore } from '~/stores/menu'
 import AnnouncementBar from '~/components/AnnouncementBar.vue'
 import TheHeader from '~/components/TheHeader.vue'
-import FloatingCartPill from '~/components/FloatingCartPill.vue'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
 import ReceiptToast from '~/components/ui/ReceiptToast.vue'
 
@@ -95,7 +94,6 @@ onMounted(async () => {
     />
 
     <template v-if="showsStorefrontChrome">
-      <FloatingCartPill />
       <CartDrawer />
       <MobileDrawer />
       <SearchModal />

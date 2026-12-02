@@ -24,7 +24,7 @@ function runAction(action: ReceiptAction) {
   <Transition name="t-rise">
     <div
       v-if="receiptStore.hasEntries"
-      class="pointer-events-none fixed inset-x-0 bottom-28 z-[110] mx-auto flex w-72 flex-col items-center md:bottom-4"
+      class="pointer-events-none fixed bottom-4 start-4 z-[110] flex w-72 flex-col items-center md:bottom-6 md:start-6"
       role="status"
       aria-live="polite"
     >

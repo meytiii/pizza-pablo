@@ -3,7 +3,6 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   Award,
   Bell,
-  Calendar,
   Check,
   CheckCheck,
   Crown,
@@ -35,13 +34,7 @@ import type {
   CustomerRewardStorefront,
   RewardState,
 } from '~/types'
-import {
-  JALALI_MONTH_NAMES,
-  getJalaliMonthDays,
-  getTodayJalali,
-  isoToJalali,
-  jalaliToIso,
-} from '~/utils/jalali'
+import DatePicker from '~/components/ui/DatePicker.vue'
 import ProductCard from '~/components/ProductCard.vue'
 import OrderCardSkeleton from '~/components/skeletons/OrderCardSkeleton.vue'
 
@@ -93,11 +86,6 @@ const profileForm = reactive({
   full_name: '',
   birth_date: '',
 })
-const jalaliBirth = reactive({
-  jy: '',
-  jm: '',
-  jd: '',
-})
 const savingProfile = ref(false)
 const profileError = ref('')
 const profileFieldErrors = reactive({
@@ -105,61 +93,9 @@ const profileFieldErrors = reactive({
   birth_date: '',
 })
 
-const todayJalali = computed(() => getTodayJalali())
-const jalaliYearOptions = computed(() => {
-  const currentYear = todayJalali.value.jy
-  const years: number[] = []
-  for (let y = currentYear; y >= currentYear - 100; y--) {
-    years.push(y)
-  }
-  return years
-})
-const jalaliMaxDays = computed(() => {
-  const monthNum = Number(jalaliBirth.jm)
-  if (!monthNum) return 31
-  const yearNum = Number(jalaliBirth.jy) || todayJalali.value.jy
-  return getJalaliMonthDays(yearNum, monthNum)
-})
-const jalaliDayOptions = computed(() => {
-  const days: number[] = []
-  for (let d = 1; d <= jalaliMaxDays.value; d++) {
-    days.push(d)
-  }
-  return days
-})
-const hasAnyJalaliBirthPart = computed(() => Boolean(jalaliBirth.jy || jalaliBirth.jm || jalaliBirth.jd))
-
-const updateBirthDateFromJalali = () => {
-  profileFieldErrors.birth_date = ''
-  if (jalaliBirth.jd && Number(jalaliBirth.jd) > jalaliMaxDays.value) {
-    jalaliBirth.jd = String(jalaliMaxDays.value)
-  }
-  if (jalaliBirth.jy && jalaliBirth.jm && jalaliBirth.jd) {
-    profileForm.birth_date = jalaliToIso(
-      Number(jalaliBirth.jy),
-      Number(jalaliBirth.jm),
-      Number(jalaliBirth.jd)
-    )
-  } else {
-    profileForm.birth_date = ''
-  }
-}
-
-const clearJalaliBirthDate = () => {
-  jalaliBirth.jy = ''
-  jalaliBirth.jm = ''
-  jalaliBirth.jd = ''
-  profileForm.birth_date = ''
-  profileFieldErrors.birth_date = ''
-}
-
 const syncProfileForm = () => {
   profileForm.full_name = authStore.user?.full_name || ''
   profileForm.birth_date = authStore.user?.birth_date || ''
-  const parsed = isoToJalali(authStore.user?.birth_date)
-  jalaliBirth.jy = parsed ? String(parsed.jy) : ''
-  jalaliBirth.jm = parsed ? String(parsed.jm) : ''
-  jalaliBirth.jd = parsed ? String(parsed.jd) : ''
   profileError.value = ''
   profileFieldErrors.full_name = ''
   profileFieldErrors.birth_date = ''
@@ -178,10 +114,6 @@ const handleSaveProfile = async () => {
 
   if (!profileForm.full_name.trim()) {
     profileFieldErrors.full_name = 'نام و نام خانوادگی نمی‌تواند خالی باشد.'
-    return
-  }
-  if (hasAnyJalaliBirthPart.value && !(jalaliBirth.jy && jalaliBirth.jm && jalaliBirth.jd)) {
-    profileFieldErrors.birth_date = 'لطفاً روز، ماه و سال تولد را کامل انتخاب کنید.'
     return
   }
   if (profileForm.birth_date && profileForm.birth_date > todayIso.value) {
@@ -683,65 +615,14 @@ useHead({
                   </div>
 
                   <div>
-                    <div class="mb-1.5 flex items-center justify-between gap-2">
-                      <label for="profile-birth-day" class="flex items-center gap-1.5 text-xs font-semibold text-[#141414]">
-                        <Calendar class="h-3.5 w-3.5 text-[#737373]" aria-hidden="true" />
-                        <span>تاریخ تولد (هجری شمسی)</span>
-                      </label>
-                      <button
-                        v-if="hasAnyJalaliBirthPart"
-                        type="button"
-                        class="text-[11px] font-medium text-[#737373] transition-colors hover:text-[#C81E1E]"
-                        @click="clearJalaliBirthDate"
-                      >
-                        پاک کردن
-                      </button>
-                    </div>
-                    <div class="grid grid-cols-3 gap-2">
-                      <select
-                        id="profile-birth-day"
-                        v-model="jalaliBirth.jd"
-                        aria-label="روز تولد"
-                        class="w-full rounded-xl border bg-white px-2.5 py-2.5 text-sm text-[#141414] focus:outline-none"
-                        :class="profileFieldErrors.birth_date ? 'border-[#C81E1E]' : 'border-[#D4D4D4] focus:border-[#C81E1E]'"
-                        @change="updateBirthDateFromJalali"
-                      >
-                        <option value="">روز</option>
-                        <option v-for="day in jalaliDayOptions" :key="day" :value="String(day)">
-                          {{ toPersianDigits(day) }}
-                        </option>
-                      </select>
-                      <select
-                        id="profile-birth-month"
-                        v-model="jalaliBirth.jm"
-                        aria-label="ماه تولد"
-                        class="w-full rounded-xl border bg-white px-2.5 py-2.5 text-sm text-[#141414] focus:outline-none"
-                        :class="profileFieldErrors.birth_date ? 'border-[#C81E1E]' : 'border-[#D4D4D4] focus:border-[#C81E1E]'"
-                        @change="updateBirthDateFromJalali"
-                      >
-                        <option value="">ماه</option>
-                        <option
-                          v-for="(monthName, index) in JALALI_MONTH_NAMES"
-                          :key="monthName"
-                          :value="String(index + 1)"
-                        >
-                          {{ monthName }}
-                        </option>
-                      </select>
-                      <select
-                        id="profile-birth-year"
-                        v-model="jalaliBirth.jy"
-                        aria-label="سال تولد"
-                        class="w-full rounded-xl border bg-white px-2.5 py-2.5 text-sm text-[#141414] focus:outline-none"
-                        :class="profileFieldErrors.birth_date ? 'border-[#C81E1E]' : 'border-[#D4D4D4] focus:border-[#C81E1E]'"
-                        @change="updateBirthDateFromJalali"
-                      >
-                        <option value="">سال</option>
-                        <option v-for="year in jalaliYearOptions" :key="year" :value="String(year)">
-                          {{ toPersianDigits(year) }}
-                        </option>
-                      </select>
-                    </div>
+                    <DatePicker
+                      id="profile-birth-date"
+                      v-model="profileForm.birth_date"
+                      label="تاریخ تولد (هجری شمسی)"
+                      placeholder="مثلاً ۱۳۷۳/۰۲/۲۴"
+                      :max="todayIso"
+                      :error="Boolean(profileFieldErrors.birth_date)"
+                    />
                     <p v-if="profileFieldErrors.birth_date" class="mt-1 text-xs text-[#C81E1E]">
                       {{ profileFieldErrors.birth_date }}
                     </p>

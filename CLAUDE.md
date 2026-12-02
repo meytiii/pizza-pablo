@@ -1,93 +1,133 @@
 # CLAUDE.md — fastfoody
 
+Two applications live in this repo:
+
+| Path | What it is |
+|------|------------|
+| `frontend/` | Nuxt 4 + Vue 3 + Tailwind 4 storefront and admin console (Persian, RTL) |
+| `backend/`  | Django + DRF API server (PostgreSQL, Redis, Celery, Zarinpal) |
+
 ## graphify
 
-This project has a pre-built knowledge graph in `graphify-out/`. **Use it before reading source files** — it is the cheap way to answer "where does this live" and "what breaks if I change this".
+A pre-built knowledge graph of **both** applications is in `graphify-out/`. Use it before reading source files — it is the cheap way to answer "where does this live" and "what breaks if I change this".
 
 | File | Use it for |
 |------|------------|
-| `graphify-out/graph.json` | The graph itself (71 nodes, 209 edges, 8 communities). Machine-readable. |
-| `graphify-out/GRAPH_REPORT.md` | God nodes, community breakdown, surprising connections, suggested questions. Read this first. |
-| `graphify-out/graph.html` | Interactive visualization — open in a browser to explore visually. |
+| `graphify-out/graph.json` | 171 nodes, 381 edges, 15 communities. Machine-readable. |
+| `graphify-out/GRAPH_REPORT.md` | God nodes, community breakdown, cross-app connections. Read this first. |
+| `graphify-out/graph.html` | Interactive visualization — open in a browser. |
 
-Rules:
+- For any codebase, architecture or dependency question, query the graph first: `graphify query "<question>"`, or read `graph.json` and traverse it inline if the CLI isn't installed.
+- `graphify path "A" "B"` for module relationships, `graphify explain "<concept>"` for one node.
+- Only open source files once the graph tells you which ones matter.
+- After structural changes, refresh with `graphify update .` or `/graphify . --update`.
 
-- For any codebase, architecture, or dependency question, query the graph first: `graphify query "<question>"`, or read `graph.json` and traverse it inline if the CLI is not installed.
-- Use `graphify path "A" "B"` for module relationships and `graphify explain "<concept>"` for a single node.
-- Only open source files once the graph tells you which files matter. Do not grep or read the whole tree to orient yourself.
-- After substantial structural changes (new page, new store, moved file), refresh the graph with `graphify update .` or `/graphify . --update`.
+The graph was built 2026-12-02 by manual static extraction of every internal import. If it disagrees with the code, the code wins — rebuild it.
 
-The graph was built on 2026-12-02 by manual static extraction of every internal `import` in `frontend/app`. If it disagrees with the code, the code wins — rebuild it.
+## The most important thing to understand
 
-## What this is
+**The frontend does not talk to the backend.** There is no HTTP client anywhere in `frontend/app` — no `$fetch`, no `axios`, no `useFetch`, no base URL. `frontend/app/services/api.ts` is a ~2,500-line mock implementation that reads and writes an in-browser database (`mockDatabase.ts`, seeded by `mockSeed.ts`).
 
-`pizza-pablo-frontend` — a Persian (fa-IR), RTL restaurant storefront plus an admin console, built with **Nuxt 4 + Vue 3 + TypeScript + Tailwind CSS 4 + Pinia**.
+So there are two parallel worlds:
 
-There is **no backend in this repo**. `frontend/app/services/api.ts` is a 2,500-line facade that reads and writes an in-browser mock database (`mockDatabase.ts`, seeded by `mockSeed.ts`). Any "API" work here means editing that facade, not calling a server.
+- `frontend/app/services/api.ts` — `storefrontApi` / `backofficeApi`, mock-backed, what the running site actually uses.
+- `backend/` — the real Django API, documented in `backend/README.md` and `backend/docs/`.
 
-## Commands
+A task that says "add an endpoint" needs to be pinned to one of these. Changing the backend will not change what the frontend does.
 
-Run from `frontend/`:
+## Backend
+
+Django + DRF, PostgreSQL, Redis, Celery. Two API areas, completely separate auth:
+
+| Area | Path | User | Auth |
+|------|------|------|------|
+| Storefront | `/api/v1/storefront/` | customer | OTP + JWT |
+| Backoffice | `/api/v1/backoffice/` | employee / manager | password + session |
+
+Django admin is **disabled** — all admin work goes through the Backoffice API.
+
+### Layering (follow it exactly)
 
 ```
+models.py  →  selectors.py (reads)  →  services.py (writes)  →  apis/<area>/views.py + serializers.py
+```
+
+Views are thin. Business logic belongs in `services.py`, queries in `selectors.py`, and nothing calls the ORM from a view. `common/` holds the shared layer: `BaseModel`, `BusinessException` and its six subclasses, `StorefrontAPIView` / `BackofficeAPIView`, permissions, cache helpers, Redis client, audit log, SMS, WebP image processing.
+
+Apps: `accounts` (customers, staff, OTP, JWT, rewards, audit log), `catalog` (products, categories, add-ons, trigram search), `cms` (restaurant settings, site sections, media), `orders` (order state machine, promo codes, analytics), `payments` (Zarinpal v4, idempotent verify).
+
+### Commands
+
+```
+cd backend
+pip install -r requirements.txt
+docker compose -f docker-compose.infra.yml up -d   # Postgres + Redis
+python manage.py migrate
+python manage.py runserver
+pytest                                             # pytest.ini at backend/
+```
+
+There are 25 test files under `backend/tests/`, covering the order flow, payments, SSE, permissions, N+1 queries and governance.
+
+### Read the docs before the code
+
+`backend/README.md` is a full guide (setup, request flow, per-module detail, API reference). Also `backend/PROJECT_CONTEXT.md`, and in `backend/docs/`: `API_DESIGN.md`, `DATABASE_DESIGN.md`, `DECISIONS_AND_ASSUMPTIONS.md`, `DEPLOYMENT.md`, `USER_FLOWS_AND_SCENARIOS.md`, `ADMIN_FLOWS_AND_FEATURES.md`.
+
+## Frontend
+
+```
+cd frontend
 npm run dev       # nuxt dev
 npm run build     # nuxt build
 npm run generate  # nuxt generate
-npm run preview   # nuxt preview
 ```
 
-No test runner and no linter are configured. `vue-tsc` is available for type checks.
-
-## Layout
+No test runner or linter is configured; `vue-tsc` is available for type checks.
 
 ```
-frontend/
-  nuxt.config.ts        modules: @pinia/nuxt, @nuxt/icon; html lang=fa dir=rtl
-  DESIGN_SYSTEM.md      authoritative UI/UX spec — read before styling anything
-  app/
-    app.vue             root; wires all stores, mounts shell chrome
-    pages/              12 storefront routes + 10 backoffice routes
-    components/         shell, storefront sections, ui/ primitives, skeletons/
-    stores/             8 Pinia stores
-    services/           api.ts facade + mockDatabase + mockSeed + searchEngine
-    composables/        usePersian (fa-IR formatting), useDialogControl
-    types/index.ts      every shared interface (type-only)
-    utils/              cn, jalali, wheelPhysics
-    assets/css/main.css Tailwind entry + RTL base + tokens
+frontend/app/
+  app.vue             root; wires all stores, mounts shell chrome
+  pages/              12 storefront routes + 10 backoffice routes
+  components/         shell, storefront sections, ui/ primitives, skeletons/
+  stores/             8 Pinia stores
+  services/           api.ts facade + mockDatabase + mockSeed + searchEngine
+  composables/        usePersian (fa-IR formatting), useDialogControl
+  types/index.ts      every shared interface (type-only)
+  utils/              cn, jalali, wheelPhysics
+  assets/css/main.css Tailwind entry + RTL base + tokens
 ```
 
 ## Where to look, by task
 
-Start at the right-hand file instead of searching. Degree counts are from the graph.
+Degree counts are from the graph — higher means more of the codebase depends on it.
 
 | Task | Go to |
 |------|-------|
-| Anything about data shape | `app/types/index.ts` (21 links) |
-| Adding/changing an endpoint | `app/services/api.ts` → `storefrontApi` (:1219) or `backofficeApi` (:2525) (28 links — highest risk file) |
-| Formatting a number, price or date | `app/composables/usePersian.ts` (21 links) |
-| Site copy, banners, hours, media | `app/stores/cms.ts` (17 links) |
-| Cart maths, add-ons, totals | `app/stores/cart.ts` |
-| Login / OTP / session | `app/stores/auth.ts` + `app/components/AuthModal.vue` |
-| Catalog, filters, categories | `app/stores/menu.ts` |
-| Customer-facing order flow | `pages/checkout.vue` → `pages/payment/gateway.vue` → `pages/payment/result.vue` → `pages/orders/[id].vue` |
-| Admin order board | `pages/backoffice/index.vue` + `components/backoffice/BackofficeShell.vue` |
-| Modal/drawer behaviour | `app/composables/useDialogControl.ts` |
-| Shared button / image / skeleton | `app/components/ui/` |
+| Frontend data shape | `app/types/index.ts` (21 links) |
+| Frontend API behaviour | `app/services/api.ts` → `storefrontApi` (:1219) or `backofficeApi` (:2525) — 28 links, highest-risk file in the frontend |
+| Backend request handling | `apps/<app>/apis/<area>/views.py`, logic in `services.py` |
+| Backend order lifecycle | `backend/apps/orders/services.py` — the state machine, ~1,400 lines |
+| Backend auth / OTP / JWT | `backend/apps/accounts/{otp,tokens,services}.py` |
+| Backend payments | `backend/apps/payments/services.py` + `zarinpal.py` |
+| Backend errors / permissions | `backend/common/exceptions.py`, `backend/common/permissions.py` |
+| Site copy, banners, hours | frontend `app/stores/cms.ts` ↔ backend `apps/cms/` |
+| Cart maths, add-ons | frontend `app/stores/cart.ts` |
+| Catalog, filters, search | frontend `app/stores/menu.ts` ↔ backend `apps/catalog/` |
+| Modal/drawer behaviour | frontend `app/composables/useDialogControl.ts` |
 
 ## Conventions that are easy to get wrong
 
-- **RTL is global** (`dir="rtl"` in `nuxt.config.ts`). Use logical CSS properties; do not hardcode `left`/`right` spacing.
-- **Never format numbers or dates inline.** Go through `usePersian` so fa-IR digits, currency and Jalali dates stay consistent.
-- **`~/utils/cn` and `~/lib/utils` both export `cn`.** Prefer `~/utils/cn`; `lib/utils` is a compatibility shim.
-- **`/products` and `/menu` render the same page** — `pages/products/index.vue` re-exports `pages/menu.vue`. A change to `menu.vue` changes both URLs.
-- **Layering leak to be aware of:** `pages/account.vue`, `pages/payment/result.vue` and `BackofficeShell.vue` import `services/mockDatabase.ts` directly instead of going through `api.ts`. Preserve that or fix it deliberately — do not assume the facade is the only entry point.
-- **three.js is only used by `components/ui/NimbuMirchi.vue`**, reached only from the home page. Keep it out of other routes.
-- Styling decisions are governed by `frontend/DESIGN_SYSTEM.md`; check it before inventing new visual patterns.
+- **RTL is global** on the frontend (`dir="rtl"` in `nuxt.config.ts`). Use logical CSS properties, never hardcoded `left`/`right` spacing.
+- **Never format numbers or dates inline** in the frontend — go through `usePersian` for fa-IR digits, currency and Jalali dates.
+- **`~/utils/cn` and `~/lib/utils` both export `cn`.** Prefer `~/utils/cn`.
+- **`/products` and `/menu` render the same page** — `pages/products/index.vue` re-exports `pages/menu.vue`.
+- **Layering leak in the frontend:** `pages/account.vue`, `pages/payment/result.vue` and `BackofficeShell.vue` import `services/mockDatabase.ts` directly instead of going through `api.ts`.
+- **three.js is only used by `components/ui/NimbuMirchi.vue`**, reached only from the home page.
+- Frontend styling is governed by `frontend/DESIGN_SYSTEM.md`; check it before inventing visual patterns.
+- Backend errors must be `BusinessException` subclasses so `common/exception_handler.py` renders the standard envelope. Don't return bare `Response({...}, 400)`.
 
 ## Repo
 
 Remote: `https://github.com/meytiii/fastfoody`, branch `main`. The always-on rule in `.agents/rules/auto-commit.md` requires a Conventional Commits message plus push after each completed task.
 
-## Agent skills
-
-Local skills live in `.agents/skills/` (including `graphify`); always-on rules live in `.agents/rules/`.
+Local agent skills live in `.agents/skills/` (including `graphify`); always-on rules in `.agents/rules/`.

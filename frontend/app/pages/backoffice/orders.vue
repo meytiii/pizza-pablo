@@ -38,6 +38,7 @@ const detailPayments = ref<PaymentBackoffice[]>([])
 const detailLoading = ref(false)
 const actionBusy = ref(false)
 const cancelReasonInput = ref('')
+const rejectReasonInput = ref('')
 const refundForm = reactive({
   card_number: '',
   tracking_code: '',
@@ -122,6 +123,7 @@ async function openOrderDetail(orderId: number) {
   detailOrder.value = null
   detailPayments.value = []
   cancelReasonInput.value = ''
+  rejectReasonInput.value = ''
   refundForm.card_number = ''
   refundForm.tracking_code = ''
   detailDialogRef.value?.showModal()
@@ -183,6 +185,24 @@ async function handleCancelOrder() {
     await refreshDetail(detailOrder.value.id)
   } catch (err) {
     toast.error(err instanceof Error ? err.message : 'لغو سفارش ناموفق بود')
+  } finally {
+    actionBusy.value = false
+  }
+}
+
+async function handleRejectCancellation() {
+  if (!detailOrder.value) return
+  actionBusy.value = true
+  try {
+    await backofficeApi.orders.rejectCancellation(
+      detailOrder.value.id,
+      rejectReasonInput.value.trim()
+    )
+    toast.success('درخواست لغو مشتری رد شد')
+    rejectReasonInput.value = ''
+    await refreshDetail(detailOrder.value.id)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'رد درخواست لغو ناموفق بود')
   } finally {
     actionBusy.value = false
   }
@@ -518,6 +538,40 @@ useHead({
             <p v-if="detailOrder.cancellation_requested_at">
               زمان ثبت درخواست: {{ formatDateTime(detailOrder.cancellation_requested_at) }}
             </p>
+            <div
+              v-if="detailOrder.payment_status === 'PAID' && (detailOrder.status === 'PROCESSING' || detailOrder.status === 'READY')"
+              class="flex flex-wrap items-center gap-2 pt-2"
+            >
+              <label for="detail-reject-reason" class="visually-hidden">دلیل رد درخواست لغو</label>
+              <input
+                id="detail-reject-reason"
+                v-model="rejectReasonInput"
+                type="text"
+                maxlength="255"
+                placeholder="دلیل رد درخواست لغو..."
+                class="flex-1 rounded-xl border border-[#E5E5E5] bg-white px-3 py-2 text-xs text-[#141414]"
+              />
+              <button
+                type="button"
+                :disabled="actionBusy"
+                class="touch-target rounded-full bg-[#C81E1E] px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
+                @click="handleRejectCancellation"
+              >
+                رد درخواست لغو
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-if="detailOrder.cancellation_rejected"
+            role="status"
+            class="rounded-2xl border border-[#C81E1E]/30 bg-[#FEF2F2] p-4 text-xs space-y-1 text-[#C81E1E]"
+          >
+            <p class="font-bold">درخواست لغو مشتری رد شده است</p>
+            <p v-if="detailOrder.cancellation_rejection_reason">
+              دلیل رد: {{ detailOrder.cancellation_rejection_reason }}
+            </p>
+            <p class="text-[#737373]">این سفارش قابل لغو مجدد توسط مشتری نیست.</p>
           </div>
 
           <div v-if="detailOrder.customer_notes && detailOrder.customer_notes.length > 0" class="space-y-2">

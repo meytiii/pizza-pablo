@@ -150,7 +150,7 @@
     <div id="detail"><p class="empty">Click a node to see its file, description and every connection. Click empty space to clear.</p></div>
   </aside>
 </main>
-<footer>71 files · 209 extracted import edges · 8 communities — hover to inspect, drag to reposition, scroll to zoom</footer>
+<footer>171 files · 381 extracted import edges · 15 communities · the frontend and backend halves share no edges — hover to inspect, drag to reposition, scroll to zoom</footer>
 <div id="tip"></div>
 
 <script>
@@ -162,9 +162,17 @@ const COMMUNITIES = [
   "API & Mock Backend",
   "UI Primitives",
   "Loading Skeletons",
-  "Utilities, i18n & Types"
+  "Utilities, i18n & Types",
+  "BE: Accounts & Auth",
+  "BE: Catalog",
+  "BE: CMS",
+  "BE: Orders & SSE",
+  "BE: Payments",
+  "BE: Common Infrastructure",
+  "BE: Config & Tests"
 ];
-const COLORS = ["#c81e1e","#e8730c","#7c3aed","#0e9f6e","#2563eb","#db2777","#64748b","#b45309"];
+const COLORS = ["#c81e1e","#e8730c","#7c3aed","#0e9f6e","#2563eb","#db2777","#64748b","#b45309",
+                "#0d9488","#65a30d","#7e22ce","#ea580c","#0284c7","#57534e","#ca8a04"];
 
 // [slug, label, community, file, description]
 const NODES = [
@@ -245,7 +253,114 @@ const NODES = [
   ["libutils","lib/utils re-export",7,"app/lib/utils.ts","Compatibility shim re-exporting cn from ../utils/cn."],
   ["jalali","jalali utils",7,"app/utils/jalali.ts","Jalali calendar conversion helpers."],
   ["physics","wheelPhysics",7,"app/utils/wheelPhysics.ts","Spin easing/physics for the lucky wheel."],
-  ["css","main.css",7,"app/assets/css/main.css","Tailwind entry, RTL base styles, design tokens."]
+  ["css","main.css",7,"app/assets/css/main.css","Tailwind entry, RTL base styles, design tokens."],
+
+  ["a-models","Customer / Staff models",8,"backend/apps/accounts/models.py","Customer, CustomerAddress, CustomerNote, CustomerNotification, AuditLog."],
+  ["a-sel","accounts selectors",8,"backend/apps/accounts/selectors.py","Read-side queries: profile, CRM list, segments, rewards."],
+  ["a-svc","accounts services",8,"backend/apps/accounts/services.py","OTP login, profile updates, staff governance, rewards. Cross-app: reads orders and cms."],
+  ["a-otp","OTP service",8,"backend/apps/accounts/otp.py","Phone OTP issue/verify, backed by the shared cache."],
+  ["a-tok","JWT tokens",8,"backend/apps/accounts/tokens.py","Access/refresh token minting and rotation."],
+  ["a-thr","auth throttles",8,"backend/apps/accounts/throttles.py","Rate limits for OTP request/verify and staff login."],
+  ["a-const","accounts constants",8,"backend/apps/accounts/constants.py","Roles, OTP lifetimes, reward limits."],
+  ["a-exc","accounts exceptions",8,"backend/apps/accounts/exceptions.py","Domain errors such as LastManagerProtected."],
+  ["a-tasks","accounts SMS tasks",8,"backend/apps/accounts/tasks.py","Celery tasks that dispatch SMS through common.sms."],
+  ["a-cmd","create_staff command",8,"backend/apps/accounts/management/commands/create_staff.py","CLI to provision a staff account."],
+  ["a-bo-urls","accounts backoffice urls",8,"backend/apps/accounts/apis/backoffice/urls.py","Admin routes for customers, staff and login."],
+  ["a-bo-views","accounts backoffice views",8,"backend/apps/accounts/apis/backoffice/views.py","Admin customer/staff views; requires manager role."],
+  ["a-bo-staff","staff management views",8,"backend/apps/accounts/apis/backoffice/staff_views.py","Staff CRUD guarded by IsManagerOnly."],
+  ["a-bo-reward","reward admin views",8,"backend/apps/accounts/apis/backoffice/reward_views.py","Reward template and grant administration."],
+  ["a-bo-rewardurls","reward admin urls",8,"backend/apps/accounts/apis/backoffice/reward_urls.py","Routes for reward administration."],
+  ["a-bo-ser","accounts backoffice serializers",8,"backend/apps/accounts/apis/backoffice/serializers.py","Admin serializers; reaches into catalog and orders models."],
+  ["a-sf-urls","accounts storefront urls",8,"backend/apps/accounts/apis/storefront/urls.py","OTP, profile, address and favorite routes."],
+  ["a-sf-views","accounts storefront views",8,"backend/apps/accounts/apis/storefront/views.py","Customer login, profile and address endpoints."],
+  ["a-sf-ser","accounts storefront serializers",8,"backend/apps/accounts/apis/storefront/serializers.py","Customer-facing payload shapes."],
+  ["a-sf-reward","customer reward views",8,"backend/apps/accounts/apis/storefront/reward_views.py","Lets a customer see and redeem rewards."],
+  ["a-sf-rewardurls","customer reward urls",8,"backend/apps/accounts/apis/storefront/reward_urls.py","Customer reward routes."],
+  ["a-sf-notif","notification urls",8,"backend/apps/accounts/apis/storefront/notification_urls.py","Customer notification inbox routes."],
+
+  ["c-models","Category / Product models",9,"backend/apps/catalog/models.py","Category, Product, AddOn, ProductAddOn, FavoriteProduct."],
+  ["c-sel","catalog selectors",9,"backend/apps/catalog/selectors.py","Menu reads: get_storefront_menu and friends, N+1 aware."],
+  ["c-svc","catalog services",9,"backend/apps/catalog/services.py","Product/category writes, image processing, audit logging."],
+  ["c-search","catalog search",9,"backend/apps/catalog/search.py","Trigram search, sorting and suggestion logic."],
+  ["c-norm","catalog normalization",9,"backend/apps/catalog/normalization.py","Persian text normalization for search indexing."],
+  ["c-cache","catalog cache",9,"backend/apps/catalog/cache.py","Menu cache keys and invalidation."],
+  ["c-thr","catalog throttles",9,"backend/apps/catalog/throttles.py","Rate limits on search and suggestions."],
+  ["c-const","catalog constants",9,"backend/apps/catalog/constants.py","Cache key constants."],
+  ["c-exc","catalog exceptions",9,"backend/apps/catalog/exceptions.py","SlugAlreadyExistsError, CategoryHasProductsError."],
+  ["c-bo-urls","catalog backoffice urls",9,"backend/apps/catalog/apis/backoffice/urls.py","Admin catalog routes."],
+  ["c-bo-views","catalog backoffice views",9,"backend/apps/catalog/apis/backoffice/views.py","Product/category CRUD for staff."],
+  ["c-bo-ser","catalog backoffice serializers",9,"backend/apps/catalog/apis/backoffice/serializers.py","Admin catalog payloads."],
+  ["c-sf-urls","catalog storefront urls",9,"backend/apps/catalog/apis/storefront/urls.py","Menu, product, search and favorite routes."],
+  ["c-sf-views","catalog storefront views",9,"backend/apps/catalog/apis/storefront/views.py","Public menu and search endpoints."],
+  ["c-sf-ser","catalog storefront serializers",9,"backend/apps/catalog/apis/storefront/serializers.py","Public product/category payloads."],
+
+  ["m-models","CMS models",10,"backend/apps/cms/models.py","RestaurantSettings, SiteSection, MediaAsset."],
+  ["m-sel","cms selectors",10,"backend/apps/cms/selectors.py","Cached reads: get_restaurant_settings, get_restaurant_status."],
+  ["m-svc","cms services",10,"backend/apps/cms/services.py","Settings/section writes with audit and cache invalidation."],
+  ["m-const","cms constants",10,"backend/apps/cms/constants.py","ALLOWED_SITE_SECTION_KEYS."],
+  ["m-exc","cms exceptions",10,"backend/apps/cms/exceptions.py","InvalidSiteSectionKeyError and related."],
+  ["m-ser","cms shared serializers",10,"backend/apps/cms/apis/serializers.py","Serializers shared by storefront and backoffice CMS views."],
+  ["m-bo-urls","cms backoffice urls",10,"backend/apps/cms/apis/backoffice/urls.py","Admin CMS routes."],
+  ["m-bo-views","cms backoffice views",10,"backend/apps/cms/apis/backoffice/views.py","Site section, settings and media administration."],
+  ["m-bo-ser","cms backoffice serializers",10,"backend/apps/cms/apis/backoffice/serializers.py","Admin CMS payloads."],
+  ["m-sf-urls","cms storefront urls",10,"backend/apps/cms/apis/storefront/urls.py","Public content and status routes."],
+  ["m-sf-views","cms storefront views",10,"backend/apps/cms/apis/storefront/views.py","Public site sections, restaurant status and media."],
+  ["m-sf-ser","cms storefront serializers",10,"backend/apps/cms/apis/storefront/serializers.py","Public CMS payloads."],
+
+  ["o-models","Order models",11,"backend/apps/orders/models.py","Order, OrderItem, OrderItemAddOn, PromoCode, PromoCodeUsage."],
+  ["o-sel","orders selectors",11,"backend/apps/orders/selectors.py","Order reads: customer history, analytics, get_order_for_customer."],
+  ["o-svc","orders services",11,"backend/apps/orders/services.py","The order state machine: placement, pricing, promo/reward validation, cancellation. ~1,400 lines."],
+  ["o-sse","orders SSE",11,"backend/apps/orders/sse.py","Server-Sent Events over Redis pub/sub; live order tracking and POS board."],
+  ["o-tasks","orders tasks",11,"backend/apps/orders/tasks.py","Celery tasks for order-related SMS."],
+  ["o-const","orders constants",11,"backend/apps/orders/constants.py","Order and payment status enums."],
+  ["o-exc","orders exceptions",11,"backend/apps/orders/exceptions.py","OrderNotFoundError and friends."],
+  ["o-bo-urls","orders backoffice urls",11,"backend/apps/orders/apis/backoffice/urls.py","Admin order routes."],
+  ["o-bo-views","orders backoffice views",11,"backend/apps/orders/apis/backoffice/views.py","Order board, status transitions and the POS SSE stream."],
+  ["o-bo-ser","orders backoffice serializers",11,"backend/apps/orders/apis/backoffice/serializers.py","Admin order payloads; pulls CustomerNote from accounts."],
+  ["o-bo-analytics","analytics urls",11,"backend/apps/orders/apis/backoffice/analytics_urls.py","Sales analytics routes."],
+  ["o-bo-promo","promo code urls",11,"backend/apps/orders/apis/backoffice/promo_urls.py","Promo code administration routes."],
+  ["o-bo-report","report urls",11,"backend/apps/orders/apis/backoffice/report_urls.py","Reporting routes."],
+  ["o-sf-urls","orders storefront urls",11,"backend/apps/orders/apis/storefront/urls.py","Customer order routes plus the SSE stream."],
+  ["o-sf-views","orders storefront views",11,"backend/apps/orders/apis/storefront/views.py","Place, list and track customer orders."],
+  ["o-sf-ser","orders storefront serializers",11,"backend/apps/orders/apis/storefront/serializers.py","Customer order payloads."],
+
+  ["p-models","Payment model",12,"backend/apps/payments/models.py","Payment record tied to an order and a gateway authority."],
+  ["p-sel","payments selectors",12,"backend/apps/payments/selectors.py","Payment lookups by authority and by order."],
+  ["p-svc","payments services",12,"backend/apps/payments/services.py","Initiate and verify payments; calls back into orders to mark paid and publish SSE."],
+  ["p-zarinpal","Zarinpal client",12,"backend/apps/payments/zarinpal.py","Zarinpal gateway HTTP client — the only external payment integration."],
+  ["p-tasks","payments tasks",12,"backend/apps/payments/tasks.py","Celery reconciliation tasks."],
+  ["p-const","payments constants",12,"backend/apps/payments/constants.py","Payment status and gateway constants."],
+  ["p-exc","payments exceptions",12,"backend/apps/payments/exceptions.py","PaymentError, PaymentNotVerifiableError."],
+  ["p-bo-urls","payments backoffice urls",12,"backend/apps/payments/apis/backoffice/urls.py","Admin payment routes."],
+  ["p-bo-views","payments backoffice views",12,"backend/apps/payments/apis/backoffice/views.py","Lists payments per order for staff."],
+  ["p-bo-ser","payments backoffice serializers",12,"backend/apps/payments/apis/backoffice/serializers.py","Admin payment payloads."],
+  ["p-sf-urls","payments storefront urls",12,"backend/apps/payments/apis/storefront/urls.py","Initiate/verify/callback routes."],
+  ["p-sf-views","payments storefront views",12,"backend/apps/payments/apis/storefront/views.py","Payment initiation and gateway callback handling."],
+  ["p-sf-ser","payments storefront serializers",12,"backend/apps/payments/apis/storefront/serializers.py","Payment payloads for customers."],
+
+  ["x-models","BaseModel",13,"backend/common/models.py","Abstract base every model inherits: uuid pk, timestamps, soft delete."],
+  ["x-views","API base views",13,"backend/common/views.py","StorefrontAPIView and BackofficeAPIView — the permission seams for both APIs."],
+  ["x-perms","permissions",13,"backend/common/permissions.py","IsActiveCustomer, IsStaffUser, IsManagerOnly, IsCashierOrAbove, IsManagerOrCashierReadOnly."],
+  ["x-ser","shared serializers",13,"backend/common/serializers.py","ErrorEnvelopeSerializer, CSRFResponseSerializer."],
+  ["x-exc","domain exceptions",13,"backend/common/exceptions.py","BusinessException plus ValidationError, NotFoundError, PermissionDeniedError, OrderStateError, RestaurantClosedError, PaymentError. Highest fan-in in the backend."],
+  ["x-handler","exception handler",13,"backend/common/exception_handler.py","Maps BusinessException to the error envelope."],
+  ["x-cache","cache helpers",13,"backend/common/cache.py","make_cache_key and cache wrappers."],
+  ["x-redis","redis client",13,"backend/common/redis_client.py","Shared Redis connection used by SSE and order locking."],
+  ["x-audit","audit log",13,"backend/common/audit.py","record_audit_log and get_client_ip; writes AuditLog from the accounts app."],
+  ["x-sms","sms sender",13,"backend/common/sms.py","SMS gateway wrapper used by Celery tasks."],
+  ["x-images","image processing",13,"backend/common/images.py","generate_webp_for_field — converts uploads to WebP."],
+  ["x-openapi","openapi helpers",13,"backend/common/openapi.py","pagination_parameters and schema helpers."],
+  ["x-checks","deploy checks",13,"backend/common/checks.py","Django system checks."],
+  ["x-seed","seed_staging_data command",13,"backend/common/management/commands/seed_staging_data.py","Seeds customers, catalog, CMS and promo codes for staging."],
+
+  ["g-settings","Django settings",14,"backend/config/settings.py","Installed apps, DRF, Celery, Redis, Postgres, CORS."],
+  ["g-urls","root urls",14,"backend/config/urls.py","Root router and docs; imports common.permissions for the schema guard."],
+  ["g-celery","celery app",14,"backend/config/celery.py","Celery bootstrap; task modules are discovered, not imported."],
+  ["g-sfurls","storefront url tree",14,"backend/config/api_urls_storefront.py","Assembles /api/v1/storefront/ via include() strings."],
+  ["g-bourls","backoffice url tree",14,"backend/config/api_urls_backoffice.py","Assembles /api/v1/backoffice/ via include() strings."],
+  ["g-sfschema","storefront schema",14,"backend/config/api_urls_storefront_schema.py","OpenAPI schema for the storefront API."],
+  ["g-boschema","backoffice schema",14,"backend/config/api_urls_backoffice_schema.py","OpenAPI schema for the backoffice API."],
+  ["t-suite","pytest suite (25 files)",14,"backend/tests","Aggregated node. Covers accounts, catalog, cms, orders, payments, SSE, permissions, N+1, governance, subscriptions, rewards, CRM segments and an end-to-end order flow."]
 ];
 
 const EDGES = {
@@ -296,7 +411,70 @@ const EDGES = {
   cms:["api","types"],
   fav:["api","auth","types"],
   menustore:["api"],
-  notif:["api","auth","types"]
+  notif:["api","auth","types"],
+
+  "a-bo-reward":["a-sel","a-svc","x-audit","x-openapi","x-perms","x-ser","x-views"],
+  "a-bo-ser":["a-sel","a-models","c-models","o-models"],
+  "a-bo-staff":["a-sel","a-svc","x-audit","x-openapi","x-perms","x-ser","x-views"],
+  "a-bo-views":["x-views","a-sel","a-svc","x-audit","x-openapi","x-perms","x-ser","a-thr"],
+  "a-sf-reward":["a-sel","x-ser","x-views"],
+  "a-sf-ser":["a-sel","a-models"],
+  "a-sf-views":["a-svc","a-sel","a-tok","a-thr","x-openapi","x-ser","x-views"],
+  "a-exc":["x-exc"],
+  "a-cmd":["a-models","a-svc","x-exc"],
+  "a-models":["x-models"],
+  "a-otp":["x-cache"],
+  "a-sel":["x-exc"],
+  "a-svc":["x-audit","x-cache","x-exc","o-models","o-sse","m-models","m-sel"],
+  "a-tasks":["x-sms"],
+
+  "c-bo-ser":["c-models"],
+  "c-bo-views":["x-views","c-sel","c-svc","c-models","x-audit","x-openapi","x-perms","x-ser"],
+  "c-sf-ser":["c-models","c-search"],
+  "c-sf-views":["c-sel","c-svc","c-cache","c-search","c-thr","x-ser","x-views"],
+  "c-cache":["x-cache"],
+  "c-const":["x-cache"],
+  "c-exc":["x-exc"],
+  "c-models":["x-models"],
+  "c-svc":["a-models","x-audit","x-exc","x-images"],
+
+  "m-bo-ser":["m-const","m-models"],
+  "m-bo-views":["x-views","m-ser","m-sel","m-svc","x-audit","x-perms","x-ser"],
+  "m-sf-ser":["m-models"],
+  "m-sf-views":["m-ser","m-sel","x-ser","x-views"],
+  "m-exc":["x-exc"],
+  "m-models":["x-models"],
+  "m-sel":["x-cache","x-exc"],
+  "m-svc":["x-audit","x-cache","a-models","x-exc"],
+
+  "o-bo-ser":["a-models","o-models"],
+  "o-bo-views":["x-views","o-sel","o-svc","o-models","o-sse","x-audit","x-exc","x-openapi","x-perms","x-ser"],
+  "o-sf-ser":["o-sel","o-models"],
+  "o-sf-views":["o-sel","o-svc","o-sse","x-openapi","x-ser","x-views"],
+  "o-exc":["x-exc"],
+  "o-models":["x-models"],
+  "o-sel":["a-models","c-models","x-exc"],
+  "o-svc":["a-models","a-sel","a-svc","c-models","m-sel","x-audit","x-exc","x-redis"],
+  "o-sse":["x-redis"],
+  "o-tasks":["x-sms"],
+
+  "p-bo-ser":["p-models"],
+  "p-bo-views":["x-views","p-sel","x-openapi","x-perms","x-ser"],
+  "p-sf-ser":["p-models"],
+  "p-sf-views":["o-sel","p-svc","p-sel","x-ser","x-views"],
+  "p-exc":["x-exc"],
+  "p-models":["x-models"],
+  "p-sel":["o-models","x-exc"],
+  "p-svc":["a-svc","o-models","o-svc","o-sse","x-exc"],
+
+  "x-audit":["a-models"],
+  "x-handler":["x-exc"],
+  "x-openapi":["x-ser"],
+  "x-views":["x-perms"],
+  "g-urls":["x-perms"],
+  "x-seed":["a-models","c-models","m-models","o-models"],
+
+  "t-suite":["a-svc","o-svc","p-svc","c-sel","m-svc","x-exc"]
 };
 
 // ---------- build model ----------

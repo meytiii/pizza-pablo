@@ -3,11 +3,14 @@ import type {
   AddOnWritePayload,
   AddonLinkInput,
   AnalyticsPeriod,
+  AuditLogEntry,
+  AuditLogListParams,
   CancellationStatusInfo,
   CancellationStatusState,
   CategoryAdmin,
   CategoryPublic,
   CategoryWritePayload,
+  ChangePasswordPayload,
   Customer360Detail,
   CustomerAddress,
   CustomerAddressPayload,
@@ -83,9 +86,15 @@ import type {
   SalesAnalyticsResponse,
   SiteSectionKey,
   SiteSectionsMap,
+  StaffCreatePayload,
+  StaffListParams,
+  StaffListRow,
   StaffLoginPayload,
   StaffLoginResponse,
+  StaffPasswordResetPayload,
   StaffProfile,
+  StaffRole,
+  StaffUpdatePayload,
   StorefrontMenuResponse,
   TokenRefreshResponse,
   TopProductStat,
@@ -194,6 +203,33 @@ function createCustomerNotification(
   return row
 }
 
+function recordMockAuditLog(
+  db: MockDatabaseState,
+  params: {
+    actor: MockCustomerRecord | null
+    action: string
+    targetType: string
+    targetId: string | number
+    summary: string
+    changes?: Record<string, unknown>
+  }
+): AuditLogEntry {
+  const row: AuditLogEntry = {
+    id: db.nextIds.auditLog++,
+    actor_id: params.actor?.id ?? null,
+    actor_phone_snapshot: params.actor?.phone ?? '',
+    action: params.action,
+    target_type: params.targetType,
+    target_id: String(params.targetId),
+    summary: params.summary,
+    changes: params.changes ?? {},
+    ip_address: null,
+    created_at: new Date().toISOString(),
+  }
+  db.auditLogs.unshift(row)
+  return row
+}
+
 function toCustomerNotification(row: MockNotificationRow): CustomerNotification {
   return {
     id: row.id,
@@ -204,6 +240,25 @@ function toCustomerNotification(row: MockNotificationRow): CustomerNotification 
     is_read: row.is_read,
     read_at: row.read_at,
     created_at: row.created_at,
+  }
+}
+
+function effectiveStaffRole(customer: MockCustomerRecord): StaffRole {
+  if (customer.is_superuser) return 'MANAGER'
+  return customer.staff_role || 'MANAGER'
+}
+
+function toStaffListRow(customer: MockCustomerRecord): StaffListRow {
+  return {
+    id: customer.id,
+    phone: customer.phone,
+    full_name: customer.full_name,
+    staff_role: effectiveStaffRole(customer),
+    is_active: customer.is_active,
+    is_blocked: customer.is_blocked,
+    is_superuser: customer.is_superuser,
+    last_login: null,
+    date_joined: customer.date_joined,
   }
 }
 
@@ -227,7 +282,8 @@ function computeCancellationStatusInfo(order: MockOrderRecord): CancellationStat
   const canRequest =
     order.payment_status === 'PAID' &&
     (order.status === 'PROCESSING' || order.status === 'READY') &&
-    !order.cancellation_requested
+    !order.cancellation_requested &&
+    !order.cancellation_rejected
 
   let state: CancellationStatusState
   let message: string
@@ -248,6 +304,12 @@ function computeCancellationStatusInfo(order: MockOrderRecord): CancellationStat
     } else {
       state = 'REJECTED_OR_COMPLETED'
       message = 'سفارش تکمیل شده است و درخواست لغو آن قابل اعمال نیست.'
+    }
+  } else if (order.cancellation_rejected) {
+    state = 'REJECTED'
+    message = 'درخواست لغو سفارش شما تأیید نشد، زیرا آماده‌سازی سفارش آغاز شده است.'
+    if (order.cancellation_rejection_reason) {
+      message = `${message} دلیل: ${order.cancellation_rejection_reason}`
     }
   } else {
     state = 'NONE'
@@ -2360,6 +2422,8 @@ export const storefrontApi = {
         cancellation_requested: false,
         cancellation_request_reason: '',
         cancellation_requested_at: null,
+        cancellation_rejected: false,
+        cancellation_rejection_reason: '',
         refund_card_number: '',
         refund_tracking_code: '',
         refunded_at: null,
@@ -2563,6 +2627,7 @@ export const backofficeApi = {
           full_name: user.full_name,
           is_staff: user.is_staff,
           is_superuser: user.is_superuser,
+          staff_role: effectiveStaffRole(user),
           date_joined: user.date_joined,
         },
         csrf_token: csrfToken,
@@ -2586,8 +2651,32 @@ export const backofficeApi = {
         full_name: staff.full_name,
         is_staff: staff.is_staff,
         is_superuser: staff.is_superuser,
+        staff_role: effectiveStaffRole(staff),
         date_joined: staff.date_joined,
       }
+    },
+
+    async changePassword(payload: ChangePasswordPayload): Promise<void> {
+      await delayMock(90)
+      const { db, staff } = requireStaffSession()
+      if (staff.password !== payload.current_password) {
+        throw new MockApiError(400, 'INVALID_PASSWORD', 'رمز عبور فعلی نادرست است.')
+      }
+      if (!payload.new_password || payload.new_password.length < 8) {
+        throw new MockApiError(400, 'WEAK_PASSWORD', 'رمز عبور جدید باید حداقل ۸ کاراکتر باشد.')
+      }
+      const target = db.customers.find(c => c.id === staff.id)
+      if (target) {
+        target.password = payload.new_password
+      }
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'STAFF_PASSWORD_CHANGED',
+        targetType: 'Customer',
+        targetId: staff.id,
+        summary: 'تغییر رمز عبور توسط خود کاربر',
+      })
+      writeMockDb(db)
     },
   },
 
@@ -2678,6 +2767,7 @@ export const backofficeApi = {
         is_printed: o.is_printed,
         created_at: o.created_at,
         paid_at: o.paid_at,
+        cancellation_requested: o.cancellation_requested ?? false,
       }))
 
       return paginateSlice(mapped, params.limit ?? 20, params.offset ?? 0)
@@ -2809,6 +2899,59 @@ export const backofficeApi = {
       if (cancelNotification) {
         publishMockNotificationEvent(cancelNotification)
       }
+      return backofficeApi.orders.getOrder(order.id)
+    },
+
+    async rejectCancellation(orderId: number, reason = ''): Promise<OrderDetailBackoffice> {
+      await delayMock(90)
+      const { db, staff } = requireStaffSession()
+      const order = db.orders.find(o => o.id === orderId)
+      if (!order) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'سفارش یافت نشد.')
+      if (!order.cancellation_requested) {
+        throw new MockApiError(409, 'INVALID_ORDER_STATE', 'این سفارش درخواست لغو فعالی ندارد.')
+      }
+      if (order.payment_status !== 'PAID') {
+        throw new MockApiError(409, 'INVALID_ORDER_STATE', 'فقط سفارش‌های پرداخت‌شده قابل بررسی هستند.')
+      }
+      if (order.status !== 'PROCESSING' && order.status !== 'READY') {
+        throw new MockApiError(409, 'INVALID_ORDER_STATE', 'در وضعیت فعلی سفارش امکان رد درخواست لغو وجود ندارد.')
+      }
+
+      const cleanedReason = reason.trim().slice(0, 255)
+      order.cancellation_requested = false
+      order.cancellation_rejected = true
+      order.cancellation_rejection_reason = cleanedReason
+
+      let message =
+        'درخواست لغو سفارش شما تأیید نشد، زیرا آماده‌سازی سفارش آغاز شده است.'
+      if (cleanedReason) {
+        message = `${message} دلیل: ${cleanedReason}`
+      }
+
+      const rejectNotification = createCustomerNotification(db, {
+        customerId: order.customer_id,
+        kind: 'SYSTEM',
+        title: 'درخواست لغو سفارش تأیید نشد',
+        message,
+        orderId: order.id,
+      })
+
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'ORDER_CANCELLATION_REJECTED',
+        targetType: 'Order',
+        targetId: order.id,
+        summary: `رد درخواست لغو سفارش #${order.daily_number ?? order.id}`,
+        changes: {
+          cancellation_requested: { old: true, new: false },
+          cancellation_rejected: { old: false, new: true },
+          reason: cleanedReason,
+        },
+      })
+
+      writeMockDb(db)
+      publishMockOrderEvent(order, 'order.cancellation_rejected')
+      publishMockNotificationEvent(rejectNotification)
       return backofficeApi.orders.getOrder(order.id)
     },
 
@@ -3944,6 +4087,173 @@ export const backofficeApi = {
         writeMockDb(db)
       }
       return toCustomerRewardBackoffice(db, row)
+    },
+  },
+
+  staff: {
+    async list(params: StaffListParams = {}): Promise<PaginatedResponse<StaffListRow>> {
+      await delayMock(70)
+      const { db } = requireStaffSession()
+      const rows = db.customers
+        .filter(c => c.is_staff)
+        .sort((a, b) => b.date_joined.localeCompare(a.date_joined) || b.id - a.id)
+        .map(toStaffListRow)
+      return paginateSlice(rows, params.limit ?? 20, params.offset ?? 0)
+    },
+
+    async create(payload: StaffCreatePayload): Promise<StaffListRow> {
+      await delayMock(110)
+      const { db, staff } = requireStaffSession()
+      let normalized: string
+      try {
+        normalized = normalizeIranPhone(payload.phone)
+      } catch {
+        throw new MockApiError(400, 'INVALID_PHONE', 'شماره موبایل معتبر نیست.')
+      }
+      if (!payload.password || payload.password.length < 8) {
+        throw new MockApiError(400, 'WEAK_PASSWORD', 'رمز عبور باید حداقل ۸ کاراکتر باشد.')
+      }
+
+      const existing = db.customers.find(c => c.phone === normalized)
+      if (existing?.is_staff) {
+        throw new MockApiError(409, 'STAFF_EXISTS', 'این شماره قبلاً به عنوان کارمند ثبت شده است.')
+      }
+      if (existing && !payload.confirm_promotion) {
+        throw new MockApiError(
+          409,
+          'CONFIRM_PROMOTION_REQUIRED',
+          'این شماره متعلق به یک مشتری است. برای ارتقا به کارمند تأیید لازم است.'
+        )
+      }
+
+      const role = payload.staff_role ?? 'MANAGER'
+      let row: MockCustomerRecord
+      if (existing) {
+        existing.is_staff = true
+        existing.staff_role = role
+        existing.password = payload.password
+        if (payload.full_name) existing.full_name = payload.full_name
+        row = existing
+      } else {
+        const nowIso = new Date().toISOString()
+        row = {
+          id: db.nextIds.customer++,
+          phone: normalized,
+          full_name: payload.full_name ?? '',
+          birth_date: null,
+          subscription_code: null,
+          subscription_issued_at: null,
+          is_blocked: false,
+          is_active: true,
+          is_staff: true,
+          is_superuser: false,
+          staff_role: role,
+          password: payload.password,
+          date_joined: nowIso,
+          created_at: nowIso,
+        }
+        db.customers.push(row)
+      }
+
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'STAFF_CREATED',
+        targetType: 'Customer',
+        targetId: row.id,
+        summary: `ایجاد حساب کارمند ${row.phone}`,
+        changes: { staff_role: { old: null, new: role } },
+      })
+      writeMockDb(db)
+      return toStaffListRow(row)
+    },
+
+    async update(staffId: number, payload: StaffUpdatePayload): Promise<StaffListRow> {
+      await delayMock(90)
+      const { db, staff } = requireStaffSession()
+      const row = db.customers.find(c => c.id === staffId && c.is_staff)
+      if (!row) {
+        throw new MockApiError(404, 'STAFF_NOT_FOUND', 'حساب کارمند یافت نشد.')
+      }
+      if (Object.keys(payload).length === 0) {
+        throw new MockApiError(400, 'INVALID', 'حداقل یک فیلد برای ویرایش لازم است.')
+      }
+      if (row.id === staff.id && payload.is_active === false) {
+        throw new MockApiError(400, 'SELF_DEACTIVATION', 'نمی‌توانید حساب خودتان را غیرفعال کنید.')
+      }
+
+      const changes: Record<string, unknown> = {}
+      if (payload.full_name !== undefined) {
+        changes.full_name = { old: row.full_name, new: payload.full_name }
+        row.full_name = payload.full_name
+      }
+      if (payload.staff_role !== undefined) {
+        changes.staff_role = { old: effectiveStaffRole(row), new: payload.staff_role }
+        row.staff_role = payload.staff_role
+      }
+      if (payload.is_active !== undefined) {
+        changes.is_active = { old: row.is_active, new: payload.is_active }
+        row.is_active = payload.is_active
+      }
+      if (payload.is_blocked !== undefined) {
+        changes.is_blocked = { old: row.is_blocked, new: payload.is_blocked }
+        row.is_blocked = payload.is_blocked
+      }
+
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'STAFF_CHANGED',
+        targetType: 'Customer',
+        targetId: row.id,
+        summary: `ویرایش حساب کارمند ${row.phone}`,
+        changes,
+      })
+      writeMockDb(db)
+      return toStaffListRow(row)
+    },
+
+    async resetPassword(staffId: number, payload: StaffPasswordResetPayload): Promise<void> {
+      await delayMock(90)
+      const { db, staff } = requireStaffSession()
+      const row = db.customers.find(c => c.id === staffId && c.is_staff)
+      if (!row) {
+        throw new MockApiError(404, 'STAFF_NOT_FOUND', 'حساب کارمند یافت نشد.')
+      }
+      if (!payload.new_password || payload.new_password.length < 8) {
+        throw new MockApiError(400, 'WEAK_PASSWORD', 'رمز عبور جدید باید حداقل ۸ کاراکتر باشد.')
+      }
+      row.password = payload.new_password
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'STAFF_PASSWORD_RESET',
+        targetType: 'Customer',
+        targetId: row.id,
+        summary: `بازنشانی رمز عبور ${row.phone}`,
+      })
+      writeMockDb(db)
+    },
+  },
+
+  auditLogs: {
+    async list(params: AuditLogListParams = {}): Promise<PaginatedResponse<AuditLogEntry>> {
+      await delayMock(70)
+      const { db } = requireStaffSession()
+      let rows = [...db.auditLogs]
+      if (params.action) rows = rows.filter(r => r.action === params.action)
+      if (params.target_type) rows = rows.filter(r => r.target_type === params.target_type)
+      if (params.target_id) rows = rows.filter(r => r.target_id === params.target_id)
+      if (params.actor_id !== undefined) {
+        rows = rows.filter(r => r.actor_id === params.actor_id)
+      }
+      if (params.date_from) {
+        const fromDay = params.date_from.slice(0, 10)
+        rows = rows.filter(r => r.created_at.slice(0, 10) >= fromDay)
+      }
+      if (params.date_to) {
+        const toDay = params.date_to.slice(0, 10)
+        rows = rows.filter(r => r.created_at.slice(0, 10) <= toDay)
+      }
+      rows.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+      return paginateSlice(rows, params.limit ?? 20, params.offset ?? 0)
     },
   },
 }

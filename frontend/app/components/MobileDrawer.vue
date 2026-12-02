@@ -48,14 +48,7 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <Transition
-    enter-active-class="transition-opacity duration-250"
-    enter-from-class="opacity-0"
-    enter-to-class="opacity-100"
-    leave-active-class="transition-opacity duration-200"
-    leave-from-class="opacity-100"
-    leave-to-class="opacity-0"
-  >
+  <Transition name="t-scrim">
     <div
       v-if="uiStore.isMobileMenuOpen"
       class="fixed inset-0 z-50 bg-[rgba(20,20,20,0.5)] md:hidden"
@@ -63,14 +56,7 @@ const handleLogout = async () => {
     />
   </Transition>
 
-  <Transition
-    enter-active-class="transition-transform duration-280 ease-[var(--ease-drawer)]"
-    enter-from-class="translate-x-full"
-    enter-to-class="translate-x-0"
-    leave-active-class="transition-transform duration-200 ease-[var(--ease-out)]"
-    leave-from-class="translate-x-0"
-    leave-to-class="translate-x-full"
-  >
+  <Transition name="t-drawer">
     <div
       v-if="uiStore.isMobileMenuOpen"
       class="fixed top-0 bottom-0 start-0 z-50 flex w-[300px] flex-col bg-white shadow-[var(--shadow-lg)] md:hidden overscroll-contain"
@@ -146,7 +132,12 @@ const handleLogout = async () => {
         </button>
 
         <ul class="space-y-1">
-          <li v-for="item in links" :key="item.href">
+          <li
+            v-for="(item, index) in links"
+            :key="item.href"
+            class="enter-rise"
+            :style="{ '--i': index + 1 }"
+          >
             <a
               :href="item.href"
               @click.prevent="navigateToSection(item.href)"

@@ -68,14 +68,7 @@ const goToCheckout = () => {
 </script>
 
 <template>
-  <Transition
-    enter-active-class="transition-opacity duration-250"
-    enter-from-class="opacity-0"
-    enter-to-class="opacity-100"
-    leave-active-class="transition-opacity duration-200"
-    leave-from-class="opacity-100"
-    leave-to-class="opacity-0"
-  >
+  <Transition name="t-scrim">
     <div
       v-if="cartStore.isOpen"
       class="fixed inset-0 z-50 bg-[rgba(20,20,20,0.45)]"
@@ -83,14 +76,7 @@ const goToCheckout = () => {
     />
   </Transition>
 
-  <Transition
-    enter-active-class="transition-transform duration-280 ease-[var(--ease-drawer)]"
-    enter-from-class="-translate-x-full"
-    enter-to-class="translate-x-0"
-    leave-active-class="transition-transform duration-200 ease-[var(--ease-out)]"
-    leave-from-class="translate-x-0"
-    leave-to-class="-translate-x-full"
-  >
+  <Transition name="t-drawer">
     <aside
       v-if="cartStore.isOpen"
       class="fixed top-0 bottom-0 start-0 z-50 flex w-full flex-col bg-white shadow-[var(--shadow-lg)] sm:w-[420px] overscroll-contain"
@@ -157,7 +143,7 @@ const goToCheckout = () => {
         </div>
 
         <template v-else>
-          <div class="space-y-3.5">
+          <TransitionGroup tag="div" name="list" class="space-y-3.5">
             <div
               v-for="item in cartStore.items"
               :key="item.id"
@@ -225,7 +211,7 @@ const goToCheckout = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </TransitionGroup>
 
           <div v-if="menuStore.upsellLoading && upsellSuggestions.length === 0" class="space-y-2.5 pt-2 border-t border-[var(--color-border-subtle)]" aria-busy="true">
             <SkeletonBlock variant="text" class="h-3.5 w-44" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
   BarChart3,
   ChefHat,
@@ -7,9 +7,11 @@ import {
   Gift,
   LogOut,
   RotateCcw,
+  ScrollText,
   Settings,
   ShoppingBag,
   Tag,
+  UserCog,
   Users,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
@@ -38,7 +40,13 @@ const { toPersianDigits } = usePersian()
 
 const resetting = ref(false)
 
-const navItems: Array<{ to: string; label: string; icon?: any; svg?: string }> = [
+const navItems: Array<{
+  to: string
+  label: string
+  icon?: any
+  svg?: string
+  managerOnly?: boolean
+}> = [
   { to: '/backoffice', label: 'POS زنده آشپزخانه', icon: ChefHat },
   { to: '/backoffice/orders', label: 'سفارش‌ها و عودت', icon: ShoppingBag },
   { to: '/backoffice/catalog', label: 'کاتالوگ و موجودی', svg: '/svg/knife_fork.svg' },
@@ -46,8 +54,14 @@ const navItems: Array<{ to: string; label: string; icon?: any; svg?: string }> =
   { to: '/backoffice/rewards', label: 'باشگاه جوایز', icon: Gift },
   { to: '/backoffice/analytics', label: 'تحلیل فروش', icon: BarChart3 },
   { to: '/backoffice/customers', label: 'مشتریان (CRM)', icon: Users },
+  { to: '/backoffice/staff', label: 'کارمندان', icon: UserCog, managerOnly: true },
+  { to: '/backoffice/audit-logs', label: 'گزارش عملیات', icon: ScrollText, managerOnly: true },
   { to: '/backoffice/cms', label: 'تنظیمات و CMS', icon: Settings },
 ]
+
+const visibleNavItems = computed(() =>
+  navItems.filter(item => !item.managerOnly || backofficeStore.isManager)
+)
 
 function isActiveNav(path: string): boolean {
   if (path === '/backoffice') return route.path === '/backoffice'
@@ -157,7 +171,7 @@ onMounted(async () => {
           class="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto border-t border-white/10 px-4 py-2.5 sm:px-6"
         >
           <NuxtLink
-            v-for="item in navItems"
+            v-for="item in visibleNavItems"
             :key="item.to"
             :to="item.to"
             class="touch-target inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors"

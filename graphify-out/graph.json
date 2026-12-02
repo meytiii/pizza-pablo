@@ -10,7 +10,7 @@
     "built": "2026-12-02",
     "revised": "2026-12-02 — added the Django backend (the first build covered frontend/ only)",
     "node_count": 171,
-    "edge_count": 382,
+    "edge_count": 381,
     "community_count": 15,
     "communities": {
       "0": "App Shell & Layout",

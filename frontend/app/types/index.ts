@@ -116,12 +116,15 @@ export interface CustomerAddressPayload {
   replace_address_id?: number
 }
 
+export type StaffRole = 'KITCHEN' | 'CASHIER' | 'MANAGER'
+
 export interface StaffProfile {
   id: number
   phone: string
   full_name: string
   is_staff: boolean
   is_superuser: boolean
+  staff_role: StaffRole
   date_joined: string
 }
 
@@ -133,6 +136,71 @@ export interface StaffLoginPayload {
 export interface StaffLoginResponse {
   user: StaffProfile
   csrf_token: string
+}
+
+export interface StaffListRow {
+  id: number
+  phone: string
+  full_name: string
+  staff_role: StaffRole
+  is_active: boolean
+  is_blocked: boolean
+  is_superuser: boolean
+  last_login: string | null
+  date_joined: string
+}
+
+export interface StaffListParams {
+  limit?: number
+  offset?: number
+}
+
+export interface StaffCreatePayload {
+  phone: string
+  full_name?: string
+  password: string
+  staff_role?: StaffRole
+  confirm_promotion?: boolean
+}
+
+export interface StaffUpdatePayload {
+  full_name?: string
+  staff_role?: StaffRole
+  is_active?: boolean
+  is_blocked?: boolean
+}
+
+export interface StaffPasswordResetPayload {
+  new_password: string
+}
+
+export interface ChangePasswordPayload {
+  current_password: string
+  new_password: string
+}
+
+export interface AuditLogEntry {
+  id: number
+  actor_id: number | null
+  actor_phone_snapshot: string
+  action: string
+  target_type: string
+  target_id: string
+  summary: string
+  changes: Record<string, unknown>
+  ip_address: string | null
+  created_at: string
+}
+
+export interface AuditLogListParams {
+  action?: string
+  target_type?: string
+  target_id?: string
+  actor_id?: number
+  date_from?: string
+  date_to?: string
+  limit?: number
+  offset?: number
 }
 
 export interface CustomerListRow {
@@ -589,6 +657,7 @@ export type CancellationStatusState =
   | 'REQUESTED_PENDING_REVIEW'
   | 'APPROVED_AWAITING_REFUND'
   | 'APPROVED_REFUNDED'
+  | 'REJECTED'
   | 'REJECTED_OR_COMPLETED'
 
 export interface CancellationStatusInfo {
@@ -749,6 +818,7 @@ export interface OrderListBackoffice {
   is_printed: boolean
   created_at: string
   paid_at: string | null
+  cancellation_requested: boolean
 }
 
 export interface OrderDetailBackoffice {
@@ -783,6 +853,8 @@ export interface OrderDetailBackoffice {
   cancellation_requested: boolean
   cancellation_request_reason: string
   cancellation_requested_at: string | null
+  cancellation_rejected: boolean
+  cancellation_rejection_reason: string
   refund_card_number: string
   refund_tracking_code: string
   refunded_at: string | null

@@ -84,6 +84,9 @@ function normalizeMockDb(db: MockDatabaseState): MockDatabaseState {
   if (!Array.isArray(db.customerRewardUsages)) {
     db.customerRewardUsages = []
   }
+  if (!Array.isArray(db.auditLogs)) {
+    db.auditLogs = []
+  }
   if (!db.nextIds) {
     db.nextIds = defaults.nextIds
   } else {
@@ -93,12 +96,14 @@ function normalizeMockDb(db: MockDatabaseState): MockDatabaseState {
     db.nextIds.rewardTemplate ??= defaults.nextIds.rewardTemplate
     db.nextIds.customerReward ??= defaults.nextIds.customerReward
     db.nextIds.customerRewardUsage ??= defaults.nextIds.customerRewardUsage
+    db.nextIds.auditLog ??= defaults.nextIds.auditLog
   }
   if (Array.isArray(db.customers)) {
     for (const c of db.customers) {
       if (c.birth_date === undefined) c.birth_date = null
       if (c.subscription_code === undefined) c.subscription_code = null
       if (c.subscription_issued_at === undefined) c.subscription_issued_at = null
+      if (c.is_staff && !c.staff_role) c.staff_role = 'MANAGER'
     }
   }
   if (Array.isArray(db.orders)) {
@@ -111,6 +116,8 @@ function normalizeMockDb(db: MockDatabaseState): MockDatabaseState {
       order.cancellation_requested ??= false
       order.cancellation_request_reason ??= ''
       order.cancellation_requested_at ??= null
+      order.cancellation_rejected ??= false
+      order.cancellation_rejection_reason ??= ''
       if (Array.isArray(order.items)) {
         for (const item of order.items) {
           item.is_reward_item ??= false

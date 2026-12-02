@@ -15,6 +15,8 @@ export const useBackofficeStore = defineStore('backoffice', {
       Boolean(state.staff && state.staff.is_staff && state.csrfToken),
     isSuperuser: (state): boolean =>
       Boolean(state.staff && state.staff.is_superuser && state.csrfToken),
+    isManager: (state): boolean =>
+      Boolean(state.staff && state.csrfToken && state.staff.staff_role === 'MANAGER'),
   },
 
   actions: {

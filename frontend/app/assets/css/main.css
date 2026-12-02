@@ -119,6 +119,14 @@
   --shadow-dropdown: 0 8px 24px rgba(20, 20, 20, 0.12);
   --shadow-pill: 0 8px 24px rgba(200, 30, 30, 0.24);
 
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: var(--ease-out);
+
   --animate-aurora: aurora 60s linear infinite;
 
   @keyframes aurora {
@@ -134,6 +142,7 @@
 
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -231,19 +240,21 @@ body {
 dialog.modal-top-layer {
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
-  transition-duration: 220ms;
-  transition-timing-function: var(--ease-out);
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-in);
   transition-behavior: allow-discrete;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.modal-top-layer {
-    transform: scale(0.95);
+    transform: translateY(8px) scale(0.96);
   }
 }
 
 dialog.modal-top-layer[open]:not([data-closing]) {
   opacity: 1;
+  transition-duration: 260ms;
+  transition-timing-function: var(--ease-out);
 }
 
 @starting-style {
@@ -254,12 +265,12 @@ dialog.modal-top-layer[open]:not([data-closing]) {
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.modal-top-layer[open]:not([data-closing]) {
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
 
   @starting-style {
     dialog.modal-top-layer[open]:not([data-closing]) {
-      transform: scale(0.95);
+      transform: translateY(8px) scale(0.96);
     }
   }
 }
@@ -274,13 +285,15 @@ dialog::backdrop {
   background-color: rgba(20, 20, 20, 0);
   backdrop-filter: blur(4px);
   transition-property: background-color, display, overlay;
-  transition-duration: 220ms;
-  transition-timing-function: var(--ease-out);
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-in);
   transition-behavior: allow-discrete;
 }
 
 dialog[open]:not([data-closing])::backdrop {
   background-color: rgba(20, 20, 20, 0.5);
+  transition-duration: 280ms;
+  transition-timing-function: var(--ease-out);
 }
 
 @starting-style {
@@ -322,6 +335,199 @@ dialog[open]:not([data-closing])::backdrop {
   transition: transform 250ms var(--ease-out), opacity 250ms var(--ease-out);
 }
 
+@keyframes enterRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes enterFade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes enterPop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.enter-rise {
+  animation: enterRise 420ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 9) * 34ms);
+}
+
+.enter-fade {
+  animation: enterFade 320ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 9) * 34ms);
+}
+
+.enter-pop {
+  animation: enterPop 300ms var(--ease-out) backwards;
+}
+
+.t-fade-enter-active {
+  transition: opacity 200ms var(--ease-out);
+}
+
+.t-fade-leave-active {
+  transition: opacity 140ms var(--ease-in);
+}
+
+.t-fade-enter-from,
+.t-fade-leave-to {
+  opacity: 0;
+}
+
+.t-scrim-enter-active {
+  transition: opacity 260ms var(--ease-out);
+}
+
+.t-scrim-leave-active {
+  transition: opacity 180ms var(--ease-in);
+}
+
+.t-scrim-enter-from,
+.t-scrim-leave-to {
+  opacity: 0;
+}
+
+.t-pop-enter-active {
+  transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out);
+}
+
+.t-pop-leave-active {
+  transition: opacity 130ms var(--ease-in), transform 130ms var(--ease-in);
+}
+
+.t-pop-enter-from,
+.t-pop-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+}
+
+.t-drawer-enter-active {
+  transition: transform 340ms var(--ease-drawer);
+}
+
+.t-drawer-leave-active {
+  transition: transform 230ms var(--ease-in);
+}
+
+.t-drawer-enter-from,
+.t-drawer-leave-to {
+  transform: translateX(-100%);
+}
+
+[dir="rtl"] .t-drawer-enter-from,
+[dir="rtl"] .t-drawer-leave-to {
+  transform: translateX(100%);
+}
+
+.t-sheet-enter-active {
+  transition: transform 340ms var(--ease-drawer);
+}
+
+.t-sheet-leave-active {
+  transition: transform 230ms var(--ease-in);
+}
+
+.t-sheet-enter-from,
+.t-sheet-leave-to {
+  transform: translateY(100%);
+}
+
+.t-rise-enter-active {
+  transition: opacity 240ms var(--ease-out), transform 300ms var(--ease-out);
+}
+
+.t-rise-leave-active {
+  transition: opacity 160ms var(--ease-in), transform 180ms var(--ease-in);
+}
+
+.t-rise-enter-from,
+.t-rise-leave-to {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.collapse-grid {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.t-collapse-enter-active,
+.t-collapse-leave-active {
+  overflow: hidden;
+  transition:
+    grid-template-rows 300ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+
+.t-collapse-leave-active {
+  transition:
+    grid-template-rows 220ms var(--ease-in),
+    opacity 160ms var(--ease-in);
+}
+
+.t-collapse-enter-from,
+.t-collapse-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.page-enter-active {
+  transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
+}
+
+.page-leave-active {
+  transition: opacity 90ms var(--ease-in);
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
+.list-move,
+.list-enter-active,
+.list-leave-active {
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+}
+
+.list-enter-from,
+.list-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+}
+
+.list-leave-active {
+  pointer-events: none;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -356,11 +562,11 @@ dialog[open]:not([data-closing])::backdrop {
   border-radius: 9999px;
   overflow: hidden;
   transition:
-    transform 160ms var(--ease-out),
-    box-shadow 220ms var(--ease-out),
-    background-color 200ms ease,
-    border-color 200ms ease,
-    color 200ms ease;
+    transform 180ms var(--ease-out),
+    box-shadow 260ms var(--ease-out),
+    background-color 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
   z-index: 1;
 }
 
@@ -372,7 +578,8 @@ dialog[open]:not([data-closing])::backdrop {
 
 .gooey-button:active {
   transform: translateY(0) scale(0.97);
-  transition-duration: 100ms;
+  transition-duration: 90ms;
+  transition-timing-function: var(--ease-in);
 }
 
 .gooey-button:disabled {
@@ -611,6 +818,74 @@ dialog[open]:not([data-closing])::backdrop {
   .fine-hover-rotate {
     transition-duration: 150ms !important;
     transform: none !important;
+  }
+
+  .enter-rise,
+  .enter-fade,
+  .enter-pop {
+    animation: enterFade 200ms var(--ease-out) backwards !important;
+    animation-delay: 0ms !important;
+  }
+
+  .t-pop-enter-from,
+  .t-pop-leave-to {
+    transform: none !important;
+  }
+
+  .t-drawer-enter-from,
+  .t-drawer-leave-to,
+  [dir="rtl"] .t-drawer-enter-from,
+  [dir="rtl"] .t-drawer-leave-to {
+    transform: none !important;
+    opacity: 0;
+  }
+
+  .t-drawer-enter-active,
+  .t-drawer-leave-active {
+    transition: opacity 160ms var(--ease-out) !important;
+  }
+
+  .t-sheet-enter-from,
+  .t-sheet-leave-to {
+    transform: none !important;
+    opacity: 0;
+  }
+
+  .t-sheet-enter-active,
+  .t-sheet-leave-active {
+    transition: opacity 160ms var(--ease-out) !important;
+  }
+
+  .t-rise-enter-from,
+  .t-rise-leave-to {
+    transform: none !important;
+  }
+
+  .t-rise-enter-active,
+  .t-rise-leave-active {
+    transition: opacity 160ms var(--ease-out) !important;
+  }
+
+  .t-collapse-enter-from,
+  .t-collapse-leave-to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .page-enter-active,
+  .page-leave-active {
+    transition: opacity 140ms var(--ease-out) !important;
+    transform: none !important;
+  }
+
+  .page-enter-from {
+    opacity: 0;
+    transform: none;
+  }
+
+  .list-enter-from,
+  .list-leave-to {
+    transform: none;
   }
 }
 

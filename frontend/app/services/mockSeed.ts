@@ -1,5 +1,6 @@
 import type {
   AddOnAdmin,
+  AuditLogEntry,
   CategoryAdmin,
   CustomerAddress,
   CustomerNote,
@@ -15,6 +16,7 @@ import type {
   RewardDiscountType,
   RewardType,
   SiteSectionsMap,
+  StaffRole,
 } from '~/types'
 
 export interface MockProductAddOnRow {
@@ -106,6 +108,7 @@ export interface MockCustomerRecord extends CustomerProfile {
   is_active: boolean
   is_staff: boolean
   is_superuser: boolean
+  staff_role?: StaffRole
   password?: string
 }
 
@@ -129,6 +132,7 @@ export interface MockDatabaseState {
   payments: PaymentBackoffice[]
   promoCodes: PromoCodeAdmin[]
   promoUsages: MockPromoUsageRow[]
+  auditLogs: AuditLogEntry[]
   dailyCounter: Record<string, number>
   nextIds: {
     category: number
@@ -149,6 +153,7 @@ export interface MockDatabaseState {
     media: number
     promoCode: number
     promoUsage: number
+    auditLog: number
   }
 }
 
@@ -591,6 +596,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
       is_active: true,
       is_staff: true,
       is_superuser: true,
+      staff_role: 'MANAGER',
       password: 'Test@1234',
       date_joined: isoOffsetMinutes(-14400),
       created_at: isoOffsetMinutes(-14400),
@@ -709,6 +715,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       cancellation_requested: false,
       cancellation_request_reason: '',
       cancellation_requested_at: null,
+      cancellation_rejected: false,
+      cancellation_rejection_reason: '',
       refund_card_number: '',
       refund_tracking_code: '',
       refunded_at: null,
@@ -785,6 +793,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       cancellation_requested: false,
       cancellation_request_reason: '',
       cancellation_requested_at: null,
+      cancellation_rejected: false,
+      cancellation_rejection_reason: '',
       refund_card_number: '',
       refund_tracking_code: '',
       refunded_at: null,
@@ -845,6 +855,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       cancellation_requested: false,
       cancellation_request_reason: '',
       cancellation_requested_at: null,
+      cancellation_rejected: false,
+      cancellation_rejection_reason: '',
       refund_card_number: '',
       refund_tracking_code: '',
       refunded_at: null,
@@ -913,6 +925,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       cancellation_requested: true,
       cancellation_request_reason: 'درخواست لغو توسط مشتری پیش از آماده‌سازی',
       cancellation_requested_at: isoOffsetMinutes(-50),
+      cancellation_rejected: false,
+      cancellation_rejection_reason: '',
       refund_card_number: '',
       refund_tracking_code: '',
       refunded_at: null,
@@ -1249,6 +1263,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
     payments,
     promoCodes,
     promoUsages,
+    auditLogs: [],
     dailyCounter: { [todayDate]: 4 },
     nextIds: {
       category: 9,
@@ -1269,6 +1284,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
       media: 4,
       promoCode: 3,
       promoUsage: 1,
+      auditLog: 1,
     },
   }
 }

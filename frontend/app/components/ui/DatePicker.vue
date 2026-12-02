@@ -238,7 +238,7 @@ const updatePopupPosition = () => {
     top: openAbove ? `${Math.max(12, rect.top - 8)}px` : `${rect.bottom + 8}px`,
     left: `${left}px`,
     width: `${popupWidth}px`,
-    transform: openAbove ? 'translateY(-100%)' : 'none',
+    translate: openAbove ? '0 -100%' : 'none',
     transformOrigin: openAbove ? 'bottom center' : 'top center',
     zIndex: '70',
   }
@@ -450,15 +450,16 @@ onBeforeUnmount(() => {
     </div>
 
     <Teleport to="body">
-      <div
-        v-if="isOpen"
-        ref="contentRef"
-        :style="popupStyle"
-        dir="rtl"
-        role="dialog"
-        aria-label="تقویم هجری شمسی"
-        class="font-sans rounded-2xl border border-[#E5E5E5] bg-white p-3.5 shadow-[0_12px_32px_rgba(20,20,20,0.10),0_4px_12px_rgba(0,0,0,0.05)]"
-      >
+      <Transition name="t-pop">
+        <div
+          v-if="isOpen"
+          ref="contentRef"
+          :style="popupStyle"
+          dir="rtl"
+          role="dialog"
+          aria-label="تقویم هجری شمسی"
+          class="font-sans rounded-2xl border border-[#E5E5E5] bg-white p-3.5 shadow-[0_12px_32px_rgba(20,20,20,0.10),0_4px_12px_rgba(0,0,0,0.05)]"
+        >
         <div class="mb-3 flex gap-2">
           <select
             v-model.number="viewMonth"
@@ -602,7 +603,8 @@ onBeforeUnmount(() => {
             </tbody>
           </table>
         </div>
-      </div>
+        </div>
+      </Transition>
     </Teleport>
   </div>
 </template>

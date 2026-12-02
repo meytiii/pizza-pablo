@@ -49,9 +49,11 @@ const isInitialLoading = computed(() => menuStore.menuLoading && !menuStore.menu
 
       <div v-else class="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
         <ProductCard
-          v-for="dish in specials"
+          v-for="(dish, index) in specials"
           :key="dish.id"
           :product="dish"
+          class="enter-rise"
+          :style="{ '--i': index }"
         />
       </div>
     </div>

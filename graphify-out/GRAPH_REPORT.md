@@ -1,27 +1,54 @@
 # Graph Report — fastfoody
 
-Built by graphify on 2026-12-02 from `frontend/app` (71 files, 209 internal edges, 8 communities).
+Built by graphify on 2026-12-02. **Revised the same day**: the first build covered `frontend/` only and missed the Django backend entirely. This version covers both applications.
 
-> Build mode: **manual static extraction**. Every edge below was resolved from a real `import`/`re-export` statement found with ripgrep, so all 209 edges are `EXTRACTED` — none are guessed. The `graphifyy` Python package could not run in the build session (sandbox unavailable), so AST parsing, Louvain clustering and the analysis sidecar were reproduced by hand instead of by graphify's own extractor. Re-run `/graphify . --update` once Python + `graphifyy` are installed to regenerate natively.
+Corpus: 171 nodes, 381 edges, 15 communities — 71 frontend files (`frontend/app`) and 100 backend files (`backend/`).
+
+> Build mode: **manual static extraction**. Every edge was resolved from a real `import` / `from ... import` statement found with ripgrep, so all 381 edges are `EXTRACTED` — none are guessed. The `graphifyy` Python package could not run in the build session (sandbox unavailable), so AST parsing, Louvain clustering and the analysis sidecar were reproduced by hand. Re-run `/graphify . --update` once Python + `graphifyy` are installed to regenerate natively.
+
+## The headline finding
+
+**The two halves are not connected.** There is not a single edge between a frontend node and a backend node, and that is not a gap in the extraction — it is the architecture. `frontend/app` contains no HTTP client at all: no `$fetch`, no `axios`, no `useFetch`, no base URL. `frontend/app/services/api.ts` is a mock that reads an in-browser database.
+
+So the repo contains a mock-backed Nuxt app and a real Django API that the app does not call. Any task phrased as "add an endpoint" is ambiguous until it is pinned to one side.
 
 ## Corpus
 
 ```
-Corpus: 71 files
-  code:     71 files (vue, ts)
-  docs:      0
+Corpus: 171 files
+  code:    171 files (.vue, .ts, .py)
+  docs:      0 (frontend/DESIGN_SYSTEM.md, backend/README.md and backend/docs/ read but not modelled)
   papers:    0
   images:    0
   video:     0
 ```
 
-Excluded from the scan: `frontend/node_modules`, `frontend/.output`, `frontend/public`, `frontend/svg`, `frontend/img`, `.git`, `.agents`. `frontend/nuxt.config.ts` was read but is not modelled as a node because nothing in `app/` imports it.
+Excluded: `node_modules`, `.output`, `public/`, `.git`, `.agents`, Django `migrations/`, `__init__.py`, `apps.py`, `wsgi.py`, `asgi.py`, `manage.py`. The 25 files in `backend/tests/` are aggregated into one node.
 
 Token cost: 0 in / 0 out (structural extraction only; no LLM was used).
 
 ## God nodes
 
-Ranked by total degree (imports in + out). These are the files a task will almost always touch, and the ones worth reading first when you need to understand a change's blast radius.
+Ranked by total degree. Frontend and backend are listed separately because the two graphs share no nodes.
+
+### Backend (highest fan-in)
+
+| # | Node | File | Degree |
+|---|------|------|--------|
+| 1 | `domain exceptions` | `backend/common/exceptions.py` | 17 |
+| 2 | `accounts services` | `backend/apps/accounts/services.py` | 15 |
+| 3 | `common/views` (`StorefrontAPIView`, `BackofficeAPIView`) | `backend/common/views.py` | 14 |
+| 4 | `common/serializers` | `backend/common/serializers.py` | 13 |
+| 5 | `orders services` | `backend/apps/orders/services.py` | 11 |
+| 6 | `common/audit` | `backend/common/audit.py` | 11 |
+| 7 | `orders backoffice views` | `backend/apps/orders/apis/backoffice/views.py` | 10 |
+| 8 | `common/permissions` | `backend/common/permissions.py` | 9 |
+| 9 | `orders models` | `backend/apps/orders/models.py` | 9 |
+| 10 | `BaseModel` | `backend/common/models.py` | 5 |
+
+`common/exceptions.py` is the true centre of the backend: every app's exception module and most services import from it. Changing an exception class signature touches all five apps.
+
+### Frontend
 
 | # | Node | File | Degree |
 |---|------|------|--------|
@@ -36,57 +63,77 @@ Ranked by total degree (imports in + out). These are the files a task will almos
 | 9 | `useDialogControl` | `frontend/app/composables/useDialogControl.ts` | 9 |
 | 10 | `mockDatabase` | `frontend/app/services/mockDatabase.ts` | 8 |
 
-`api.ts` alone is imported by 24 of the 71 files — roughly a third of the codebase. Changing its signature is the single highest-risk edit in this project.
-
 ## Communities
 
-**0 — App Shell & Layout** (9 nodes): `app.vue` plus the persistent chrome — header, footer, announcement bar, cart drawer, cart pill, mobile drawer, search and auth modals. Everything here is mounted once and lives for the whole session.
+### Frontend
 
-**1 — Storefront Pages & Sections** (19 nodes): the 12 customer-facing routes and the 7 section components they compose (`HeroSection`, `SpecialOffers`, `CategoryNav`, `ProductCard`, `ProductDetailModal`, `ReservationSection`, `TestimonialsSection`). Cohesion is moderate: pages share `ProductCard` and the stores but otherwise stay independent.
+**0 — App Shell & Layout** (9 nodes): `app.vue` and the persistent chrome — header, footer, announcement bar, cart drawer, cart pill, mobile drawer, search and auth modals.
 
-**2 — Backoffice Console** (10 nodes): `BackofficeShell` plus 9 admin routes. This is the tightest community in the graph — 8 of the 9 pages import the shell, and all 9 talk to `backofficeApi`.
+**1 — Storefront Pages & Sections** (19 nodes): 12 customer routes plus the 7 section components they compose. Loose cohesion — pages share `ProductCard` and the stores but are otherwise independent.
 
-**3 — State (Pinia Stores)** (8 nodes): `cart`, `cms`, `auth`, `backoffice`, `menu`, `favorites`, `notifications`, `ui`. Note the internal edges: `auth` hydrates `favorites` and `notifications`; `cart` reads `cms`; `favorites` and `notifications` both depend on `auth`.
+**2 — Backoffice Console** (10 nodes): `BackofficeShell` plus 9 admin routes. The tightest frontend community: 8 of 9 pages import the shell, all 9 talk to `backofficeApi`.
 
-**4 — API & Mock Backend** (4 nodes): `api.ts` (2,500+ lines) over `mockDatabase`, `mockSeed` and `searchEngine`. There is no HTTP server in this repo — the entire backend is simulated in the browser and persisted locally.
+**3 — State (Pinia Stores)** (8 nodes): `cart`, `cms`, `auth`, `backoffice`, `menu`, `favorites`, `notifications`, `ui`. Internal edges matter: `auth` hydrates `favorites` and `notifications`; `cart` reads `cms`.
 
-**5 — UI Primitives** (8 nodes): `GooeyButton`, `LazyImage`, `LazySection`, `SkeletonBlock`, `DatePicker`, `NimbuMirchi` (three.js), `TubelightNavbar`, `AuroraBackground`. These are leaves — they import almost nothing internal, which is what makes them safe to restyle.
+**4 — API & Mock Backend** (4 nodes): `api.ts` over `mockDatabase`, `mockSeed`, `searchEngine`. This is a simulation, not an HTTP layer.
 
-**6 — Loading Skeletons** (5 nodes): five skeleton components, all of which do nothing but compose `SkeletonBlock`.
+**5 — UI Primitives** (8 nodes): near-leaves — they import almost nothing internal, which is what makes them safe to restyle.
 
-**7 — Utilities, i18n & Types** (8 nodes): `types/index.ts`, `usePersian` (fa-IR formatting), `useDialogControl`, `cn`, `jalali`, `wheelPhysics`, the `lib/utils` shim and `main.css`.
+**6 — Loading Skeletons** (5 nodes): all compose `SkeletonBlock`.
+
+**7 — Utilities, i18n & Types** (8 nodes): `types/index.ts`, `usePersian`, `useDialogControl`, `cn`, `jalali`, `wheelPhysics`, the `lib/utils` shim, `main.css`.
+
+### Backend
+
+**8 — Accounts & Auth** (22 nodes): customers, staff, OTP, JWT, rewards, audit log, and both API surfaces for them. The largest backend community.
+
+**9 — Catalog** (15 nodes): products, categories, add-ons, favourites, trigram search with Persian text normalization, menu caching.
+
+**10 — CMS** (12 nodes): restaurant settings, site sections, media. Note `apis/serializers.py` is shared by both storefront and backoffice — one of the few shared modules in the backend.
+
+**11 — Orders & SSE** (16 nodes): the order state machine, promo codes, analytics, reporting, and the Server-Sent Events module.
+
+**12 — Payments** (13 nodes): Zarinpal v4 integration with idempotent verification, plus the callbacks into orders.
+
+**13 — Common Infrastructure** (14 nodes): `BaseModel`, base views, permissions, exceptions, exception handler, cache, Redis, audit, SMS, image processing, OpenAPI helpers, deploy checks, staging seed.
+
+**14 — Config & Tests** (8 nodes): settings, URL trees, Celery, the two OpenAPI schemas, and the aggregated test suite.
 
 ## Surprising connections
 
-These are real edges in the graph that cut across the expected layering:
+1. **Zero frontend ↔ backend edges.** The strongest structural fact in the repo, and the one most likely to waste an agent's time if it isn't known.
 
-1. **`pages/products/index.vue` → `pages/menu.vue`** — a route imports another route and re-exports it. `/products` and `/menu` render the same page. Editing `menu.vue` silently changes two URLs.
+2. **`backend/common/audit.py` → `backend/apps/accounts/models.py`.** The shared infrastructure layer imports upward into an app. `AuditLog` lives in `accounts` while the helper that writes it lives in `common`, so `common` is not a leaf.
 
-2. **`pages/account.vue` → `mockDatabase`, `pages/payment/result.vue` → `mockDatabase`, `BackofficeShell` → `mockDatabase`** — three UI-layer files import the database module directly instead of going through `api.ts`. This bypasses the facade entirely (e.g. `MockApiError`, `readMockAuthSession`, `resetMockEnvironment`). It is the one place where the store → api → db layering leaks.
+3. **`backend/apps/accounts/services.py` → `apps/orders/sse.py` and `→ apps/cms/selectors.py`.** The accounts service reaches into two other apps — and both imports are function-local, deliberately deferred to avoid a circular import at module load.
 
-3. **`CartDrawer` → `SkeletonBlock`** — the drawer imports the raw shimmer primitive directly rather than using a skeleton component. It is the only non-skeleton consumer of `SkeletonBlock` outside community 6.
+4. **`backend/apps/catalog/services.py` → `backend/apps/accounts/models.py`.** Catalog writes touch the `Customer` model (favourites), so the two most "independent" apps are coupled.
 
-4. **`lib/utils.ts` → `utils/cn.ts`** — two import paths resolve to the same `cn()` helper (`~/utils/cn` and `~/lib/utils`). Harmless today, but it means a grep for one path will miss call sites using the other.
+5. **`backend/apps/payments/services.py` → `apps/orders/services.py`.** Payment verification calls `mark_order_paid` and `revalidate_order_for_payment`, then publishes an SSE event. Payments depends on orders; orders never depends on payments.
 
-5. **`NimbuMirchi` (three.js) is reachable only from `pages/index.vue`** — a ~0.19 MB WebGL dependency is loaded by the home page alone. Any bundle-size work starts here.
+6. **`pages/products/index.vue` → `pages/menu.vue`** (frontend). A route re-exports another route — `/products` and `/menu` are the same page.
 
-6. **`AuroraBackground` has degree 0** — it exists in the UI primitives folder but nothing imports it. Dead component.
+7. **`pages/account.vue`, `pages/payment/result.vue` and `BackofficeShell.vue` → `mockDatabase`.** Three UI files bypass the API facade and touch the database module directly.
 
-7. **`stores/ui.ts` has 4 inbound edges and zero outbound** — it is imported by `AnnouncementBar`, `MobileDrawer`, `SearchModal` and `TheHeader`, and depends on nothing. It is the only store with no dependencies, which makes it the safest place to add shared UI state.
+8. **`AuroraBackground` has degree 0.** Dead component.
+
+9. **URL wiring is invisible to import analysis.** `config/api_urls_storefront.py` and `api_urls_backoffice.py` mount app routers via `include("apps...")` strings, and `config/celery.py` discovers tasks by autodiscovery. Neither produces an import edge, so the graph under-reports how routing and task dispatch are connected.
 
 ## Suggested questions
 
-1. What breaks if I change the shape of `storefrontApi`?
-2. How does an order get from checkout to the backoffice live board?
-3. Why do three UI files import `mockDatabase` directly instead of going through `api.ts`?
-4. Which files must I re-check when I change `useCmsStore`?
-5. How does `/products` differ from `/menu`?
-6. What is the shortest path from `AuthModal` to the mock database?
-7. Which components are dead code?
+1. Which files must change if `BusinessException` gains a required argument?
+2. How does an order travel from placement to a paid, tracked order?
+3. Why does `common/` import from `apps/accounts/`?
+4. Which backend modules have no tests?
+5. What does the frontend actually call, and where would a real HTTP client have to go?
+6. Where is the boundary between `selectors.py` and `services.py`, and is it respected everywhere?
+7. Which frontend components are dead code?
 
 ## Honesty notes
 
-- All edges are `EXTRACTED` from import statements. No `INFERRED` or `AMBIGUOUS` edges exist in this build, because no semantic/LLM extraction was run.
-- Dynamic imports are included: `app.vue` loads `MobileDrawer` and `CartDrawer` through `defineAsyncComponent`, and those edges are recorded as `renders`.
-- Unresolved by design: bare-package imports (`vue`, `pinia`, `lucide-vue-next`, `three`, `vue-sonner`, `clsx`, `tailwind-merge`) are external and were not turned into nodes.
-- `frontend/app/components/ui/TubelightNavbar.vue` and `AuroraBackground.vue` have no inbound internal edges; `TestimonialsSection.vue` has none either. They are either dead or composed only via Nuxt auto-imports — verify before deleting.
+- All edges are `EXTRACTED`. No `INFERRED` or `AMBIGUOUS` edges exist, because no semantic/LLM extraction was run.
+- `backend/tests/` is one aggregated node, not 25. Its edges point at the five modules the suite imports most.
+- Dynamic imports are recorded: `app.vue` loads `MobileDrawer` and `CartDrawer` through `defineAsyncComponent`, marked `renders`.
+- Bare-package imports (`vue`, `pinia`, `three`, `django`, `rest_framework`, …) are external and were not turned into nodes.
+- Files with no internal imports (`TestimonialsSection.vue`, `TubelightNavbar.vue`, `AuroraBackground.vue`, `payments/zarinpal.py`, `common/sms.py`, `common/redis_client.py`, `common/checks.py`) appear as isolated or near-isolated nodes. That reflects reality, not missing data.
+- `frontend/nuxt.config.ts`, `backend/config/settings.py` and `backend/manage.py` are entry points that nothing imports; `settings.py` is modelled anyway because everything depends on it at runtime.

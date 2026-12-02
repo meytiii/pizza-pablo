@@ -540,6 +540,8 @@ useHead({
           </button>
         </nav>
 
+        <Transition name="t-fade" mode="out-in">
+          <div :key="activeTab">
         <template v-if="activeTab === 'profile'">
           <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <section class="lg:col-span-7 rounded-3xl border border-[#E5E5E5] bg-white p-6 shadow-sm sm:p-8 space-y-6">
@@ -1107,6 +1109,8 @@ useHead({
             </article>
           </div>
         </section>
+          </div>
+        </Transition>
       </div>
     </div>
 

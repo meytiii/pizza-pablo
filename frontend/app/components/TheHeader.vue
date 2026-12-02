@@ -320,14 +320,7 @@ onUnmounted(() => {
             </span>
           </button>
 
-          <Transition
-            enter-active-class="transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
-            enter-from-class="opacity-0 scale-95"
-            enter-to-class="opacity-100 scale-100"
-            leave-active-class="transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
-            leave-from-class="opacity-100 scale-100"
-            leave-to-class="opacity-0 scale-95"
-          >
+          <Transition name="t-pop">
             <div
               v-if="notificationsOpen"
               id="header-notifications-popover"

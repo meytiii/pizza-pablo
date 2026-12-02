@@ -204,10 +204,10 @@ useHead({
             </button>
           </div>
 
-          <div
-            v-if="showFilters"
-            class="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[var(--color-border-subtle)] pt-4"
-          >
+          <Transition name="t-collapse">
+            <div v-if="showFilters" class="collapse-grid">
+              <div class="overflow-hidden">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[var(--color-border-subtle)] pt-4">
             <div class="space-y-1">
               <label for="min-price-input" class="block text-xs font-bold text-[var(--color-text-primary)]">
                 حداقل قیمت (تومان)
@@ -247,7 +247,10 @@ useHead({
                 <span>اعمال بازه قیمت</span>
               </GooeyButton>
             </div>
-          </div>
+                </div>
+              </div>
+            </div>
+          </Transition>
         </div>
 
         <div
@@ -275,9 +278,11 @@ useHead({
         <template v-else-if="menuStore.products.length > 0">
           <div class="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             <ProductCard
-              v-for="dish in menuStore.products"
+              v-for="(dish, index) in menuStore.products"
               :key="dish.id"
               :product="dish"
+              class="enter-rise"
+              :style="{ '--i': index }"
             />
           </div>
 

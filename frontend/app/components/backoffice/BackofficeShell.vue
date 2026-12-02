@@ -51,10 +51,10 @@ const navItems: Array<{
   { to: '/backoffice', label: 'POS زنده آشپزخانه', icon: ChefHat },
   { to: '/backoffice/orders', label: 'سفارش‌ها و عودت', icon: ShoppingBag, minRole: 'CASHIER' },
   { to: '/backoffice/catalog', label: 'کاتالوگ و موجودی', svg: '/svg/knife_fork.svg' },
-  { to: '/backoffice/promo-codes', label: 'کدهای تخفیف', icon: Tag, minRole: 'MANAGER' },
-  { to: '/backoffice/rewards', label: 'باشگاه جوایز', icon: Gift },
   { to: '/backoffice/analytics', label: 'تحلیل فروش', icon: BarChart3, minRole: 'MANAGER' },
   { to: '/backoffice/customers', label: 'مشتریان (CRM)', icon: Users },
+  { to: '/backoffice/promo-codes', label: 'کدهای تخفیف', icon: Tag, minRole: 'MANAGER' },
+  { to: '/backoffice/rewards', label: 'باشگاه جوایز', icon: Gift },
   { to: '/backoffice/staff', label: 'کارمندان', icon: UserCog, minRole: 'MANAGER' },
   { to: '/backoffice/audit-logs', label: 'گزارش عملیات', icon: ScrollText, minRole: 'MANAGER' },
   { to: '/backoffice/cms', label: 'تنظیمات و CMS', icon: Settings },
@@ -178,13 +178,13 @@ onMounted(async () => {
 
         <nav
           aria-label="منوی مدیریت"
-          class="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto border-t border-white/10 px-4 py-2.5 sm:px-6"
+          class="mx-auto grid max-w-7xl grid-cols-2 gap-x-2 gap-y-1.5 border-t border-white/10 px-4 py-2.5 sm:grid-cols-3 sm:px-6 lg:grid-cols-5"
         >
           <NuxtLink
             v-for="item in visibleNavItems"
             :key="item.to"
             :to="item.to"
-            class="touch-target inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors"
+            class="touch-target inline-flex min-w-0 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm"
             :class="
               isActiveNav(item.to)
                 ? 'bg-[#C81E1E] text-white'
@@ -201,7 +201,7 @@ onMounted(async () => {
               class="h-4 w-4 shrink-0 object-contain filter brightness-0 invert"
             />
             <component :is="item.icon" v-else-if="item.icon" class="h-4 w-4" />
-            <span>{{ item.label }}</span>
+            <span class="truncate">{{ item.label }}</span>
           </NuxtLink>
         </nav>
       </header>

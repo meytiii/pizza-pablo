@@ -12,6 +12,7 @@ from .views import (
     OrderDetailView,
     OrderListView,
     RecordRefundView,
+    RejectCancellationView,
     UpdatePrepTimeView,
 )
 
@@ -47,6 +48,11 @@ urlpatterns = [
         "<int:pk>/cancel/",
         CancelOrderView.as_view(),
         name="backoffice-order-cancel",
+    ),
+    path(
+        "<int:pk>/reject-cancellation/",
+        RejectCancellationView.as_view(),
+        name="backoffice-order-reject-cancellation",
     ),
     path(
         "<int:pk>/prep-time/",

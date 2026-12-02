@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from django.db.models import Avg, Count, Prefetch, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce, ExtractHour, TruncDate
 from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_datetime
 
 from apps.accounts.models import CustomerNote
 from apps.catalog.models import Product
@@ -42,7 +43,7 @@ def _customer_notes_prefetch() -> Prefetch:
 
 def _with_details() -> QuerySet[Order]:
     return Order.objects.select_related(
-        "customer", "delivery_address"
+        "customer", "delivery_address", "refunded_by"
     ).prefetch_related(
         Prefetch(
             "items",
@@ -71,6 +72,7 @@ def get_cancellation_status_info(order: Order) -> dict[str, Any]:
         order.payment_status == Order.PaymentStatus.PAID
         and order.status in {Order.Status.PROCESSING, Order.Status.READY}
         and not order.cancellation_requested
+        and not order.cancellation_rejected
     )
 
     if order.payment_status == Order.PaymentStatus.REFUNDED:
@@ -95,6 +97,14 @@ def get_cancellation_status_info(order: Order) -> dict[str, Any]:
             message = (
                 "سفارش تکمیل شده است و درخواست لغو آن قابل اعمال نیست."
             )
+    elif order.cancellation_rejected:
+        state = "REJECTED"
+        message = (
+            "درخواست لغو سفارش شما تأیید نشد، زیرا آماده‌سازی سفارش "
+            "آغاز شده است."
+        )
+        if order.cancellation_rejection_reason:
+            message = f"{message} دلیل: {order.cancellation_rejection_reason}"
     else:
         state = "NONE"
         message = (
@@ -117,6 +127,61 @@ def get_order_backoffice(order_id: int) -> Order:
         raise OrderNotFoundError()
 
 
+def _parse_tehran_bound(
+    value: Any,
+    *,
+    field: str,
+    is_upper: bool,
+) -> tuple[datetime, bool] | None:
+    """
+    Resolve an order-list date filter to an aware datetime in Tehran time.
+
+    A date-only upper bound is exclusive at the start of the *next* Tehran
+    day, so the whole end date is included. A full datetime keeps its exact
+    value and is compared inclusively (``lte`` for the upper bound).
+    """
+    if value is None or value == "":
+        return None
+
+    if isinstance(value, datetime):
+        bound = value
+        if timezone.is_naive(bound):
+            bound = timezone.make_aware(bound, TEHRAN_TZ)
+        return bound, False
+
+    parsed_date: date | None = None
+    if isinstance(value, date):
+        parsed_date = value
+    else:
+        raw = str(value).strip()
+        # ``parse_date`` first: Django's ``parse_datetime`` also accepts a
+        # date-only ISO string and would silently lose the inclusive-day rule.
+        parsed_date = parse_date(raw)
+        if parsed_date is None:
+            parsed_datetime = parse_datetime(raw)
+            if parsed_datetime is not None:
+                if timezone.is_naive(parsed_datetime):
+                    parsed_datetime = timezone.make_aware(
+                        parsed_datetime, TEHRAN_TZ
+                    )
+                return parsed_datetime, False
+
+    if parsed_date is None:
+        raise ValidationError(
+            message=(
+                "قالب تاریخ نامعتبر است. از قالب YYYY-MM-DD استفاده کنید."
+            ),
+            code="VALIDATION_ERROR",
+            details={field: value},
+        )
+
+    target_date = parsed_date + timedelta(days=1) if is_upper else parsed_date
+    bound = timezone.make_aware(
+        datetime.combine(target_date, time.min), TEHRAN_TZ
+    )
+    return bound, is_upper
+
+
 def list_orders_backoffice(
     *,
     status: str | None = None,
@@ -125,6 +190,9 @@ def list_orders_backoffice(
     search: str | None = None,
     date_from: Any = None,
     date_to: Any = None,
+    customer_id: int | None = None,
+    cancellation_requested: bool | None = None,
+    is_printed: bool | None = None,
 ) -> QuerySet[Order]:
     qs = (
         Order.objects.select_related("customer", "delivery_address")
@@ -143,10 +211,25 @@ def list_orders_backoffice(
             | Q(customer__full_name__icontains=search)
             | Q(customer__subscription_code__icontains=search)
         )
-    if date_from:
-        qs = qs.filter(created_at__gte=date_from)
-    if date_to:
-        qs = qs.filter(created_at__lte=date_to)
+    if customer_id is not None:
+        qs = qs.filter(customer_id=customer_id)
+    if cancellation_requested is not None:
+        qs = qs.filter(cancellation_requested=cancellation_requested)
+    if is_printed is not None:
+        qs = qs.filter(is_printed=is_printed)
+
+    start = _parse_tehran_bound(date_from, field="date_from", is_upper=False)
+    if start is not None:
+        start_at, exclusive = start
+        lookup = "created_at__gt" if exclusive else "created_at__gte"
+        qs = qs.filter(**{lookup: start_at})
+
+    end = _parse_tehran_bound(date_to, field="date_to", is_upper=True)
+    if end is not None:
+        end_at, exclusive = end
+        lookup = "created_at__lt" if exclusive else "created_at__lte"
+        qs = qs.filter(**{lookup: end_at})
+
     return qs
 
 

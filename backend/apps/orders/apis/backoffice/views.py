@@ -14,6 +14,7 @@ from common.views import BackofficeAPIView
 from apps.orders import selectors, services
 from apps.orders.models import Order
 from apps.orders.sse import POS_CHANNEL, make_sse_response
+from common.exceptions import ValidationError
 from common.openapi import pagination_parameters
 from common.permissions import IsStaffUser
 from common.serializers import ErrorEnvelopeSerializer
@@ -27,10 +28,35 @@ from .serializers import (
     PrepTimeUpdateSerializer,
     PromoCodeListResponseSerializer,
     PromoCodeSerializer,
+    RejectCancellationSerializer,
     RecordRefundSerializer,
     SalesAnalyticsQuerySerializer,
     SalesAnalyticsSerializer,
 )
+
+
+def _parse_bool(value: str | None) -> bool | None:
+    if value is None or value == "":
+        return None
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes"}:
+        return True
+    if normalized in {"0", "false", "no"}:
+        return False
+    return None
+
+
+def _parse_int(value: str | None, *, field: str) -> int | None:
+    if value is None or value == "":
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise ValidationError(
+            message=f"مقدار {field} باید عدد صحیح باشد.",
+            code="VALIDATION_ERROR",
+            details={field: value},
+        )
 
 
 class OrderListView(BackofficeAPIView):
@@ -64,12 +90,30 @@ class OrderListView(BackofficeAPIView):
             OpenApiParameter(
                 "date_from",
                 OpenApiTypes.DATE,
-                description="Inclusive lower bound (ISO date).",
+                description="Inclusive lower bound (ISO date, Tehran time).",
             ),
             OpenApiParameter(
                 "date_to",
                 OpenApiTypes.DATE,
-                description="Inclusive upper bound (ISO date).",
+                description=(
+                    "Inclusive upper bound (ISO date, Tehran time); the whole "
+                    "end date is included."
+                ),
+            ),
+            OpenApiParameter(
+                "customer_id",
+                OpenApiTypes.INT,
+                description="Exact customer id filter.",
+            ),
+            OpenApiParameter(
+                "cancellation_requested",
+                OpenApiTypes.BOOL,
+                description="Filter orders awaiting a cancellation decision.",
+            ),
+            OpenApiParameter(
+                "is_printed",
+                OpenApiTypes.BOOL,
+                description="Filter by receipt printing status.",
             ),
             *pagination_parameters(),
         ],
@@ -87,6 +131,14 @@ class OrderListView(BackofficeAPIView):
             search=request.query_params.get("search"),
             date_from=request.query_params.get("date_from"),
             date_to=request.query_params.get("date_to"),
+            customer_id=_parse_int(
+                request.query_params.get("customer_id"),
+                field="customer_id",
+            ),
+            cancellation_requested=_parse_bool(
+                request.query_params.get("cancellation_requested")
+            ),
+            is_printed=_parse_bool(request.query_params.get("is_printed")),
         )
         paginator = LimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
@@ -227,6 +279,35 @@ class CancelOrderView(BackofficeAPIView):
         return Response(OrderDetailBackofficeSerializer(order).data)
 
 
+class RejectCancellationView(BackofficeAPIView):
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(
+        tags=["Backoffice — Orders"],
+        operation_id="backoffice_order_reject_cancellation",
+        summary="Reject a customer cancellation request",
+        request=RejectCancellationSerializer,
+        responses={
+            200: OrderDetailBackofficeSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+            409: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request, pk: int) -> Response:
+        serializer = RejectCancellationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.reject_cancellation_request(
+            order_id=pk,
+            reason=serializer.validated_data.get("reason", ""),
+        )
+        order = selectors.get_order_backoffice(pk)
+        return Response(OrderDetailBackofficeSerializer(order).data)
+
+
 class UpdatePrepTimeView(BackofficeAPIView):
     permission_classes = [IsStaffUser]
 
@@ -313,17 +394,6 @@ class LiveOrdersStreamView(BackofficeAPIView):
 # ---------------------------------------------------------------------------
 # Promo codes
 # ---------------------------------------------------------------------------
-def _parse_bool(value: str | None) -> bool | None:
-    if value is None or value == "":
-        return None
-    normalized = value.strip().lower()
-    if normalized in {"1", "true", "yes"}:
-        return True
-    if normalized in {"0", "false", "no"}:
-        return False
-    return None
-
-
 class PromoCodeListCreateView(BackofficeAPIView):
     permission_classes = [IsStaffUser]
 

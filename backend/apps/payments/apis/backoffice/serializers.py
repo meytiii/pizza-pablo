@@ -20,6 +20,7 @@ class PaymentBackofficeSerializer(serializers.ModelSerializer):
             "authority",
             "ref_id",
             "gateway_response_code",
+            "gateway_response_message",
             "verified_at",
             "failed_at",
             "created_at",

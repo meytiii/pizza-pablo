@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 
 class IsStaffUser(BasePermission):
-    """Allow access only to authenticated staff users (Backoffice)."""
+    """Allow access only to authenticated, active, non-blocked staff."""
 
     message = "دسترسی فقط برای کارکنان مجاز است."
 
@@ -16,6 +16,8 @@ class IsStaffUser(BasePermission):
             user
             and user.is_authenticated
             and getattr(user, "is_staff", False)
+            and getattr(user, "is_active", False)
+            and not getattr(user, "is_blocked", False)
         )
 
 

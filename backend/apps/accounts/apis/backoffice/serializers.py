@@ -11,6 +11,7 @@ from apps.accounts.models import (
     RewardTemplate,
 )
 from apps.catalog.models import Product
+from apps.orders.models import Order
 
 
 class CustomerListSerializer(serializers.ModelSerializer):
@@ -105,6 +106,21 @@ class CustomerNoteCreateSerializer(serializers.Serializer):
     text = serializers.CharField(allow_blank=False, trim_whitespace=True)
 
 
+class CustomerOrderSummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Order
+        fields = (
+            "id",
+            "daily_number",
+            "status",
+            "payment_status",
+            "delivery_type",
+            "total_amount",
+            "created_at",
+        )
+        read_only_fields = fields
+
+
 class CustomerDetailSerializer(serializers.Serializer):
     id = serializers.IntegerField(source="customer.id")
     phone = serializers.CharField(source="customer.phone")
@@ -122,6 +138,7 @@ class CustomerDetailSerializer(serializers.Serializer):
 
     addresses = CustomerAddressBackofficeSerializer(many=True)
     notes = CustomerNoteSerializer(many=True)
+    recent_orders = CustomerOrderSummarySerializer(many=True)
 
     orders_count = serializers.IntegerField()
     completed_orders_count = serializers.IntegerField()

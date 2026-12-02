@@ -51,6 +51,7 @@ class CancellationStatusInfoSerializer(serializers.Serializer):
             "APPROVED_AWAITING_REFUND",
             "APPROVED_REFUNDED",
             "REJECTED_OR_COMPLETED",
+            "REJECTED",
         ]
     )
     message = serializers.CharField()

@@ -371,6 +371,21 @@ def update_customer(
             code="CUSTOMER_NOT_FOUND",
         )
 
+    if (customer.is_staff or customer.is_superuser) and {
+        "is_blocked",
+        "is_active",
+    } & set(data):
+        raise ValidationError(
+            message=(
+                "تغییر وضعیت مسدودی یا فعال‌بودن حساب‌های کارکنان از طریق "
+                "CRM مجاز نیست."
+            ),
+            code="STAFF_ACCOUNT_PROTECTED",
+            details={
+                "customer_id": "حساب کارکنان از طریق CRM قابل مسدودسازی نیست."
+            },
+        )
+
     for field in data:
         if field not in CUSTOMER_EDITABLE_FIELDS:
             raise ValidationError(

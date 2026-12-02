@@ -1213,6 +1213,7 @@ Authorization: Bearer <access>
 | `payment_status != PAID` | `409 INVALID_ORDER_STATE` |
 | وضعیت `PROCESSING` یا `READY` نیست | `409 INVALID_ORDER_STATE` |
 | قبلاً درخواست ثبت شده | `409 INVALID_ORDER_STATE` |
+| درخواست قبلی توسط مدیر رد شده | `409 INVALID_ORDER_STATE` |
 
 در موفقیت:
 
@@ -1225,6 +1226,7 @@ Authorization: Bearer <access>
 
 - این endpoint سفارش را **لغو نمی‌کند** و پولی **برنمی‌گرداند**.
 - تصمیم با مدیر است: او از Backoffice سفارش را لغو می‌کند → وضعیت `CANCELED` و `payment_status=AWAITING_REFUND`.
+- مدیر می‌تواند درخواست را با دلیل رد کند؛ در این حالت `cancellation_rejected=true` می‌شود، اعلان `SYSTEM` برای مشتری ساخته می‌شود و `cancellation_status_info.state` مقدار `REJECTED` می‌گیرد. ثبت درخواست دوباره ممکن نیست.
 - بازپرداخت به‌صورت **دستی** (کارت‌به‌کارت) انجام و سپس با ثبت `card_number` و `tracking_code` در Backoffice وضعیت `REFUNDED` می‌شود.
 - مشتری این تغییرات را با polling یا SSE می‌بیند.
 - درخواست لغو برای سفارش `PENDING_PAYMENT` یا `COMPLETED` ممکن نیست.
@@ -1467,7 +1469,8 @@ Authorization: Bearer <access>
 
 - `payment_status == "PAID"`، و
 - `status` یکی از `PROCESSING` یا `READY` باشد، و
-- `cancellation_requested == false` باشد.
+- `cancellation_requested == false` باشد، و
+- `cancellation_rejected == false` باشد (درخواست قبلی رد نشده باشد).
 
 حالت‌های `state`:
 
@@ -1478,8 +1481,10 @@ Authorization: Bearer <access>
 | `APPROVED_AWAITING_REFUND` | `payment_status == "AWAITING_REFUND"` | «سفارش لغو شده و مبلغ آن در صف بازپرداخت کارت‌به‌کارت قرار دارد.» |
 | `APPROVED_REFUNDED` | `payment_status == "REFUNDED"` | «مبلغ سفارش به حساب شما بازگردانده شد.» |
 | `REJECTED_OR_COMPLETED` | سفارش `COMPLETED` است، یا درخواست ثبت شده ولی سفارش دیگر قابل لغو نیست | «سفارش تکمیل شده است و درخواست لغو آن قابل اعمال نیست.» |
+| `REJECTED` | مدیر درخواست لغو را رد کرده و سفارش هنوز لغو نشده است | «درخواست لغو سفارش شما تأیید نشد، زیرا آماده‌سازی سفارش آغاز شده است.» + در صورت وجود، «دلیل: ...» |
 
-- اولویت تشخیص: `REFUNDED` → `AWAITING_REFUND` → `COMPLETED` → درخواست در جریان → سایر حالت‌ها.
+- اولویت تشخیص: `REFUNDED` → `AWAITING_REFUND` → `COMPLETED` → درخواست در جریان → درخواست ردشده → سایر حالت‌ها.
+- پس از `REJECTED`، دکمه/اکشن لغو باید غیرفعال بماند؛ ارسال دوباره درخواست از سمت سرور هم با `409` رد می‌شود.
 - حالت‌های `APPROVED_*` حتی وقتی مدیر بدون درخواست مشتری سفارش را لغو/بازپرداخت کند هم نمایش داده می‌شوند.
 - `support_phone` در `GET /cms/restaurant-status/` برای تماس فوری در همین صفحه استفاده می‌شود.
 

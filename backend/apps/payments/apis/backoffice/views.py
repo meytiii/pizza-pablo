@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from common.views import BackofficeAPIView
 
-from apps.payments.selectors import list_payments_for_order
+from apps.payments.selectors import list_order_payments_backoffice
 from common.openapi import pagination_parameters
 from common.permissions import IsStaffUser
 from common.serializers import ErrorEnvelopeSerializer
@@ -34,7 +34,7 @@ class OrderPaymentListView(BackofficeAPIView):
         },
     )
     def get(self, request: Request, order_id: int) -> Response:
-        qs = list_payments_for_order(order_id)
+        qs = list_order_payments_backoffice(order_id)
         paginator = LimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(

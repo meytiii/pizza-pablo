@@ -147,9 +147,17 @@ def list_customers(
     min_product_purchases: int | None = None,
     inactive_days: int | None = None,
 ) -> QuerySet[Customer]:
-    """Return the backoffice customer list filtered by CRM segments."""
+    """Return the backoffice customer list filtered by CRM segments.
+
+    Staff/superuser accounts are excluded: they are operators, not restaurant
+    customers, and the CRM must not be able to lock them out.
+    """
     now = timezone.now()
-    qs = _base_customer_queryset(now=now).order_by("-created_at")
+    qs = (
+        _base_customer_queryset(now=now)
+        .filter(is_staff=False, is_superuser=False)
+        .order_by("-created_at")
+    )
 
     if search:
         term = search.strip()
@@ -345,6 +353,29 @@ def count_active_rewards(customer_id: int) -> int:
     ).count()
 
 
+def list_recent_orders_for_customer(
+    customer_id: int, *, limit: int = 10
+) -> list[Any]:
+    """Latest non-deleted orders for the Customer 360 panel (no N+1)."""
+    try:
+        Order = django_apps.get_model("orders", "Order")
+    except LookupError:
+        return []
+    return list(
+        Order.objects.filter(customer_id=customer_id)
+        .only(
+            "id",
+            "daily_number",
+            "status",
+            "payment_status",
+            "delivery_type",
+            "total_amount",
+            "created_at",
+        )
+        .order_by("-created_at")[:limit]
+    )
+
+
 def get_customer_360(customer_id: int) -> dict[str, Any]:
     customer = get_customer_by_id(customer_id)
     addresses = list_addresses_for_customer(customer)
@@ -354,6 +385,7 @@ def get_customer_360(customer_id: int) -> dict[str, Any]:
         "customer": customer,
         "addresses": addresses,
         "notes": notes,
+        "recent_orders": list_recent_orders_for_customer(customer_id),
         "active_rewards_count": count_active_rewards(customer_id),
         **get_order_stats_for_customer(customer),
     }
@@ -430,7 +462,11 @@ def is_reward_usable(reward: CustomerReward, *, now: Any = None) -> bool:
 def get_reward_state(reward: CustomerReward) -> str:
     """Return ``AVAILABLE``/``EXPIRED``/``USED``/``INACTIVE`` for the UI."""
     now = timezone.now()
-    if not reward.is_active or not reward.template.is_active:
+    if (
+        not reward.is_active
+        or not reward.template.is_active
+        or reward.template.deleted_at is not None
+    ):
         return "INACTIVE"
     if now < reward.valid_from:
         return "NOT_STARTED"

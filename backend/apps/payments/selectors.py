@@ -4,6 +4,7 @@ from typing import Any
 
 from django.db.models import QuerySet
 
+from apps.orders.models import Order
 from common.exceptions import NotFoundError
 
 from .models import Payment
@@ -29,8 +30,18 @@ def get_pending_payment_for_order(order_id: int) -> Payment | None:
     )
 
 
-def list_payments_for_order(order_id: int) -> QuerySet[Payment]:
-    return Payment.objects.filter(order_id=order_id).order_by("-created_at")
+def list_order_payments_backoffice(order_id: int) -> QuerySet[Payment]:
+    """Backoffice payment history; 404 when the order itself is missing."""
+    if not Order.objects.filter(pk=order_id).exists():
+        raise NotFoundError(
+            code="ORDER_NOT_FOUND",
+            message="سفارش مورد نظر یافت نشد.",
+        )
+    return (
+        Payment.objects.select_related("order__customer")
+        .filter(order_id=order_id)
+        .order_by("-created_at")
+    )
 
 
 def list_payments_needing_reverify() -> QuerySet[Payment]:

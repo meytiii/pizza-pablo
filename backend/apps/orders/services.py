@@ -1175,6 +1175,11 @@ def request_cancellation(
             message="درخواست لغو این سفارش قبلاً ثبت شده است.",
             details={"order_id": order.pk},
         )
+    if order.cancellation_rejected:
+        raise OrderStateError(
+            message="درخواست لغو این سفارش قبلاً رد شده است.",
+            details={"order_id": order.pk},
+        )
 
     order.cancellation_requested = True
     order.cancellation_request_reason = (reason or "").strip()
@@ -1189,6 +1194,76 @@ def request_cancellation(
     )
     transaction.on_commit(
         lambda: publish_order_event(order, "order.cancellation_requested")
+    )
+    return order
+
+
+@transaction.atomic
+def reject_cancellation_request(
+    *,
+    order_id: int,
+    reason: str = "",
+) -> Order:
+    """
+    Manager rejects a customer's pending cancellation request.
+
+    Only a PAID order that is still being prepared (PROCESSING/READY) can have
+    a pending request. The customer is notified in-app and the rejection is
+    broadcast on both the POS and the per-order SSE channels.
+    """
+    from common.exceptions import OrderStateError
+
+    try:
+        order = Order.objects.select_for_update().get(pk=order_id)
+    except Order.DoesNotExist:
+        raise OrderNotFoundError()
+
+    if not order.cancellation_requested:
+        raise OrderStateError(
+            message="این سفارش درخواست لغو فعالی ندارد.",
+            details={"order_id": order.pk},
+        )
+    if order.payment_status != Order.PaymentStatus.PAID:
+        raise OrderStateError(
+            message="فقط سفارش‌های پرداخت‌شده قابل بررسی هستند.",
+            details={"payment_status": order.payment_status},
+        )
+    if order.status not in {Order.Status.PROCESSING, Order.Status.READY}:
+        raise OrderStateError(
+            message="در وضعیت فعلی سفارش امکان رد درخواست لغو وجود ندارد.",
+            details={"status": order.status},
+        )
+
+    cleaned_reason = (reason or "").strip()[:255]
+    order.cancellation_requested = False
+    order.cancellation_rejected = True
+    order.cancellation_rejection_reason = cleaned_reason
+    order.save(
+        update_fields=[
+            "cancellation_requested",
+            "cancellation_rejected",
+            "cancellation_rejection_reason",
+            "updated_at",
+        ]
+    )
+
+    message = (
+        "درخواست لغو سفارش شما تأیید نشد، زیرا آماده‌سازی سفارش آغاز شده "
+        "است."
+    )
+    if cleaned_reason:
+        message = f"{message} دلیل: {cleaned_reason}"
+
+    create_customer_notification(
+        customer=order.customer,
+        kind="SYSTEM",
+        title="درخواست لغو سفارش تأیید نشد",
+        message=message,
+        order=order,
+    )
+
+    transaction.on_commit(
+        lambda: publish_order_event(order, "order.cancellation_rejected")
     )
     return order
 

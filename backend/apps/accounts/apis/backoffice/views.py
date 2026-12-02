@@ -154,6 +154,7 @@ class CustomerNoteListCreateView(BackofficeAPIView):
         },
     )
     def get(self, request: Request, pk: int) -> Response:
+        selectors.get_customer_by_id(pk)
         notes = selectors.list_customer_notes(pk)
         return Response(CustomerNoteSerializer(notes, many=True).data)
 

@@ -79,6 +79,7 @@ class OrderListBackofficeSerializer(serializers.ModelSerializer):
             "prep_time_minutes",
             "expected_ready_at",
             "is_printed",
+            "cancellation_requested",
             "created_at",
             "paid_at",
         )
@@ -90,6 +91,9 @@ class OrderDetailBackofficeSerializer(serializers.ModelSerializer):
     items = OrderItemBackofficeSerializer(many=True)
     customer_notes = CustomerNoteSnapshotSerializer(
         source="customer.notes", many=True, read_only=True
+    )
+    refunded_by_phone = serializers.CharField(
+        source="refunded_by.phone", read_only=True, default=None
     )
 
     class Meta:
@@ -126,9 +130,12 @@ class OrderDetailBackofficeSerializer(serializers.ModelSerializer):
             "cancellation_requested",
             "cancellation_request_reason",
             "cancellation_requested_at",
+            "cancellation_rejected",
+            "cancellation_rejection_reason",
             "refund_card_number",
             "refund_tracking_code",
             "refunded_at",
+            "refunded_by_phone",
             "created_at",
             "items",
             "customer_notes",
@@ -185,6 +192,15 @@ class PrepTimeUpdateSerializer(serializers.Serializer):
 class CancelOrderSerializer(serializers.Serializer):
     reason = serializers.CharField(
         required=False, allow_blank=True, default=""
+    )
+
+
+class RejectCancellationSerializer(serializers.Serializer):
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=255,
+        default="",
     )
 
 

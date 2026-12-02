@@ -1036,7 +1036,13 @@ function requireAuthenticatedCustomer() {
   return { db, customer, auth }
 }
 
-function requireStaffSession() {
+const STAFF_ROLE_RANK: Record<StaffRole, number> = {
+  KITCHEN: 1,
+  CASHIER: 2,
+  MANAGER: 3,
+}
+
+function requireStaffSession(minimumRole: StaffRole = 'KITCHEN') {
   const auth = readMockAuthSession()
   if (!auth.staffId || !auth.csrfToken) {
     throw new MockApiError(403, 'PERMISSION_DENIED', 'نشست مدیر معتبر نیست. لطفاً وارد شوید.')
@@ -1045,6 +1051,13 @@ function requireStaffSession() {
   const staff = db.customers.find(c => c.id === auth.staffId)
   if (!staff || !staff.is_staff || !staff.is_active || staff.is_blocked) {
     throw new MockApiError(403, 'PERMISSION_DENIED', 'شما مجوز دسترسی به پنل مدیریت را ندارید.')
+  }
+  if (STAFF_ROLE_RANK[effectiveStaffRole(staff)] < STAFF_ROLE_RANK[minimumRole]) {
+    throw new MockApiError(
+      403,
+      'PERMISSION_DENIED',
+      'شما دسترسی لازم برای این عملیات را ندارید.'
+    )
   }
   return { db, staff, auth }
 }
@@ -2056,6 +2069,13 @@ export const storefrontApi = {
           'درخواست لغو این سفارش قبلاً ثبت شده است.'
         )
       }
+      if (order.cancellation_rejected) {
+        throw new MockApiError(
+          409,
+          'INVALID_ORDER_STATE',
+          'درخواست لغو این سفارش قبلاً رد شده است.'
+        )
+      }
       order.cancellation_requested = true
       order.cancellation_request_reason = reason.trim()
       order.cancellation_requested_at = new Date().toISOString()
@@ -2427,6 +2447,7 @@ export const storefrontApi = {
         refund_card_number: '',
         refund_tracking_code: '',
         refunded_at: null,
+        refunded_by_phone: null,
         created_at: nowIso,
         items: builtItems,
         customer_notes: buildCustomerNotesSnapshot(db, customer.id),
@@ -2665,6 +2686,9 @@ export const backofficeApi = {
       if (!payload.new_password || payload.new_password.length < 8) {
         throw new MockApiError(400, 'WEAK_PASSWORD', 'رمز عبور جدید باید حداقل ۸ کاراکتر باشد.')
       }
+      if (payload.new_password === payload.current_password) {
+        throw new MockApiError(400, 'PASSWORD_UNCHANGED', 'رمز عبور جدید باید با رمز فعلی متفاوت باشد.')
+      }
       const target = db.customers.find(c => c.id === staff.id)
       if (target) {
         target.password = payload.new_password
@@ -2672,7 +2696,7 @@ export const backofficeApi = {
       recordMockAuditLog(db, {
         actor: staff,
         action: 'STAFF_PASSWORD_CHANGED',
-        targetType: 'Customer',
+        targetType: 'Staff',
         targetId: staff.id,
         summary: 'تغییر رمز عبور توسط خود کاربر',
       })
@@ -2718,7 +2742,7 @@ export const backofficeApi = {
     async listOrders(params: OrderBackofficeListParams = {}): Promise<PaginatedResponse<OrderListBackoffice>> {
       expireStalePendingOrders()
       await delayMock(80)
-      const { db } = requireStaffSession()
+      const { db } = requireStaffSession('CASHIER')
       let rows = [...db.orders]
       if (params.status) {
         rows = rows.filter(o => o.status === params.status)
@@ -2728,6 +2752,15 @@ export const backofficeApi = {
       }
       if (params.delivery_type) {
         rows = rows.filter(o => o.delivery_type === params.delivery_type)
+      }
+      if (params.customer_id !== undefined) {
+        rows = rows.filter(o => o.customer_id === params.customer_id)
+      }
+      if (params.cancellation_requested !== undefined) {
+        rows = rows.filter(o => Boolean(o.cancellation_requested) === params.cancellation_requested)
+      }
+      if (params.is_printed !== undefined) {
+        rows = rows.filter(o => Boolean(o.is_printed) === params.is_printed)
       }
       if (params.search?.trim()) {
         const q = params.search.trim().toLowerCase()
@@ -2868,12 +2901,14 @@ export const backofficeApi = {
 
     async cancelOrder(orderId: number, reason = ''): Promise<OrderDetailBackoffice> {
       await delayMock(90)
-      const { db, staff } = requireStaffSession()
+      const { db, staff } = requireStaffSession('CASHIER')
       const order = db.orders.find(o => o.id === orderId)
       if (!order) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'سفارش یافت نشد.')
       if (order.status === 'COMPLETED' || order.status === 'CANCELED') {
         throw new MockApiError(409, 'INVALID_ORDER_STATE', 'سفارش تکمیل‌شده یا لغوشده قابل لغو مجدد نیست.')
       }
+      const previousStatus = order.status
+      const previousPaymentStatus = order.payment_status
       order.status = 'CANCELED'
       order.canceled_at = new Date().toISOString()
       order.canceled_by_id = staff.id
@@ -2894,6 +2929,18 @@ export const backofficeApi = {
           orderId: order.id,
         })
       }
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'ORDER_CANCELED',
+        targetType: 'Order',
+        targetId: order.id,
+        summary: `لغو سفارش #${order.daily_number ?? order.id}`,
+        changes: {
+          status: { old: previousStatus, new: 'CANCELED' },
+          payment_status: { old: previousPaymentStatus, new: order.payment_status },
+          reason: order.cancellation_reason,
+        },
+      })
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.status_changed')
       if (cancelNotification) {
@@ -2904,7 +2951,7 @@ export const backofficeApi = {
 
     async rejectCancellation(orderId: number, reason = ''): Promise<OrderDetailBackoffice> {
       await delayMock(90)
-      const { db, staff } = requireStaffSession()
+      const { db, staff } = requireStaffSession('CASHIER')
       const order = db.orders.find(o => o.id === orderId)
       if (!order) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'سفارش یافت نشد.')
       if (!order.cancellation_requested) {
@@ -2957,7 +3004,7 @@ export const backofficeApi = {
 
     async recordRefund(orderId: number, payload: RecordRefundPayload): Promise<OrderDetailBackoffice> {
       await delayMock(100)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession('MANAGER')
       const order = db.orders.find(o => o.id === orderId)
       if (!order) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'سفارش یافت نشد.')
       if (order.payment_status !== 'AWAITING_REFUND') {
@@ -2972,12 +3019,25 @@ export const backofficeApi = {
       order.refund_card_number = cardNumber
       order.refund_tracking_code = trackingCode
       order.refunded_at = new Date().toISOString()
+      order.refunded_by_phone = staff.phone
       const refundNotification = createCustomerNotification(db, {
         customerId: order.customer_id,
         kind: 'ORDER_REFUNDED',
         title: `بازپرداخت سفارش #${order.daily_number ?? order.id} انجام شد`,
         message: `مبلغ سفارش با کد پیگیری ${order.refund_tracking_code} بازگردانده شد.`,
         orderId: order.id,
+      })
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'ORDER_REFUNDED',
+        targetType: 'Order',
+        targetId: order.id,
+        summary: `ثبت عودت وجه سفارش #${order.daily_number ?? order.id}`,
+        changes: {
+          payment_status: { old: 'AWAITING_REFUND', new: 'REFUNDED' },
+          card_number: cardNumber,
+          tracking_code: trackingCode,
+        },
       })
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.status_changed')
@@ -3561,7 +3621,7 @@ export const backofficeApi = {
       offset?: number
     } = {}): Promise<PaginatedResponse<PromoCodeAdmin>> {
       await delayMock(60)
-      const { db } = requireStaffSession()
+      const { db } = requireStaffSession('MANAGER')
       let rows = db.promoCodes.map(promo => ({
         ...promo,
         usage_count: db.promoUsages.filter(
@@ -3581,7 +3641,7 @@ export const backofficeApi = {
 
     async getPromoCode(id: number): Promise<PromoCodeAdmin> {
       await delayMock(50)
-      const { db } = requireStaffSession()
+      const { db } = requireStaffSession('MANAGER')
       const promo = db.promoCodes.find(p => p.id === id)
       if (!promo) throw new MockApiError(404, 'PROMO_CODE_NOT_FOUND', 'کد تخفیف یافت نشد.')
       return {
@@ -3594,7 +3654,7 @@ export const backofficeApi = {
 
     async createPromoCode(payload: PromoCodeWritePayload): Promise<PromoCodeAdmin> {
       await delayMock(80)
-      const { db } = requireStaffSession()
+      const { db } = requireStaffSession('MANAGER')
       const code = normalizePromoCode(payload.code)
       if (!code) {
         throw new MockApiError(422, 'VALIDATION_ERROR', 'وارد کردن کد تخفیف الزامی است.', {
@@ -3648,7 +3708,7 @@ export const backofficeApi = {
       payload: Partial<PromoCodeWritePayload>
     ): Promise<PromoCodeAdmin> {
       await delayMock(80)
-      const { db } = requireStaffSession()
+      const { db } = requireStaffSession('MANAGER')
       const promo = db.promoCodes.find(p => p.id === id)
       if (!promo) throw new MockApiError(404, 'PROMO_CODE_NOT_FOUND', 'کد تخفیف یافت نشد.')
 
@@ -3696,7 +3756,7 @@ export const backofficeApi = {
 
     async deletePromoCode(id: number): Promise<void> {
       await delayMock(60)
-      const { db } = requireStaffSession()
+      const { db } = requireStaffSession('MANAGER')
       const idx = db.promoCodes.findIndex(p => p.id === id)
       if (idx === -1) throw new MockApiError(404, 'PROMO_CODE_NOT_FOUND', 'کد تخفیف یافت نشد.')
       db.promoCodes.splice(idx, 1)
@@ -3707,7 +3767,7 @@ export const backofficeApi = {
   analytics: {
     async getSales(params: SalesAnalyticsParams = {}): Promise<SalesAnalyticsResponse> {
       await delayMock(80)
-      const { db } = requireStaffSession()
+      const { db } = requireStaffSession('MANAGER')
       const period: AnalyticsPeriod = params.period ?? '7d'
       const todayStr = new Date().toISOString().slice(0, 10)
       const addDays = (isoDate: string, delta: number): string => {
@@ -4093,7 +4153,7 @@ export const backofficeApi = {
   staff: {
     async list(params: StaffListParams = {}): Promise<PaginatedResponse<StaffListRow>> {
       await delayMock(70)
-      const { db } = requireStaffSession()
+      const { db } = requireStaffSession('MANAGER')
       const rows = db.customers
         .filter(c => c.is_staff)
         .sort((a, b) => b.date_joined.localeCompare(a.date_joined) || b.id - a.id)
@@ -4103,7 +4163,7 @@ export const backofficeApi = {
 
     async create(payload: StaffCreatePayload): Promise<StaffListRow> {
       await delayMock(110)
-      const { db, staff } = requireStaffSession()
+      const { db, staff } = requireStaffSession('MANAGER')
       let normalized: string
       try {
         normalized = normalizeIranPhone(payload.phone)
@@ -4116,52 +4176,55 @@ export const backofficeApi = {
 
       const existing = db.customers.find(c => c.phone === normalized)
       if (existing?.is_staff) {
-        throw new MockApiError(409, 'STAFF_EXISTS', 'این شماره قبلاً به عنوان کارمند ثبت شده است.')
+        throw new MockApiError(422, 'STAFF_ALREADY_EXISTS', 'این شماره قبلاً به عنوان کارمند ثبت شده است.')
       }
       if (existing && !payload.confirm_promotion) {
         throw new MockApiError(
-          409,
-          'CONFIRM_PROMOTION_REQUIRED',
-          'این شماره متعلق به یک مشتری است. برای ارتقا به کارمند تأیید لازم است.'
+          422,
+          'STAFF_PROMOTION_REQUIRES_CONFIRMATION',
+          'این شماره متعلق به یک مشتری است. برای ارتقا به کارمند، تأیید صریح لازم است.'
         )
       }
 
       const role = payload.staff_role ?? 'MANAGER'
+      const promoted = Boolean(existing)
       let row: MockCustomerRecord
       if (existing) {
-        existing.is_staff = true
-        existing.staff_role = role
-        existing.password = payload.password
-        if (payload.full_name) existing.full_name = payload.full_name
         row = existing
       } else {
         const nowIso = new Date().toISOString()
         row = {
           id: db.nextIds.customer++,
           phone: normalized,
-          full_name: payload.full_name ?? '',
+          full_name: '',
           birth_date: null,
           subscription_code: null,
           subscription_issued_at: null,
           is_blocked: false,
           is_active: true,
-          is_staff: true,
+          is_staff: false,
           is_superuser: false,
-          staff_role: role,
-          password: payload.password,
           date_joined: nowIso,
           created_at: nowIso,
         }
         db.customers.push(row)
       }
 
+      const cleanedName = (payload.full_name ?? '').trim()
+      row.full_name = cleanedName || row.full_name
+      row.staff_role = role
+      row.is_staff = true
+      row.is_active = true
+      row.is_blocked = false
+      row.password = payload.password
+
       recordMockAuditLog(db, {
         actor: staff,
         action: 'STAFF_CREATED',
-        targetType: 'Customer',
+        targetType: 'Staff',
         targetId: row.id,
-        summary: `ایجاد حساب کارمند ${row.phone}`,
-        changes: { staff_role: { old: null, new: role } },
+        summary: `${promoted ? 'ارتقای حساب مشتری' : 'ایجاد حساب کارمند'} ${row.phone}`,
+        changes: { phone: normalized, staff_role: role, promoted },
       })
       writeMockDb(db)
       return toStaffListRow(row)
@@ -4169,40 +4232,74 @@ export const backofficeApi = {
 
     async update(staffId: number, payload: StaffUpdatePayload): Promise<StaffListRow> {
       await delayMock(90)
-      const { db, staff } = requireStaffSession()
+      const { db, staff } = requireStaffSession('MANAGER')
       const row = db.customers.find(c => c.id === staffId && c.is_staff)
       if (!row) {
         throw new MockApiError(404, 'STAFF_NOT_FOUND', 'حساب کارمند یافت نشد.')
       }
       if (Object.keys(payload).length === 0) {
-        throw new MockApiError(400, 'INVALID', 'حداقل یک فیلد برای ویرایش لازم است.')
-      }
-      if (row.id === staff.id && payload.is_active === false) {
-        throw new MockApiError(400, 'SELF_DEACTIVATION', 'نمی‌توانید حساب خودتان را غیرفعال کنید.')
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'حداقل یک فیلد برای ویرایش لازم است.')
       }
 
       const changes: Record<string, unknown> = {}
-      if (payload.full_name !== undefined) {
+      if (payload.full_name !== undefined && payload.full_name !== row.full_name) {
         changes.full_name = { old: row.full_name, new: payload.full_name }
-        row.full_name = payload.full_name
       }
-      if (payload.staff_role !== undefined) {
-        changes.staff_role = { old: effectiveStaffRole(row), new: payload.staff_role }
-        row.staff_role = payload.staff_role
+      if (payload.staff_role !== undefined && payload.staff_role !== row.staff_role) {
+        changes.staff_role = { old: row.staff_role ?? null, new: payload.staff_role }
       }
-      if (payload.is_active !== undefined) {
+      if (payload.is_active !== undefined && payload.is_active !== row.is_active) {
         changes.is_active = { old: row.is_active, new: payload.is_active }
-        row.is_active = payload.is_active
       }
-      if (payload.is_blocked !== undefined) {
+      if (payload.is_blocked !== undefined && payload.is_blocked !== row.is_blocked) {
         changes.is_blocked = { old: row.is_blocked, new: payload.is_blocked }
-        row.is_blocked = payload.is_blocked
       }
+      if (Object.keys(changes).length === 0) {
+        return toStaffListRow(row)
+      }
+
+      const privileged = ['staff_role', 'is_active', 'is_blocked']
+      if (row.id === staff.id && Object.keys(changes).some(k => privileged.includes(k))) {
+        throw new MockApiError(
+          403,
+          'SELF_MODIFICATION_FORBIDDEN',
+          'نمی‌توانید نقش یا وضعیت دسترسی حساب خودتان را تغییر دهید.'
+        )
+      }
+
+      const nextRole = payload.staff_role ?? row.staff_role ?? 'MANAGER'
+      const nextActive = payload.is_active ?? row.is_active
+      const nextBlocked = payload.is_blocked ?? row.is_blocked
+      const removingManager =
+        effectiveStaffRole(row) === 'MANAGER' &&
+        (nextRole !== 'MANAGER' || !nextActive || nextBlocked)
+      if (removingManager) {
+        const otherManagers = db.customers.filter(
+          c =>
+            c.is_staff &&
+            c.id !== row.id &&
+            effectiveStaffRole(c) === 'MANAGER' &&
+            c.is_active &&
+            !c.is_blocked
+        )
+        if (otherManagers.length === 0) {
+          throw new MockApiError(
+            422,
+            'LAST_MANAGER_PROTECTED',
+            'حداقل یک مدیر کل فعال باید در سیستم باقی بماند.'
+          )
+        }
+      }
+
+      if (payload.full_name !== undefined) row.full_name = payload.full_name
+      if (payload.staff_role !== undefined) row.staff_role = payload.staff_role
+      if (payload.is_active !== undefined) row.is_active = payload.is_active
+      if (payload.is_blocked !== undefined) row.is_blocked = payload.is_blocked
 
       recordMockAuditLog(db, {
         actor: staff,
-        action: 'STAFF_CHANGED',
-        targetType: 'Customer',
+        action: 'STAFF_UPDATED',
+        targetType: 'Staff',
         targetId: row.id,
         summary: `ویرایش حساب کارمند ${row.phone}`,
         changes,
@@ -4213,7 +4310,7 @@ export const backofficeApi = {
 
     async resetPassword(staffId: number, payload: StaffPasswordResetPayload): Promise<void> {
       await delayMock(90)
-      const { db, staff } = requireStaffSession()
+      const { db, staff } = requireStaffSession('MANAGER')
       const row = db.customers.find(c => c.id === staffId && c.is_staff)
       if (!row) {
         throw new MockApiError(404, 'STAFF_NOT_FOUND', 'حساب کارمند یافت نشد.')
@@ -4225,7 +4322,7 @@ export const backofficeApi = {
       recordMockAuditLog(db, {
         actor: staff,
         action: 'STAFF_PASSWORD_RESET',
-        targetType: 'Customer',
+        targetType: 'Staff',
         targetId: row.id,
         summary: `بازنشانی رمز عبور ${row.phone}`,
       })
@@ -4236,7 +4333,7 @@ export const backofficeApi = {
   auditLogs: {
     async list(params: AuditLogListParams = {}): Promise<PaginatedResponse<AuditLogEntry>> {
       await delayMock(70)
-      const { db } = requireStaffSession()
+      const { db } = requireStaffSession('MANAGER')
       let rows = [...db.auditLogs]
       if (params.action) rows = rows.filter(r => r.action === params.action)
       if (params.target_type) rows = rows.filter(r => r.target_type === params.target_type)

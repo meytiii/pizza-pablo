@@ -369,9 +369,24 @@ dialog[open]:not([data-closing])::backdrop {
   }
 }
 
+@keyframes confirmRing {
+  from {
+    opacity: 0.6;
+    transform: scale(0.75);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.confirm-ring {
+  animation: confirmRing 950ms var(--ease-out) 140ms both;
+}
+
 .enter-rise {
-  animation: enterRise 420ms var(--ease-out) backwards;
-  animation-delay: calc(min(var(--i, 0), 9) * 34ms);
+  animation: enterRise 420ms var(--ease-out) backwards;  animation-delay: calc(min(var(--i, 0), 9) * 34ms);
 }
 
 .enter-fade {
@@ -689,11 +704,39 @@ dialog[open]:not([data-closing])::backdrop {
 }
 
 .hero-btn-enter-1 {
-  animation: heroBtnEnter 450ms var(--ease-out) 180ms both;
+  animation: heroBtnEnter 450ms var(--ease-out) 300ms backwards;
 }
 
 .hero-btn-enter-2 {
-  animation: heroBtnEnter 450ms var(--ease-out) 300ms both;
+  animation: heroBtnEnter 450ms var(--ease-out) 380ms backwards;
+}
+
+.hero-copy-enter-1 {
+  animation: heroBtnEnter 560ms var(--ease-out) 40ms backwards;
+}
+
+.hero-copy-enter-2 {
+  animation: heroBtnEnter 560ms var(--ease-out) 130ms backwards;
+}
+
+.hero-copy-enter-3 {
+  animation: heroBtnEnter 560ms var(--ease-out) 210ms backwards;
+}
+
+@keyframes heroImageEnter {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.hero-image-enter {
+  animation: heroImageEnter 1500ms var(--ease-out) 0ms backwards;
 }
 
 @keyframes navBadgePop {
@@ -803,6 +846,10 @@ dialog[open]:not([data-closing])::backdrop {
 
   .hero-btn-enter-1,
   .hero-btn-enter-2,
+  .hero-copy-enter-1,
+  .hero-copy-enter-2,
+  .hero-copy-enter-3,
+  .hero-image-enter,
   .nav-cart-badge,
   .animate-aurora,
   .after\:animate-aurora::after {
@@ -825,6 +872,10 @@ dialog[open]:not([data-closing])::backdrop {
   .enter-pop {
     animation: enterFade 200ms var(--ease-out) backwards !important;
     animation-delay: 0ms !important;
+  }
+
+  .confirm-ring {
+    display: none;
   }
 
   .t-pop-enter-from,

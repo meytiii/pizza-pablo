@@ -20,6 +20,7 @@ import { useAuthStore } from '~/stores/auth'
 import { useBackofficeStore } from '~/stores/backoffice'
 import { useCmsStore } from '~/stores/cms'
 import { useMenuStore } from '~/stores/menu'
+import type { StaffRole } from '~/types'
 
 defineProps<{
   title: string
@@ -45,23 +46,32 @@ const navItems: Array<{
   label: string
   icon?: any
   svg?: string
-  managerOnly?: boolean
+  minRole?: StaffRole
 }> = [
   { to: '/backoffice', label: 'POS زنده آشپزخانه', icon: ChefHat },
-  { to: '/backoffice/orders', label: 'سفارش‌ها و عودت', icon: ShoppingBag },
+  { to: '/backoffice/orders', label: 'سفارش‌ها و عودت', icon: ShoppingBag, minRole: 'CASHIER' },
   { to: '/backoffice/catalog', label: 'کاتالوگ و موجودی', svg: '/svg/knife_fork.svg' },
-  { to: '/backoffice/promo-codes', label: 'کدهای تخفیف', icon: Tag },
+  { to: '/backoffice/promo-codes', label: 'کدهای تخفیف', icon: Tag, minRole: 'MANAGER' },
   { to: '/backoffice/rewards', label: 'باشگاه جوایز', icon: Gift },
-  { to: '/backoffice/analytics', label: 'تحلیل فروش', icon: BarChart3 },
+  { to: '/backoffice/analytics', label: 'تحلیل فروش', icon: BarChart3, minRole: 'MANAGER' },
   { to: '/backoffice/customers', label: 'مشتریان (CRM)', icon: Users },
-  { to: '/backoffice/staff', label: 'کارمندان', icon: UserCog, managerOnly: true },
-  { to: '/backoffice/audit-logs', label: 'گزارش عملیات', icon: ScrollText, managerOnly: true },
+  { to: '/backoffice/staff', label: 'کارمندان', icon: UserCog, minRole: 'MANAGER' },
+  { to: '/backoffice/audit-logs', label: 'گزارش عملیات', icon: ScrollText, minRole: 'MANAGER' },
   { to: '/backoffice/cms', label: 'تنظیمات و CMS', icon: Settings },
 ]
 
-const visibleNavItems = computed(() =>
-  navItems.filter(item => !item.managerOnly || backofficeStore.isManager)
-)
+const STAFF_ROLE_RANK: Record<StaffRole, number> = {
+  KITCHEN: 1,
+  CASHIER: 2,
+  MANAGER: 3,
+}
+
+const visibleNavItems = computed(() => {
+  const currentRank = STAFF_ROLE_RANK[backofficeStore.staff?.staff_role ?? 'MANAGER']
+  return navItems.filter(
+    item => !item.minRole || currentRank >= STAFF_ROLE_RANK[item.minRole]
+  )
+})
 
 function isActiveNav(path: string): boolean {
   if (path === '/backoffice') return route.path === '/backoffice'

@@ -31,9 +31,11 @@ const filters = ref({
 const actionLabels: Record<string, string> = {
   ORDER_CANCELLATION_REJECTED: 'رد درخواست لغو سفارش',
   STAFF_CREATED: 'ایجاد کارمند',
-  STAFF_CHANGED: 'ویرایش کارمند',
+  STAFF_UPDATED: 'ویرایش کارمند',
   STAFF_PASSWORD_RESET: 'بازنشانی رمز کارمند',
   STAFF_PASSWORD_CHANGED: 'تغییر رمز عبور',
+  ORDER_CANCELED: 'لغو سفارش',
+  ORDER_REFUNDED: 'عودت وجه سفارش',
   PROMO_CODE_CHANGED: 'تغییر کد تخفیف',
 }
 

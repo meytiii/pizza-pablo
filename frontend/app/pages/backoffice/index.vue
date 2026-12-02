@@ -327,7 +327,7 @@ useHead({
           <p class="mt-1 text-sm text-[#525252]">به‌محض ثبت و پرداخت سفارش جدید، فیش آن اینجا نمایش داده می‌شود.</p>
         </div>
 
-        <div v-else class="grid gap-5 lg:grid-cols-2">
+        <TransitionGroup v-else tag="div" name="list" class="grid gap-5 lg:grid-cols-2">
           <article
             v-for="order in liveOrders"
             :key="order.id"
@@ -536,7 +536,7 @@ useHead({
               </div>
             </div>
           </article>
-        </div>
+        </TransitionGroup>
       </div>
 
       <section v-if="receiptToPrint" class="print-only-receipt hidden p-4 text-xs leading-6">

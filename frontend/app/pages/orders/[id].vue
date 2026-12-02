@@ -411,7 +411,7 @@ useHead(() => ({
             >
               <div class="flex items-center justify-between mb-1">
                 <span>مرحله {{ toPersianDigits(idx + 1) }}</span>
-                <CheckCircle2 v-if="idx <= activeStepIndex" :size="15" aria-hidden="true" />
+                <CheckCircle2 v-if="idx <= activeStepIndex" :size="15" aria-hidden="true" class="enter-pop" />
               </div>
               <p>{{ label }}</p>
             </div>

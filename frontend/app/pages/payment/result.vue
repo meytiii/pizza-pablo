@@ -98,8 +98,14 @@ useHead({
       </template>
 
       <template v-else-if="isSuccess()">
-        <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--color-success-bg)] text-[var(--color-brand-success)]">
-          <CheckCircle2 :size="44" aria-hidden="true" />
+        <div class="relative mx-auto flex h-20 w-20 items-center justify-center">
+          <span
+            class="confirm-ring pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--color-brand-success)]/40"
+            aria-hidden="true"
+          />
+          <div class="enter-pop flex h-20 w-20 items-center justify-center rounded-full bg-[var(--color-success-bg)] text-[var(--color-brand-success)]">
+            <CheckCircle2 :size="44" aria-hidden="true" />
+          </div>
         </div>
         <h1 class="text-2xl font-extrabold text-[var(--color-brand-black)]">
           پرداخت با موفقیت انجام شد

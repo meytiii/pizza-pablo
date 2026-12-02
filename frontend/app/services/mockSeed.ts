@@ -720,6 +720,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
       refund_card_number: '',
       refund_tracking_code: '',
       refunded_at: null,
+      refunded_by_phone: null,
       created_at: isoOffsetMinutes(-9),
       customer_notes: [
         {
@@ -798,6 +799,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
       refund_card_number: '',
       refund_tracking_code: '',
       refunded_at: null,
+      refunded_by_phone: null,
       created_at: isoOffsetMinutes(-20),
       customer_notes: [],
       items: [
@@ -860,6 +862,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
       refund_card_number: '',
       refund_tracking_code: '',
       refunded_at: null,
+      refunded_by_phone: null,
       created_at: isoOffsetMinutes(-112),
       customer_notes: [
         {
@@ -930,6 +933,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
       refund_card_number: '',
       refund_tracking_code: '',
       refunded_at: null,
+      refunded_by_phone: null,
       created_at: isoOffsetMinutes(-56),
       customer_notes: [],
       items: [

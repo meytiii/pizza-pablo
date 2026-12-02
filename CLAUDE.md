@@ -87,7 +87,7 @@ No test runner or linter is configured; `vue-tsc` is available for type checks.
 ```
 frontend/app/
   app.vue             root; wires all stores, mounts shell chrome
-  pages/              12 storefront routes + 10 backoffice routes
+  pages/              12 storefront routes + 12 backoffice routes
   components/         shell, storefront sections, ui/ primitives, skeletons/
   stores/             8 Pinia stores
   services/           api.ts facade + mockDatabase + mockSeed + searchEngine
@@ -128,6 +128,6 @@ Degree counts are from the graph — higher means more of the codebase depends o
 
 ## Repo
 
-Remote: `https://github.com/meytiii/fastfoody`, branch `main`. The always-on rule in `.agents/rules/auto-commit.md` requires a Conventional Commits message plus push after each completed task.
+Remote: `https://github.com/meytiii/pizza-pablo`, branch `main`. The always-on rule in `.agents/rules/auto-commit.md` requires a Conventional Commits message plus push after each completed task.
 
 Local agent skills live in `.agents/skills/` (including `graphify`); always-on rules in `.agents/rules/`.

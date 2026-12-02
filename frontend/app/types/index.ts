@@ -858,6 +858,7 @@ export interface OrderDetailBackoffice {
   refund_card_number: string
   refund_tracking_code: string
   refunded_at: string | null
+  refunded_by_phone: string | null
   created_at: string
   items: OrderItemSnapshot[]
   customer_notes: CustomerNoteSnapshot[]
@@ -1103,6 +1104,9 @@ export interface OrderBackofficeListParams {
   search?: string
   date_from?: string
   date_to?: string
+  customer_id?: number
+  cancellation_requested?: boolean
+  is_printed?: boolean
   limit?: number
   offset?: number
 }

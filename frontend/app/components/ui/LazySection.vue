@@ -49,12 +49,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="containerRef" :style="!isVisible ? { minHeight } : undefined">
-    <Transition
-      appear
-      enter-active-class="transition-[opacity,transform] duration-250 ease-[var(--ease-out)]"
-      enter-from-class="opacity-0 translate-y-2"
-      enter-to-class="opacity-100 translate-y-0"
-    >
+    <Transition appear name="t-rise">
       <div v-if="isVisible">
         <slot />
       </div>

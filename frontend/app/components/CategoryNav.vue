@@ -99,11 +99,11 @@ const allProductCount = computed(() => {
 <style scoped>
 .category-pill {
   transition:
-    transform 150ms var(--ease-out),
-    background-color 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease,
-    box-shadow 180ms ease;
+    transform 160ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {

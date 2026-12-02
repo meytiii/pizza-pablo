@@ -339,28 +339,63 @@ Directly adapting the reservation card from `reference.png`:
 Animations must never be decorative fluff; they exist to provide **spatial orientation**, **tactile feedback**, **state continuity**, or **perceived speed** (aligned with `.agents/skills/emil-design-eng/SKILL.md`).
 
 1. **Frequency & Restraint:** Never animate keyboard-initiated or high-frequency actions. Prefer instant/crisp state changes over slow flourish, keeping standard UI transitions under `300ms`.
-2. **Custom `ease-out` & Physical Springs:** Never use `ease-in` or `transition: all` on UI interactions. Use strong custom `ease-out` curves (`cubic-bezier(0.23, 1, 0.32, 1)`) for entrances/exits and physical springs (`stiffness: 300, damping: 30, mass: 1.0`) for interruptible drawers and gestures.
-3. **Origin, Entry & Tactile Rules:** Start popovers/dialogs from `scale(0.95)` + `opacity: 0` (never `scale(0)`), anchor popovers to their trigger (`transform-origin`) while keeping centered modals anchored to `center`, and provide `:active` `scale(0.97)` press feedback on interactive controls.
-4. **Compositor-Only & Touch Safety:** Animate only `transform` and `opacity` (plus restrained `clip-path` reveals), prefer CSS transitions over keyframes for interruptible elements, and gate hover animations behind `@media (hover: hover) and (pointer: fine)`.
+2. **One System, Two Directions:** Every transition resolves to the tokens in §7.4 — no component invents its own curve or duration. Arrivals use `--ease-out`; departures use `--ease-in` and always run **shorter** than the arrival they reverse. `ease-in` is reserved for exits only — never for an entrance, hover, or state change. Never use `transition: all`.
+3. **Origin, Entry & Tactile Rules:** Start popovers/dialogs from `scale(0.96)` + `opacity: 0` + `translateY(6–8px)` (never `scale(0)`), anchor popovers to their trigger (`transform-origin`) while keeping centered modals anchored to `center`, and provide `:active` `scale(0.97)` press feedback on interactive controls.
+4. **Compositor-Only & Touch Safety:** Animate only `transform` and `opacity` (plus restrained `clip-path` reveals and `grid-template-rows` for disclosure), prefer CSS transitions over keyframes for interruptible elements, and gate hover animations behind `@media (hover: hover) and (pointer: fine)`.
 5. **Interruptible Gestures:** Drawer sheets and modals must track the user's touch 1:1. Swiping down on a mobile bottom sheet or dragging the cart drawer must allow interrupting, reversing, or releasing mid-flight without snapping glitches.
+6. **Named Transitions:** Never hand-roll `enter-active-class` / `enter-from-class` strings on a component. Use the shared transition names in §7.4 so timing stays coherent across the app.
 
 ### 7.2. Micro-Interaction Specifications
 
 | Interaction | Target Element | Transformation / Transition | Timing / Physics |
 | :--- | :--- | :--- | :--- |
-| **Button Active** | All buttons | `scale(0.97)` on active press | `150ms cubic-bezier(0.23, 1, 0.32, 1)` |
-| **Card Hover** | Product cards, Blog cards | `translateY(-3px)`, shadow `var(--shadow-md)` (fine pointer only) | `200ms cubic-bezier(0.23, 1, 0.32, 1)` |
-| **Dish Image Hover**| Product card thumbnail | `scale(1.04)` inside overflow hidden (fine pointer only) | `250ms ease-out` |
-| **Pill Filter Tab** | Category tabs | Background color shift + subtle scale | `150ms ease-out` |
-| **Drawer Slide** | Cart Drawer / Mobile Nav | `translateX(0)` from off-screen | `Spring (stiffness: 320, damping: 32)` |
-| **Modal Scale** | Product modal / Dialog | `opacity: 0 -> 1`, `scale: 0.95 -> 1.0` | `200ms cubic-bezier(0.16, 1, 0.3, 1)` |
+| **Button Active** | All buttons | `scale(0.97)` on active press | `90ms var(--ease-in)` |
+| **Card Hover** | Product cards, Blog cards | `translateY(-3px)`, shadow `var(--shadow-md)` (fine pointer only) | `180ms var(--ease-out)` |
+| **Dish Image Hover**| Product card thumbnail | `scale(1.04)` inside overflow hidden (fine pointer only) | `250ms var(--ease-out)` |
+| **Pill Filter Tab** | Category tabs | Background color shift + subtle scale | `160ms var(--ease-out)` |
+| **Drawer Slide** | Cart Drawer / Mobile Nav | `translateX(±100%)` from the inline-start edge | `340ms var(--ease-drawer)` in, `230ms var(--ease-in)` out |
+| **Modal Scale** | Product modal / Dialog | `opacity: 0 -> 1`, `scale(0.96) -> 1`, `translateY(8px) -> 0` | `260ms var(--ease-out)` in, `180ms var(--ease-in)` out |
+| **Page Change** | Route navigation | Fade out, then fade + `translateY(8px)` in | `90ms var(--ease-in)` out, `260ms var(--ease-out)` in |
+| **List Item Add/Remove** | Cart lines, grouped lists | `translateY(10px) + scale(0.98)` | `300ms var(--ease-out)` both ways |
 | **Toast Entrance** | Sonner notifications | Slide up `16px` + fade in | `Spring (stiffness: 400, damping: 28)` |
 
 ### 7.3. Reduced Motion Support
 When `prefers-reduced-motion: reduce` is detected:
 - All transform movements are disabled (`transform: none !important;`).
-- Transitions collapse to simple opacity fades (`duration: 150ms`).
+- Transitions collapse to simple opacity fades (`duration: 160–200ms`).
+- Entrance staggers collapse to a single simultaneous fade (`animation-delay: 0ms`).
+- Decorative loops (shimmer, aurora, hero image scale, confirmation ring) are removed entirely.
 - Sheet gestures snap immediately to target state.
+
+### 7.4. Motion Tokens & Named Transitions
+
+Tailwind's own `transition-*` utilities are re-pointed at `--ease-out` / `180ms` in `main.css`, so a plain `transition-colors` already obeys this system.
+
+| Token | Value | Use |
+| :--- | :--- | :--- |
+| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Every arrival: entrances, hovers, state changes, page-in |
+| `--ease-in` | `cubic-bezier(0.4, 0, 1, 1)` | Every departure: exits, dismissals, page-out — always shorter |
+| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Reversible/looping transitions that have no clear start or end |
+| `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | Sheets and drawers travelling across the viewport |
+| `--default-transition-duration` | `180ms` | Baseline for all `transition-*` utilities |
+| `--default-transition-timing-function` | `var(--ease-out)` | Baseline curve for all `transition-*` utilities |
+
+Named `<Transition name="…">` classes, all defined in `main.css`:
+
+| Name | Motion | Use |
+| :--- | :--- | :--- |
+| `t-fade` | Opacity only | Content swaps that must not move (tab panels) |
+| `t-scrim` | Opacity only | Full-screen backdrops behind drawers and sheets |
+| `t-pop` | Fade + `translateY(6px)` + `scale(0.96)` | Dropdowns, popovers, anchored menus |
+| `t-drawer` | `translateX(±100%)`, RTL-aware | Side drawers pinned to the inline-start edge |
+| `t-sheet` | `translateY(100%)` | Bottom sheets |
+| `t-rise` | Fade + `translateY(18px)` | Floating elements and scroll-revealed sections |
+| `t-collapse` | `grid-template-rows: 0fr → 1fr` + fade | Disclosure panels and dismissible bars |
+| `page` | Fade out, fade + rise in | Route transitions (`nuxt.config.ts`) |
+| `list` | Fade + `translateY` + move | `TransitionGroup` item add/remove/reorder |
+
+One-shot entrance utilities: `.enter-rise`, `.enter-fade`, `.enter-pop` (with `--i` for stagger, capped at 9 steps of `34ms`).
+
 
 ---
 
@@ -524,10 +559,12 @@ Never use hardcoded directional CSS properties. Always use CSS logical propertie
   --font-family-latin: 'IRANYekan', 'IRANYekanX', system-ui, sans-serif;
 
   /* Animation & Physics */
-  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-fast: 150ms ease-out;
-  --transition-normal: 250ms ease-out;
-  --transition-sheet: 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: var(--ease-out);
 
   /* Z-Index Hierarchy */
   --z-base: 0;

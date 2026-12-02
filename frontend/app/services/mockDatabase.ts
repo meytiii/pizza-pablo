@@ -118,6 +118,7 @@ function normalizeMockDb(db: MockDatabaseState): MockDatabaseState {
       order.cancellation_requested_at ??= null
       order.cancellation_rejected ??= false
       order.cancellation_rejection_reason ??= ''
+      order.refunded_by_phone ??= null
       if (Array.isArray(order.items)) {
         for (const item of order.items) {
           item.is_reward_item ??= false

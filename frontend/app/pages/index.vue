@@ -47,7 +47,7 @@ useHead({
         height="1080"
         fetchpriority="high"
         decoding="async"
-        class="absolute inset-0 h-full w-full object-cover object-right lg:object-center pointer-events-none"
+        class="hero-image-enter absolute inset-0 h-full w-full object-cover object-right lg:object-center pointer-events-none"
       />
 
       <div
@@ -72,17 +72,17 @@ useHead({
         <div
           class="w-full max-w-md lg:max-w-[380px] xl:max-w-[450px] text-start"
         >
-          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">
+          <h1 class="hero-copy-enter-1 text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">
             {{ heroTitle }}
           </h1>
 
-          <p class="mt-4 text-xs sm:text-sm lg:text-base text-[#FAF8F5]/95 leading-relaxed max-w-md">
+          <p class="hero-copy-enter-2 mt-4 text-xs sm:text-sm lg:text-base text-[#FAF8F5]/95 leading-relaxed max-w-md">
             {{ heroSubtitle }}
           </p>
 
           <p
             v-if="cmsStore.restaurantStatus"
-            class="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-white/90"
+            class="hero-copy-enter-3 mt-4 inline-flex items-center gap-2 text-xs font-semibold text-white/90"
           >
             <Clock :size="14" aria-hidden="true" class="text-[var(--color-accent-yellow)] shrink-0" />
             <span v-if="cmsStore.isOpen">

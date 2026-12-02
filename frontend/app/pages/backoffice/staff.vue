@@ -42,6 +42,9 @@ const form = reactive({
 const passwordForm = reactive({ new_password: '' })
 
 const isEditing = computed(() => editingId.value !== null)
+const isEditingSelf = computed(
+  () => editingId.value !== null && editingId.value === backofficeStore.staff?.id
+)
 
 useDialogLightDismiss(formDialogRef, () => {
   void closeFormDialog()
@@ -105,11 +108,11 @@ async function handleSubmit() {
   saving.value = true
   try {
     if (isEditing.value && editingId.value !== null) {
-      const payload: StaffUpdatePayload = {
-        full_name: form.full_name.trim(),
-        staff_role: form.staff_role,
-        is_active: form.is_active,
-        is_blocked: form.is_blocked,
+      const payload: StaffUpdatePayload = { full_name: form.full_name.trim() }
+      if (!isEditingSelf.value) {
+        payload.staff_role = form.staff_role
+        payload.is_active = form.is_active
+        payload.is_blocked = form.is_blocked
       }
       await backofficeApi.staff.update(editingId.value, payload)
       toast.success('اطلاعات کارمند به‌روزرسانی شد')
@@ -351,15 +354,19 @@ useHead({
           <select
             id="staff-role"
             v-model="form.staff_role"
-            class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm"
+            :disabled="isEditingSelf"
+            class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm disabled:opacity-60"
           >
             <option v-for="role in roleOptions" :key="role" :value="role">
               {{ roleLabels[role] }}
             </option>
           </select>
+          <p v-if="isEditingSelf" class="mt-1 text-[11px] text-[#737373]">
+            نقش و وضعیت دسترسی حساب خودتان قابل تغییر نیست.
+          </p>
         </div>
 
-        <div v-if="isEditing" class="flex flex-wrap gap-4">
+        <div v-if="isEditing && !isEditingSelf" class="flex flex-wrap gap-4">
           <label class="flex items-center gap-2 text-xs font-semibold text-[#525252]">
             <input v-model="form.is_active" type="checkbox" class="h-4 w-4 accent-[#C81E1E]" />
             <span>فعال</span>

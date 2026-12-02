@@ -10,6 +10,7 @@ import AnnouncementBar from '~/components/AnnouncementBar.vue'
 import TheHeader from '~/components/TheHeader.vue'
 import FloatingCartPill from '~/components/FloatingCartPill.vue'
 import BackofficeShell from '~/components/backoffice/BackofficeShell.vue'
+import ReceiptToast from '~/components/ui/ReceiptToast.vue'
 
 const TheFooter = defineAsyncComponent(() => import('~/components/TheFooter.vue'))
 const CartDrawer = defineAsyncComponent(() => import('~/components/CartDrawer.vue'))
@@ -101,6 +102,8 @@ onMounted(async () => {
       <ProductDetailModal />
       <AuthModal />
     </template>
+
+    <ReceiptToast />
 
     <Toaster
       position="bottom-left"

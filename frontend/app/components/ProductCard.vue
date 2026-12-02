@@ -5,6 +5,7 @@ import { toast } from 'vue-sonner'
 import type { ProductSummaryPublic } from '~/types'
 import { useMenuStore } from '~/stores/menu'
 import { useCartStore } from '~/stores/cart'
+import { useReceiptStore } from '~/stores/receipt'
 import { useFavoritesStore } from '~/stores/favorites'
 import { usePersian } from '~/composables/usePersian'
 import { storefrontApi } from '~/services/api'
@@ -17,6 +18,7 @@ const props = defineProps<{
 
 const menuStore = useMenuStore()
 const cartStore = useCartStore()
+const receiptStore = useReceiptStore()
 const favoritesStore = useFavoritesStore()
 const { toPersianDigits, formatToman } = usePersian()
 
@@ -62,11 +64,11 @@ const handleQuickAdd = async (e: MouseEvent) => {
       return
     }
     cartStore.addItem(detail, 1, [])
-    toast.success(`${detail.name} به سبد خرید اضافه شد`, {
-      action: {
-        label: 'مشاهده سبد',
-        onClick: () => cartStore.openCart(),
-      },
+    receiptStore.print({
+      title: detail.name,
+      detail: `${toPersianDigits(1)} عدد`,
+      figure: formatToman(detail.price),
+      action: { label: 'مشاهده سبد', target: 'cart' },
     })
   } catch (err: any) {
     toast.error(err?.message || 'امکان افزودن محصول وجود ندارد')

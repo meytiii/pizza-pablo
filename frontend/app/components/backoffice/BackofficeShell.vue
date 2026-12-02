@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   BarChart3,
   ChefHat,
@@ -16,13 +16,15 @@ import {
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { resetMockEnvironment } from '~/services/mockDatabase'
+import { backofficeApi, subscribeOrderStream } from '~/services/api'
 import { runBackofficeReload } from '~/composables/useBackofficeReload'
 import { useAuthStore } from '~/stores/auth'
 import { useBackofficeStore } from '~/stores/backoffice'
 import { useCmsStore } from '~/stores/cms'
 import { useMenuStore } from '~/stores/menu'
+import { useReceiptStore } from '~/stores/receipt'
 import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
-import type { StaffRole } from '~/types'
+import type { DeliveryType, StaffRole } from '~/types'
 
 defineProps<{
   title: string
@@ -35,9 +37,11 @@ const backofficeStore = useBackofficeStore()
 const cmsStore = useCmsStore()
 const authStore = useAuthStore()
 const menuStore = useMenuStore()
-const { toPersianDigits } = usePersian()
+const receiptStore = useReceiptStore()
+const { toPersianDigits, formatToman } = usePersian()
 
 const resetting = ref(false)
+let unsubscribeOrders: (() => void) | null = null
 
 const navItems: Array<{
   to: string
@@ -111,11 +115,48 @@ watch(
   }
 )
 
+const deliveryLabels: Record<DeliveryType, string> = {
+  DELIVERY: 'ارسال پیک',
+  PICKUP: 'تحویل حضوری',
+}
+
+async function printNewOrderReceipt(orderId: number, dailyNumber?: number | null) {
+  try {
+    const order = await backofficeApi.orders.getOrder(orderId)
+    receiptStore.print({
+      key: `order-${order.id}`,
+      title: `سفارش تازه #${toPersianDigits(order.daily_number ?? order.id)}`,
+      detail: `${deliveryLabels[order.delivery_type]} • ${toPersianDigits(order.delivery_recipient_phone)}`,
+      figure: formatToman(order.total_amount),
+      action: { label: 'مشاهده سفارش‌ها', target: 'orders' },
+    })
+  } catch {
+    receiptStore.print({
+      key: `order-${orderId}`,
+      title: `سفارش تازه #${toPersianDigits(dailyNumber ?? orderId)}`,
+      detail: 'سفارش تازه‌ای ثبت شد',
+      action: { label: 'مشاهده سفارش‌ها', target: 'orders' },
+    })
+  }
+}
+
 onMounted(async () => {
   await Promise.all([backofficeStore.hydrateSession(), cmsStore.fetchAll()])
   if (!backofficeStore.isAuthenticated) {
     await router.replace('/backoffice/login')
+    return
   }
+  unsubscribeOrders = subscribeOrderStream(event => {
+    if (!backofficeStore.isAuthenticated) return
+    if (event.event_type === 'order.payment_verified') {
+      void printNewOrderReceipt(event.order_id, event.daily_number)
+    }
+  })
+})
+
+onUnmounted(() => {
+  unsubscribeOrders?.()
+  unsubscribeOrders = null
 })
 </script>
 

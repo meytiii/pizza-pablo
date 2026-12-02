@@ -8,8 +8,8 @@ import {
   Clock,
   AlertTriangle,
 } from 'lucide-vue-next'
-import { toast } from 'vue-sonner'
 import { useCartStore } from '~/stores/cart'
+import { useReceiptStore } from '~/stores/receipt'
 import { useMenuStore } from '~/stores/menu'
 import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
@@ -20,6 +20,7 @@ import LazyImage from '~/components/ui/LazyImage.vue'
 import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
 
 const cartStore = useCartStore()
+const receiptStore = useReceiptStore()
 const menuStore = useMenuStore()
 const cmsStore = useCmsStore()
 const { toPersianDigits, formatToman } = usePersian()
@@ -58,7 +59,11 @@ const addUpsellItem = (item: UpsellProductPublic) => {
     1,
     []
   )
-  toast.success(`${item.name} به سبد خرید اضافه شد`)
+  receiptStore.print({
+    title: item.name,
+    detail: `${toPersianDigits(1)} عدد`,
+    figure: formatToman(item.price),
+  })
 }
 
 const goToCheckout = () => {

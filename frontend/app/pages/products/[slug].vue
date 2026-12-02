@@ -4,6 +4,7 @@ import { ArrowRight, Plus, Minus, Clock, Heart } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { storefrontApi } from '~/services/api'
 import { useCartStore } from '~/stores/cart'
+import { useReceiptStore } from '~/stores/receipt'
 import { useFavoritesStore } from '~/stores/favorites'
 import { usePersian } from '~/composables/usePersian'
 import type { CartItemAddOn, ProductAddOnPublic, ProductDetailPublic } from '~/types'
@@ -13,6 +14,7 @@ import ProductDetailSkeleton from '~/components/skeletons/ProductDetailSkeleton.
 
 const route = useRoute()
 const cartStore = useCartStore()
+const receiptStore = useReceiptStore()
 const favoritesStore = useFavoritesStore()
 const { toPersianDigits, formatToman } = usePersian()
 
@@ -103,11 +105,18 @@ const totalPrice = computed(() => {
 const handleAddToCart = () => {
   if (!product.value || !isAvailable.value) return
   cartStore.addItem(product.value, quantity.value, selectedAddonsList.value)
-  toast.success(`${product.value.name} به سبد خرید اضافه شد`, {
-    action: {
-      label: 'مشاهده سبد',
-      onClick: () => cartStore.openCart(),
-    },
+  receiptStore.print({
+    title: product.value.name,
+    detail: [
+      `${toPersianDigits(quantity.value)} عدد`,
+      selectedAddonsList.value.length > 0
+        ? `${toPersianDigits(selectedAddonsList.value.length)} افزودنی`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' • '),
+    figure: formatToman(totalPrice.value),
+    action: { label: 'مشاهده سبد', target: 'cart' },
   })
 }
 

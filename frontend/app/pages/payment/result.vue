@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { CheckCircle2, XCircle, RefreshCw, ArrowLeft } from 'lucide-vue-next'
+import { CheckCircle2, XCircle, RefreshCw } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { storefrontApi } from '~/services/api'
 import { MockApiError } from '~/services/mockDatabase'
@@ -9,6 +9,7 @@ import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
 import type { OrderRead, PaymentPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
 
 const route = useRoute()
@@ -147,16 +148,13 @@ useHead({
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3 pt-2">
-          <GooeyButton
+          <ArrowFillButton
             v-if="order"
-            variant="primary"
             size="md"
+            btn-text="پیگیری زنده سفارش"
             class="flex-1"
             @click="navigateTo(`/orders/${order.id}`)"
-          >
-            <span>پیگیری زنده سفارش</span>
-            <ArrowLeft :size="16" aria-hidden="true" class="icon-directional" />
-          </GooeyButton>
+          />
 
           <NuxtLink
             to="/menu"

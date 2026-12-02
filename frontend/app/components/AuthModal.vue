@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
-import { X, Phone, RefreshCw, ArrowLeft } from 'lucide-vue-next'
+import { X, Phone, RefreshCw } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useAuthStore } from '~/stores/auth'
 import { usePersian } from '~/composables/usePersian'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import OtpInput from '~/components/ui/OtpInput.vue'
 
 const authStore = useAuthStore()
@@ -200,16 +201,13 @@ const handleVerifyOtp = async () => {
             </p>
           </div>
 
-          <GooeyButton
+          <ArrowFillButton
             type="submit"
-            variant="primary"
             size="md"
+            block
             :disabled="isSubmitting"
-            class="w-full"
-          >
-            <span>{{ isSubmitting ? 'در حال ارسال کد...' : 'ارسال کد تایید' }}</span>
-            <ArrowLeft :size="16" aria-hidden="true" class="icon-directional" />
-          </GooeyButton>
+            :btn-text="isSubmitting ? 'در حال ارسال کد...' : 'ارسال کد تایید'"
+          />
         </form>
 
         <form v-else @submit.prevent="handleVerifyOtp" class="space-y-4">

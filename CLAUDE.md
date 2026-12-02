@@ -115,12 +115,14 @@ Degree counts are from the graph — higher means more of the codebase depends o
 | Catalog, filters, search | frontend `app/stores/menu.ts` ↔ backend `apps/catalog/` |
 | Modal/drawer behaviour | frontend `app/composables/useDialogControl.ts` |
 | Any dropdown, select, picker menu | frontend `app/components/ui/AnimatedDropdown.vue` — the only permitted dropdown |
+| Any button with an arrow (CTA) | frontend `app/components/ui/ArrowFillButton.vue` — the only permitted arrow button |
 
 ## Conventions that are easy to get wrong
 
 - **RTL is global** on the frontend (`dir="rtl"` in `nuxt.config.ts`). Use logical CSS properties, never hardcoded `left`/`right` spacing.
 - **Never format numbers or dates inline** in the frontend — go through `usePersian` for fa-IR digits, currency and Jalali dates.
 - **Every dropdown is `AnimatedDropdown`** (`frontend/app/components/ui/AnimatedDropdown.vue`). No native `<select>`, no hand-rolled option lists, no second dropdown component. It owns teleporting to `body`, viewport flipping, keyboard navigation, Escape, click-outside, focus return and RTL alignment — `v-model` plus `@change` replace `<select>` semantics, so move any native `required` into the submit handler. Pass `:teleport="false"` only inside a popup that handles its own outside clicks (`DatePicker.vue`).
+- **Every arrow CTA is `ArrowFillButton`** (`frontend/app/components/ui/ArrowFillButton.vue`). No arrow icon inside `GooeyButton`, no hand-rolled pill with a trailing arrow. It owns the circle-to-pill fill, `clip-path` label reveal, two-arrow slide, RTL mirroring, touch press state and reduced-motion fallback. Sizes are `xs`/`sm`/`md`/`lg`; `to`/`href` switch it to `NuxtLink`/`<a>`. Back-navigation links and inline chevrons stay plain.
 - **`~/utils/cn` and `~/lib/utils` both export `cn`.** Prefer `~/utils/cn`.
 - **`/products` and `/menu` render the same page** — `pages/products/index.vue` re-exports `pages/menu.vue`.
 - **Layering leak in the frontend:** `pages/account.vue`, `pages/payment/result.vue` and `BackofficeShell.vue` import `services/mockDatabase.ts` directly instead of going through `api.ts`.

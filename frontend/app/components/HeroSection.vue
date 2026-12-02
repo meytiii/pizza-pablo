@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Flame, ArrowLeft, Star } from 'lucide-vue-next'
+import { Flame, Star } from 'lucide-vue-next'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 
 const { toPersianDigits } = usePersian()
 
@@ -51,16 +52,13 @@ const scrollToReservation = () => {
 
           
           <div class="flex flex-wrap items-center gap-3.5 pt-2 w-full sm:w-auto">
-            <GooeyButton
-              variant="primary"
+            <ArrowFillButton
               size="lg"
+              btn-text="مشاهده منو و سفارش"
               class="w-full sm:w-auto"
               aria-label="مشاهده منو و سفارش آنلاین"
               @click="scrollToMenu"
-            >
-              <span>مشاهده منو و سفارش</span>
-              <ArrowLeft :size="16" class="fine-hover-shift-end transition-transform duration-150 ease-[var(--ease-out)] icon-directional" />
-            </GooeyButton>
+            />
 
             <GooeyButton
               variant="secondary"

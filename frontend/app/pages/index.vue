@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowLeft, Clock } from 'lucide-vue-next'
+import { Clock } from 'lucide-vue-next'
 import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import NimbuMirchi from '~/components/ui/NimbuMirchi.vue'
 
 const cmsStore = useCmsStore()
@@ -94,18 +95,13 @@ useHead({
           </p>
 
           <div class="mt-6 sm:mt-7 flex flex-wrap items-center gap-3 pt-1">
-            <GooeyButton
-              variant="primary"
+            <ArrowFillButton
               size="lg"
+              :btn-text="ctaText"
               class="hero-btn-enter-1 shadow-[0_4px_16px_rgba(200,30,30,0.32)]"
               :aria-label="ctaText"
               @click="navigateTo(ctaLink)"
-            >
-              <span>{{ ctaText }}</span>
-              <span class="fine-hover-shift-end inline-flex items-center transition-transform duration-200 ease-[var(--ease-out)] will-change-transform">
-                <ArrowLeft :size="16" aria-hidden="true" class="icon-directional" />
-              </span>
-            </GooeyButton>
+            />
 
             <GooeyButton
               v-if="cmsStore.luckyWheelSection?.is_active !== false"

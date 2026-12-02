@@ -5,7 +5,6 @@ import {
   Plus,
   Minus,
   Trash2,
-  ArrowLeft,
   Clock,
   AlertTriangle,
 } from 'lucide-vue-next'
@@ -16,6 +15,7 @@ import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
 import type { UpsellProductPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
 import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
 
@@ -306,16 +306,14 @@ const goToCheckout = () => {
           </span>
         </div>
 
-        <GooeyButton
-          variant="primary"
+        <ArrowFillButton
           size="lg"
+          block
+          btn-text="ادامه و انتخاب روش تحویل"
           aria-label="ادامه و تکمیل سفارش"
-          class="mt-3 w-full"
+          class="mt-3"
           @click="goToCheckout"
-        >
-          <span>ادامه و انتخاب روش تحویل</span>
-          <ArrowLeft :size="18" aria-hidden="true" class="icon-directional" />
-        </GooeyButton>
+        />
       </div>
     </aside>
   </Transition>

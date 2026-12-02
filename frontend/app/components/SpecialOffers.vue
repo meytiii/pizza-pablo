@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowLeft } from 'lucide-vue-next'
 import { useMenuStore } from '~/stores/menu'
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import ProductCard from '~/components/ProductCard.vue'
 import ProductCardSkeleton from '~/components/skeletons/ProductCardSkeleton.vue'
 
@@ -29,13 +29,17 @@ const isInitialLoading = computed(() => menuStore.menuLoading && !menuStore.menu
           </p>
         </div>
 
-        <a
+        <ArrowFillButton
+          size="sm"
           href="#menu"
-          class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[var(--color-accent-yellow)] hover:underline"
-        >
-          <span>مشاهده همه موارد منو</span>
-          <ArrowLeft :size="16" aria-hidden="true" class="icon-directional" />
-        </a>
+          btn-text="مشاهده همه موارد منو"
+          bg-color="var(--color-accent-yellow)"
+          text-color="var(--color-brand-black)"
+          fill-bg-color="var(--color-brand-black)"
+          fill-text-color="var(--color-accent-yellow)"
+          hover-fill-bg-color="var(--color-brand-black)"
+          hover-fill-text-color="var(--color-accent-yellow)"
+        />
       </div>
 
       <div

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
-import { ReceiptText, ArrowLeft, User, RefreshCw, RotateCcw } from 'lucide-vue-next'
+import { ReceiptText, User, RefreshCw, RotateCcw } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { storefrontApi } from '~/services/api'
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
 import { usePersian } from '~/composables/usePersian'
@@ -237,13 +238,11 @@ useHead({
                 <RotateCcw :size="13" aria-hidden="true" />
                 <span>{{ reorderingOrderId === order.id ? 'در حال افزودن...' : 'سفارش مجدد' }}</span>
               </button>
-              <NuxtLink
+              <ArrowFillButton
+                size="xs"
                 :to="`/orders/${order.id}`"
-                class="touch-target inline-flex items-center gap-1 rounded-full bg-[var(--color-brand-red)] px-4 py-1.5 font-bold text-white hover:bg-[var(--color-brand-red-deep)]"
-              >
-                <span>پیگیری و جزئیات</span>
-                <ArrowLeft :size="14" aria-hidden="true" class="icon-directional" />
-              </NuxtLink>
+                btn-text="پیگیری و جزئیات"
+              />
             </div>
           </div>
         </article>

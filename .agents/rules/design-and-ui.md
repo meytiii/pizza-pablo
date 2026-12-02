@@ -52,3 +52,20 @@ import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 - **Built in, never reimplemented:** teleport to `body`, flipping above the trigger when space is short, viewport clamping, staggered item entry, keyboard navigation, Escape, click-outside, focus return and RTL-aware panel alignment.
 - **Constraints:** Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (`DatePicker.vue`). Keep `<label for="...">` working by passing the same `id`. Native `required` no longer applies, so validate in the submit handler. Sizing overrides go through `class` and merge via `tailwind-merge`.
 
+## 5. Arrow Buttons — One Component, No Exceptions
+
+Any task that adds, edits or touches a call-to-action containing an arrow must use `frontend/app/components/ui/ArrowFillButton.vue`. Never place an `ArrowLeft`/`ArrowRight` inside `GooeyButton` or any other button, and never hand-roll a pill with a trailing arrow.
+
+```vue
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
+
+<ArrowFillButton size="lg" btn-text="مشاهده منو" @click="navigateTo('/menu')" />
+
+<ArrowFillButton size="sm" :to="`/orders/${order.id}`" btn-text="پیگیری و جزئیات" />
+```
+
+- **Contract:** `btnText` or the default slot supplies the label. `to` renders `NuxtLink`, `href` renders `<a>`, neither renders `<button>` with `type`, `disabled` and `@click`. `size`: `xs`, `sm`, `md`, `lg`. `block` fills the width. `bgColor`, `textColor`, `borderColor`, `fillBgColor`, `fillTextColor`, `hoverFillBgColor`, `hoverFillTextColor`, `arrowColor`, `hoverArrowColor` override the palette; `animationDuration` (ms, default `450`) tunes the fill.
+- **Built in, never reimplemented:** the circle-to-pill fill, the `clip-path` label reveal, the two-arrow slide swap, RTL mirroring via `inset-inline-end` plus `scaleX(-1)`, touch press feedback, the focus ring, and the `prefers-reduced-motion` fallback.
+- **When to use:** primary and secondary CTAs, hero calls to action, submit buttons and card action pills. Back-navigation links, inline chevrons in list rows and icon-only controls keep their plain link or icon treatment — do not wrap them.
+- **Constraints:** geometry flows from CSS custom properties, so choose a `size` and pass layout classes only — never hardcoded height, padding or font size. Keep a real `aria-label` when the visible label is shortened.
+

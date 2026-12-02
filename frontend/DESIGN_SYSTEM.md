@@ -348,6 +348,32 @@ The single implementation is `app/components/ui/AnimatedDropdown.vue`. No native
 | **Form integration** | `v-model` holds the selected `value` and `v-model.number` coerces; `@change` mirrors native change semantics. Pass the original `id` so `<label for="...">` keeps working, and move native `required` validation into the submit handler. |
 | **Nested popups** | Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (see `DatePicker.vue`). |
 
+### 6.12. Arrow Fill Buttons
+The single implementation is `app/components/ui/ArrowFillButton.vue`. Every call-to-action that carries an arrow uses it — never put an `ArrowLeft`/`ArrowRight` inside `GooeyButton`, and never hand-roll a pill with a trailing arrow.
+
+```vue
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
+
+<ArrowFillButton
+  size="lg"
+  btn-text="مشاهده منو"
+  aria-label="مشاهده منو و سفارش آنلاین"
+  @click="scrollToMenu"
+/>
+```
+
+| Aspect | Specification |
+| :--- | :--- |
+| **Anatomy** | Pill with the label and a filled circle at the inline end holding the arrow. The circle is `--af-fill-bg`, the arrow `--af-fill-text`. |
+| **Hover** | The circle expands to fill the pill over `450ms` `cubic-bezier(0.785, 0.135, 0.15, 0.86)`; the label cross-fades to `--af-fill-text-hover` through a `clip-path` reveal while the arrow swaps to an incoming copy sliding in from the inline start. Hover is gated behind `@media (hover: hover) and (pointer: fine)`. |
+| **Touch** | Non-mouse pointers run the same fill through `data-pressed`, released `animationDuration` ms after `pointerup`. |
+| **Sizes** | `xs` (`2rem`, `11px`, card action rows), `sm` (`2.75rem`, `12px`, secondary CTAs), `md` (`3.25rem`, `15px`, default), `lg` (`3.5rem`, `16px`, hero CTAs). |
+| **Render target** | `<NuxtLink>` with `to`, `<a>` with `href`, otherwise `<button>` with `type`, `disabled` and `@click`. |
+| **Colors** | `bgColor`, `textColor`, `borderColor`, `fillBgColor`, `fillTextColor`, `hoverFillBgColor`, `hoverFillTextColor`, `arrowColor`, `hoverArrowColor`; the defaults are brand red with a white circle. |
+| **RTL** | The circle sits at `inset-inline-end`; the arrow glyph and its slide animation are mirrored with `scaleX(-1)` under `:dir(rtl)`, so one `ArrowRight` source renders as a forward-pointing left arrow in Persian. |
+| **Accessibility** | `aria-label` passes through, `:focus-visible` renders the 2px brand-red ring, and `prefers-reduced-motion` disables every transition. |
+| **Scope** | Primary/secondary CTAs, hero buttons, submit buttons and card action pills. Back-navigation links, inline list chevrons and icon-only controls keep their plain treatment. |
+
 ---
 
 ## 7. Interaction & Motion Design
@@ -674,6 +700,7 @@ The complete frontend implementation stack is:
 - **DON'T** allow English or Latin digits in customer-facing menu prices.
 - **DON'T** use abrupt linear animations or disorienting page transitions.
 - **DON'T** use native `<select>` elements or hand-rolled dropdown/option markup.
+- **DON'T** hand-roll a button with an arrow icon — every arrow CTA is `ArrowFillButton`.
 
 ---
 
@@ -690,6 +717,7 @@ Before committing any frontend code or component modification, verify compliance
 - [ ] **Touch Targets:** Are all mobile buttons and interactive controls at least 44×44px in size?
 - [ ] **Focus Rings:** Does keyboard navigation reveal a clean `2px solid #C81E1E` focus ring?
 - [ ] **Dropdowns:** Is every dropdown, select and option list built with `AnimatedDropdown` rather than a native `<select>` or hand-rolled markup?
+- [ ] **Arrow Buttons:** Is every CTA that shows an arrow built with `ArrowFillButton` rather than an arrow icon inside `GooeyButton` or custom markup?
 - [ ] **Contrast:** Does text meet or exceed the 4.5:1 WCAG AA contrast threshold against its background?
 - [ ] **Motion & Feedback:** Are state changes accompanied by crisp, purposeful spring micro-interactions without violating `prefers-reduced-motion`?
 - [ ] **Empty & Error States:** Are error messages, empty cart states, and loading skeletons accounted for?

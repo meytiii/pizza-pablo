@@ -133,6 +133,38 @@ import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 - Keep the page's `<label for="...">` working by passing the same `id`. Native `required` no longer applies; validate in the submit handler.
 - Sizing overrides go through `class` and merge via `tailwind-merge`.
 
+### 3.5. Arrow Buttons
+
+> [!IMPORTANT]
+> **Every call-to-action that shows an arrow is `app/components/ui/ArrowFillButton.vue`.** Never put `ArrowLeft`/`ArrowRight` inside `GooeyButton`, and never hand-roll a pill with a trailing arrow. This applies to every new CTA that needs an arrow, anywhere in the storefront or backoffice.
+
+```vue
+import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
+
+<ArrowFillButton
+  size="lg"
+  btn-text="مشاهده منو"
+  aria-label="مشاهده منو و سفارش آنلاین"
+  @click="scrollToMenu"
+/>
+```
+
+| Prop | Use |
+| --- | --- |
+| `btnText` / default slot | Button label |
+| `to` / `href` | Render `NuxtLink` / `<a>`; omit both to render a `<button>` |
+| `type`, `disabled` | Button-only attributes |
+| `size` | `xs` (card action rows), `sm`, `md` (default), `lg` (hero) |
+| `block` | Full width |
+| `bgColor`, `textColor`, `borderColor` | Surface and label colors |
+| `fillBgColor`, `fillTextColor`, `hoverFillBgColor`, `hoverFillTextColor` | Circle and hover-fill colors |
+| `arrowColor`, `hoverArrowColor` | Arrow colors; default to the fill text colors |
+| `animationDuration` | Fill duration in ms, default `450` |
+
+- The fill-on-hover choreography, `clip-path` label reveal, two-arrow slide, RTL mirroring, touch press state, focus ring and reduced-motion fallback are built in — do not reimplement them.
+- Use it for primary/secondary CTAs, hero buttons, submit buttons and card action pills. Back-navigation links, inline list chevrons and icon-only controls stay plain.
+- Geometry flows from CSS custom properties: pick a `size` and pass layout classes only, never hardcoded height, padding or font size.
+
 ---
 
 ## 4. Anti-Slop & Professional Craft Standards

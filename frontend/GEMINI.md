@@ -91,27 +91,6 @@ If a user prompt or task requires a pattern not explicitly covered or seemingly 
 - **Behaviour:** The panel teleports to `body`, flips above the trigger when space is short, clamps to the viewport, and already handles keyboard navigation, Escape, click-outside, focus return and RTL alignment. Do not reimplement them.
 - **Constraints:** Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (`DatePicker.vue`). Keep `<label for="...">` working by passing the same `id`; native `required` no longer applies, so validate in the submit handler. Sizing overrides go through `class` and merge via `tailwind-merge`.
 
-### 3.5. Search Bars
-- **Single Component Rule:** Every search field is `app/components/ui/ExpandableSearchBar.vue`. Never hand-roll a search input, never add a competing search component, and never leave a permanently expanded search field on a page.
-- **Usage:**
-  ```vue
-  import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
-
-  <ExpandableSearchBar
-    v-model="filters.search"
-    expand-direction="left"
-    :width="300"
-    variant="soft"
-    placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
-    label="جستجوی سفارش"
-    @search="fetchOrders(true)"
-  />
-  ```
-- **Contract:** a `40px` circular `Search` trigger expands into a `h-10` pill with the input and a submit icon. `v-model` is optional — without it the bar manages and clears its own value on close. `@search` emits the trimmed value on Enter or the submit icon; `update:modelValue`, `open` and `close` are also available.
-- **Props:** `expandDirection` (`left` default — the correct direction for this RTL product; physical, not logical), `width` (default `280`), `variant` (`light`, `soft` for `#F3F1ED` backoffice fields, `dark` for the storefront header), `placeholder`, `label`, `defaultOpen`, `disabled`.
-- **Behaviour:** the expand transition, auto-focus, click-outside dismissal, Escape with focus return, Enter submission, `inert` on the collapsed panel, inner icon mirroring, viewport clamping and `prefers-reduced-motion` are built in. Do not reimplement them.
-- **Forms:** the component renders no `<form>`, so it nests safely inside an existing filter form. Enter emits `search` and never submits the surrounding form — call the fetch from `@search`. In the header, `@search` calls `uiStore.openSearch(query)` to seed `SearchModal.vue`.
-
 ---
 
 ## 4. Anti-Slop & Professional Craft Standards

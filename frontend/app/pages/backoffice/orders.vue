@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Eye, Wallet } from 'lucide-vue-next'
+import { Eye, Search, Wallet } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
-import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
@@ -295,16 +294,18 @@ useHead({
           class="grid gap-3 rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
           @submit.prevent="fetchOrders(true)"
         >
-          <div class="lg:col-span-2 pt-5">
-            <ExpandableSearchBar
-              v-model="filters.search"
-              expand-direction="left"
-              :width="300"
-              variant="soft"
-              placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
-              label="جستجوی سفارش"
-              @search="fetchOrders(true)"
-            />
+          <div class="lg:col-span-2">
+            <label for="ord-search" class="mb-1 block text-xs font-semibold text-[#525252]">جستجو</label>
+            <div class="relative">
+              <input
+                id="ord-search"
+                v-model="filters.search"
+                type="search"
+                placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-2.5 ps-3 pe-9 text-sm"
+              />
+              <Search class="pointer-events-none absolute top-3 end-3 h-4 w-4 text-[#525252]" />
+            </div>
           </div>
 
           <div>

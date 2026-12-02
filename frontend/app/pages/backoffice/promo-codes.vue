@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { Pencil, Plus, Tag, Trash2 } from 'lucide-vue-next'
+import { Pencil, Plus, Search, Tag, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
-import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
@@ -242,16 +241,22 @@ useHead({
           class="flex flex-wrap items-end gap-3 rounded-3xl border border-[#E5E5E5] bg-white p-5 shadow-sm"
           @submit.prevent="loadPromoCodes"
         >
-          <ExpandableSearchBar
-            v-model="searchQuery"
-            expand-direction="left"
-            :width="240"
-            variant="soft"
-            dir="ltr"
-            placeholder="WELCOME20"
-            label="جستجوی کد تخفیف"
-            @search="loadPromoCodes()"
-          />
+          <div class="flex-1 min-w-[200px]">
+            <label for="promo-search" class="mb-1 block text-xs font-semibold text-[#525252]">
+              جستجوی کد
+            </label>
+            <div class="relative">
+              <Search class="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-[#525252]" />
+              <input
+                id="promo-search"
+                v-model="searchQuery"
+                type="search"
+                dir="ltr"
+                placeholder="WELCOME20"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-2.5 ps-9 pe-3 text-sm uppercase"
+              />
+            </div>
+          </div>
 
           <div>
             <label for="promo-status-filter" class="mb-1 block text-xs font-semibold text-[#525252]">

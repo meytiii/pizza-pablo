@@ -165,39 +165,6 @@ import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 - Use it for primary/secondary CTAs, hero buttons, submit buttons and card action pills. Back-navigation links, inline list chevrons and icon-only controls stay plain.
 - Geometry flows from CSS custom properties: pick a `size` and pass layout classes only, never hardcoded height, padding or font size.
 
-### 3.6. Search Bars
-
-> [!IMPORTANT]
-> **Every search field in the frontend is `app/components/ui/ExpandableSearchBar.vue`.** Never hand-roll a search input, never add a competing search component, and never leave a permanently expanded search field on a page. This covers header triggers, page-level search, and backoffice filter forms.
-
-```vue
-import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
-
-<ExpandableSearchBar
-  v-model="filters.search"
-  expand-direction="left"
-  :width="300"
-  variant="soft"
-  placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
-  label="جستجوی سفارش"
-  @search="fetchOrders(true)"
-/>
-```
-
-| Prop | Use |
-| --- | --- |
-| `v-model` | Optional controlled value; omit it for a self-managed field that clears when closed |
-| `expandDirection` | `left` (default, correct for RTL) or `right`; physical, not logical |
-| `width` | Expanded panel width in px, default `280` |
-| `variant` | `light` (light surfaces), `soft` (`#F3F1ED` backoffice fields), `dark` (storefront header) |
-| `placeholder`, `label` | Field placeholder and accessible name |
-| `defaultOpen`, `disabled` | Start expanded; disable the trigger |
-
-- **Events:** `search` carries the trimmed value on Enter or the submit icon; `update:modelValue` fires per keystroke; `open` / `close` report state changes.
-- **Built in, never reimplemented:** the collapse/expand transition, auto-focus, click-outside dismissal, Escape with focus return, Enter submission, `inert` on the collapsed panel, RTL-aware inner mirroring, viewport clamping and `prefers-reduced-motion` fallback.
-- **Forms:** the component renders no `<form>`, so it nests inside an existing filter form without nesting forms. Enter emits `search` and never submits the surrounding form — call the fetch from `@search`.
-- **Header use:** submitting the header bar calls `uiStore.openSearch(query)`, which seeds `SearchModal.vue`; do not bypass the modal.
-
 ---
 
 ## 4. Anti-Slop & Professional Craft Standards

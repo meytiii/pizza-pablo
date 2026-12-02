@@ -56,30 +56,6 @@ import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 - Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (`DatePicker.vue`).
 - Keep `<label for="...">` working by passing the same `id`. Native `required` no longer applies; validate in the submit handler. Sizing overrides go through `class` and merge via `tailwind-merge`.
 
-### 2.2. Search Bars — One Component, No Exceptions
-
-> [!IMPORTANT]
-> **Every search field is `frontend/app/components/ui/ExpandableSearchBar.vue`.** Never hand-roll a search input, never add a competing search component, and never leave a permanently expanded search field on a page. This covers header triggers, page-level search, and backoffice filter forms.
-
-```vue
-import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
-
-<ExpandableSearchBar
-  v-model="filters.search"
-  expand-direction="left"
-  :width="300"
-  variant="soft"
-  placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
-  label="جستجوی سفارش"
-  @search="fetchOrders(true)"
-/>
-```
-
-- A `40px` circular `Search` trigger expands into a `h-10` pill holding the input and a submit icon. `v-model` is optional — without it the bar manages and clears its own value on close. `@search` emits the trimmed value on Enter or the submit icon; `update:modelValue`, `open` and `close` are also emitted.
-- `expandDirection`: `left` (default, correct for RTL) or `right` — physical, not logical. `width` defaults to `280`. `variant`: `light`, `soft` (`#F3F1ED` backoffice fields), `dark` (storefront header). Also accepts `placeholder`, `label`, `defaultOpen`, `disabled`.
-- The expand transition, auto-focus, click-outside dismissal, Escape with focus return, Enter submission, `inert` on the collapsed panel, inner icon mirroring, viewport clamping and `prefers-reduced-motion` are built in — do not reimplement them.
-- The component renders no `<form>`, so it nests safely inside an existing filter form. Enter emits `search` and never submits the surrounding form — call the fetch from `@search`. In the header, `@search` calls `uiStore.openSearch(query)` to seed `SearchModal.vue`.
-
 ---
 
 ## 3. Automated Git Commit & Push Protocol

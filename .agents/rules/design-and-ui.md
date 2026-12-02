@@ -52,30 +52,6 @@ import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 - **Built in, never reimplemented:** teleport to `body`, flipping above the trigger when space is short, viewport clamping, staggered item entry, keyboard navigation, Escape, click-outside, focus return and RTL-aware panel alignment.
 - **Constraints:** Pass `:teleport="false"` only inside a popup that owns its own outside-click handling (`DatePicker.vue`). Keep `<label for="...">` working by passing the same `id`. Native `required` no longer applies, so validate in the submit handler. Sizing overrides go through `class` and merge via `tailwind-merge`.
 
-## 5. Search Bars — One Component, No Exceptions
-
-Every search field in the frontend is `frontend/app/components/ui/ExpandableSearchBar.vue`. Never hand-roll a search input, never add a competing search component, and never leave a permanently expanded search field on a page.
-
-```vue
-import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
-
-<ExpandableSearchBar
-  v-model="filters.search"
-  expand-direction="left"
-  :width="300"
-  variant="soft"
-  placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
-  label="جستجوی سفارش"
-  @search="fetchOrders(true)"
-/>
-```
-
-- **Contract:** a `40px` circular `Search` trigger expands into a `h-10` pill with the input and a submit icon. `v-model` is optional — without it the bar manages and clears its own value on close. `@search` emits the trimmed value on Enter or the submit icon; `update:modelValue`, `open` and `close` are also available.
-- **Props:** `expandDirection` (`left` default — the correct direction for this RTL product; physical, not logical), `width` (default `280`), `variant` (`light`, `soft` for `#F3F1ED` backoffice fields, `dark` for the storefront header), `placeholder`, `label`, `defaultOpen`, `disabled`.
-- **Built in, never reimplemented:** the expand transition (`220ms`/`160ms` `var(--ease-out)`, interruptible CSS, no keyframes), auto-focus, click-outside dismissal, Escape with focus return, Enter submission, `inert` on the collapsed panel, inner icon mirroring, viewport clamping and `prefers-reduced-motion`.
-- **Forms:** the component renders no `<form>`, so it nests safely inside an existing filter form. Enter emits `search` and never submits the surrounding form — call the fetch from `@search`.
-- **Header use:** submitting the header bar calls `uiStore.openSearch(query)`, which seeds `SearchModal.vue`. Do not bypass the modal.
-
 ## 5. Arrow Buttons — One Component, No Exceptions
 
 Any task that adds, edits or touches a call-to-action containing an arrow must use `frontend/app/components/ui/ArrowFillButton.vue`. Never place an `ArrowLeft`/`ArrowRight` inside `GooeyButton` or any other button, and never hand-roll a pill with a trailing arrow.

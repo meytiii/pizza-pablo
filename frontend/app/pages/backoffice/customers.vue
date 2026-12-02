@@ -6,6 +6,7 @@ import {
   Filter,
   Gift,
   MapPin,
+  Search,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -15,7 +16,6 @@ import {
 import { toast } from 'vue-sonner'
 import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
-import ExpandableSearchBar from '~/components/ui/ExpandableSearchBar.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { backofficeApi } from '~/services/api'
@@ -321,16 +321,18 @@ useHead({
       <div class="grid gap-6 lg:grid-cols-12">
         <section class="space-y-4 lg:col-span-5">
           <form class="space-y-3 rounded-2xl border border-[#E5E5E5] bg-white p-3.5" @submit.prevent="fetchCustomers">
-            <div class="flex flex-wrap items-center gap-2">
-              <ExpandableSearchBar
-                v-model="searchQuery"
-                expand-direction="left"
-                :width="300"
-                variant="soft"
-                placeholder="موبایل، نام یا کد اشتراک (مثلاً 1001)..."
-                label="جستجوی مشتری"
-                @search="fetchCustomers()"
-              />
+            <div class="flex flex-wrap gap-2">
+              <div class="relative min-w-44 flex-1">
+                <label for="crm-search" class="visually-hidden">جستجوی مشتری</label>
+                <input
+                  id="crm-search"
+                  v-model="searchQuery"
+                  type="search"
+                  placeholder="موبایل، نام یا کد اشتراک (مثلاً 1001)..."
+                  class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-2 ps-3 pe-9 text-sm"
+                />
+                <Search class="pointer-events-none absolute top-2.5 end-3 h-4 w-4 text-[#525252]" />
+              </div>
               <div>
                 <label for="crm-blocked-filter" class="visually-hidden">فیلتر وضعیت</label>
                 <AnimatedDropdown

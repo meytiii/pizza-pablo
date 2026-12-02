@@ -977,11 +977,11 @@ function requireAuthenticatedCustomer() {
 function requireStaffSession() {
   const auth = readMockAuthSession()
   if (!auth.staffId || !auth.csrfToken) {
-    throw new MockApiError(401, 'NOT_AUTHENTICATED', 'نشست مدیر معتبر نیست. لطفاً وارد شوید.')
+    throw new MockApiError(403, 'PERMISSION_DENIED', 'نشست مدیر معتبر نیست. لطفاً وارد شوید.')
   }
   const db = readMockDb()
   const staff = db.customers.find(c => c.id === auth.staffId)
-  if (!staff || !staff.is_staff || !staff.is_superuser || !staff.is_active || staff.is_blocked) {
+  if (!staff || !staff.is_staff || !staff.is_active || staff.is_blocked) {
     throw new MockApiError(403, 'PERMISSION_DENIED', 'شما مجوز دسترسی به پنل مدیریت را ندارید.')
   }
   return { db, staff, auth }
@@ -2543,7 +2543,7 @@ export const backofficeApi = {
       if (!user.is_active) {
         throw new MockApiError(403, 'ACCOUNT_INACTIVE', 'حساب کاربری غیرفعال است.')
       }
-      if (!user.is_staff || !user.is_superuser) {
+      if (!user.is_staff) {
         throw new MockApiError(403, 'NOT_STAFF', 'این حساب دسترسی پنل مدیریت ندارد.')
       }
       if (user.password !== payload.password) {
@@ -2655,10 +2655,12 @@ export const backofficeApi = {
         )
       }
       if (params.date_from) {
-        rows = rows.filter(o => o.created_at.slice(0, 10) >= params.date_from!)
+        const fromDay = params.date_from.slice(0, 10)
+        rows = rows.filter(o => o.created_at.slice(0, 10) >= fromDay)
       }
       if (params.date_to) {
-        rows = rows.filter(o => o.created_at.slice(0, 10) <= params.date_to!)
+        const toDay = params.date_to.slice(0, 10)
+        rows = rows.filter(o => o.created_at.slice(0, 10) <= toDay)
       }
       rows.sort((a, b) => b.created_at.localeCompare(a.created_at))
 
@@ -2752,14 +2754,14 @@ export const backofficeApi = {
       const { db } = requireStaffSession()
       const order = db.orders.find(o => o.id === orderId)
       if (!order) throw new MockApiError(404, 'ORDER_NOT_FOUND', 'سفارش یافت نشد.')
-      if (order.status !== 'PROCESSING' && order.status !== 'READY') {
-        throw new MockApiError(409, 'INVALID_ORDER_STATE', 'زمان آماده‌سازی فقط برای سفارش فعال قابل تغییر است.')
+      if ((order.status !== 'PROCESSING' && order.status !== 'READY') || !order.paid_at) {
+        throw new MockApiError(409, 'INVALID_ORDER_STATE', 'زمان آماده‌سازی فقط برای سفارش پرداخت‌شده فعال قابل تغییر است.')
       }
       if (prepTimeMinutes < 1) {
-        throw new MockApiError(422, 'VALIDATION_ERROR', 'زمان آماده‌سازی باید حداقل ۱ دقیقه باشد.')
+        throw new MockApiError(400, 'INVALID', 'زمان آماده‌سازی باید حداقل ۱ دقیقه باشد.')
       }
       order.prep_time_minutes = prepTimeMinutes
-      const anchor = order.paid_at ? new Date(order.paid_at) : new Date(order.created_at)
+      const anchor = new Date(order.paid_at)
       order.expected_ready_at = new Date(anchor.getTime() + prepTimeMinutes * 60_000).toISOString()
       const notification = createCustomerNotification(db, {
         customerId: order.customer_id,
@@ -2818,12 +2820,14 @@ export const backofficeApi = {
       if (order.payment_status !== 'AWAITING_REFUND') {
         throw new MockApiError(409, 'INVALID_ORDER_STATE', 'این سفارش در انتظار عودت وجه نیست.')
       }
-      if (!payload.card_number.trim() || !payload.tracking_code.trim()) {
-        throw new MockApiError(422, 'VALIDATION_ERROR', 'شماره کارت و کد پیگیری الزامی هستند.')
+      const cardNumber = payload.card_number.trim()
+      const trackingCode = payload.tracking_code.trim()
+      if (!cardNumber || !trackingCode || cardNumber.length > 32 || trackingCode.length > 64) {
+        throw new MockApiError(400, 'INVALID', 'شماره کارت (حداکثر ۳۲ کاراکتر) و کد پیگیری (حداکثر ۶۴ کاراکتر) الزامی هستند.')
       }
       order.payment_status = 'REFUNDED'
-      order.refund_card_number = payload.card_number.trim()
-      order.refund_tracking_code = payload.tracking_code.trim()
+      order.refund_card_number = cardNumber
+      order.refund_tracking_code = trackingCode
       order.refunded_at = new Date().toISOString()
       const refundNotification = createCustomerNotification(db, {
         customerId: order.customer_id,
@@ -2840,12 +2844,16 @@ export const backofficeApi = {
   },
 
   payments: {
-    async listOrderPayments(orderId: number): Promise<PaymentBackoffice[]> {
+    async listOrderPayments(
+      orderId: number,
+      params: { limit?: number; offset?: number } = {}
+    ): Promise<PaginatedResponse<PaymentBackoffice>> {
       await delayMock(60)
       const { db } = requireStaffSession()
-      return db.payments
+      const rows = db.payments
         .filter(p => p.order_id === orderId)
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      return paginateSlice(rows, params.limit ?? 20, params.offset ?? 0)
     },
   },
 
@@ -2947,8 +2955,9 @@ export const backofficeApi = {
       if (c.subscription_code) {
         throw new MockApiError(
           422,
-          'ALREADY_HAS_SUBSCRIPTION',
-          'این مشتری هم‌اکنون دارای کد اشتراک VIP است.'
+          'SUBSCRIPTION_ALREADY_ISSUED',
+          'این مشتری هم‌اکنون دارای کد اشتراک VIP است.',
+          { subscription_code: c.subscription_code }
         )
       }
       assignSubscriptionCodeToCustomer(db, c)
@@ -3028,7 +3037,7 @@ export const backofficeApi = {
       await delayMock(90)
       const { db } = requireStaffSession()
       if (db.categories.some(c => c.slug === payload.slug)) {
-        throw new MockApiError(422, 'VALIDATION_ERROR', 'این نامک (slug) قبلاً ثبت شده است.')
+        throw new MockApiError(422, 'SLUG_ALREADY_EXISTS', 'این نامک (slug) قبلاً ثبت شده است.')
       }
       const nowIso = new Date().toISOString()
       const created: CategoryAdmin = {
@@ -3056,7 +3065,7 @@ export const backofficeApi = {
       if (payload.name !== undefined) cat.name = payload.name.trim()
       if (payload.slug !== undefined) {
         if (db.categories.some(c => c.slug === payload.slug && c.id !== id)) {
-          throw new MockApiError(422, 'VALIDATION_ERROR', 'این نامک (slug) تکراری است.')
+          throw new MockApiError(422, 'SLUG_ALREADY_EXISTS', 'این نامک (slug) تکراری است.')
         }
         cat.slug = payload.slug.trim()
       }
@@ -3078,7 +3087,7 @@ export const backofficeApi = {
       await delayMock(70)
       const { db } = requireStaffSession()
       if (db.products.some(p => p.category.id === id)) {
-        throw new MockApiError(409, 'CATEGORY_HAS_PRODUCTS', 'این دسته‌بندی دارای محصول فعال است و قابل حذف نیست.')
+        throw new MockApiError(422, 'CATEGORY_HAS_PRODUCTS', 'این دسته‌بندی دارای محصول فعال است و قابل حذف نیست.')
       }
       const idx = db.categories.findIndex(c => c.id === id)
       if (idx === -1) throw new MockApiError(404, 'CATEGORY_NOT_FOUND', 'دسته‌بندی یافت نشد.')
@@ -3176,7 +3185,7 @@ export const backofficeApi = {
       const category = db.categories.find(c => c.id === payload.category_id)
       if (!category) throw new MockApiError(404, 'CATEGORY_NOT_FOUND', 'دسته‌بندی یافت نشد.')
       if (db.products.some(p => p.slug === payload.slug)) {
-        throw new MockApiError(422, 'VALIDATION_ERROR', 'این نامک محصول قبلاً ثبت شده است.')
+        throw new MockApiError(422, 'SLUG_ALREADY_EXISTS', 'این نامک محصول قبلاً ثبت شده است.')
       }
       if (
         payload.compare_at_price !== undefined &&
@@ -3241,7 +3250,7 @@ export const backofficeApi = {
       const nextCompare =
         payload.compare_at_price !== undefined ? payload.compare_at_price : product.compare_at_price
       if (nextCompare !== null && nextCompare !== undefined && nextCompare <= nextPrice) {
-        throw new MockApiError(422, 'VALIDATION_ERROR', 'قیمت قبل از تخفیف باید بیشتر از قیمت فروش باشد.')
+        throw new MockApiError(422, 'INVALID_PRICE', 'قیمت قبل از تخفیف باید بیشتر از قیمت فروش باشد.')
       }
 
       if (payload.category_id !== undefined) {
@@ -3252,7 +3261,7 @@ export const backofficeApi = {
       if (payload.name !== undefined) product.name = payload.name.trim()
       if (payload.slug !== undefined) {
         if (db.products.some(p => p.slug === payload.slug && p.id !== id)) {
-          throw new MockApiError(422, 'VALIDATION_ERROR', 'این نامک محصول قبلاً ثبت شده است.')
+          throw new MockApiError(422, 'SLUG_ALREADY_EXISTS', 'این نامک محصول قبلاً ثبت شده است.')
         }
         product.slug = payload.slug.trim()
       }
@@ -3395,7 +3404,7 @@ export const backofficeApi = {
       await delayMock(60)
       const { db } = requireStaffSession()
       const idx = db.mediaAssets.findIndex(m => m.id === id)
-      if (idx === -1) throw new MockApiError(404, 'MEDIA_NOT_FOUND', 'فایل رسانه‌ای یافت نشد.')
+      if (idx === -1) return
       db.mediaAssets.splice(idx, 1)
       writeMockDb(db)
     },
@@ -3712,13 +3721,27 @@ export const backofficeApi = {
   },
 
   rewards: {
-    async listTemplates(isActive?: boolean): Promise<RewardTemplateAdmin[]> {
+    async listTemplates(params: {
+      is_active?: boolean
+      search?: string
+      limit?: number
+      offset?: number
+    } = {}): Promise<PaginatedResponse<RewardTemplateAdmin>> {
       await delayMock(60)
       const { db } = requireStaffSession()
-      return db.rewardTemplates
-        .filter(t => !t.deleted_at && (isActive === undefined ? true : t.is_active === isActive))
+      const rows = db.rewardTemplates
+        .filter(t => {
+          if (t.deleted_at) return false
+          if (params.is_active !== undefined && t.is_active !== params.is_active) return false
+          if (params.search?.trim()) {
+            const q = params.search.trim().toLowerCase()
+            if (!t.title.toLowerCase().includes(q)) return false
+          }
+          return true
+        })
         .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
         .map(t => toRewardTemplateAdmin(db, t))
+      return paginateSlice(rows, params.limit ?? 20, params.offset ?? 0)
     },
 
     async createTemplate(payload: RewardTemplateWritePayload): Promise<RewardTemplateAdmin> {
@@ -3851,8 +3874,7 @@ export const backofficeApi = {
       if (days < 1) {
         throw new MockApiError(422, 'VALIDATION_ERROR', 'مدت اعتبار جایزه باید حداقل یک روز باشد.')
       }
-      const maxUses =
-        payload.max_uses !== undefined ? payload.max_uses : template.default_max_uses
+      const maxUses = payload.max_uses ?? template.default_max_uses
       if (maxUses !== null && maxUses < 1) {
         throw new MockApiError(422, 'VALIDATION_ERROR', 'حداکثر تعداد استفاده باید حداقل یک باشد.')
       }

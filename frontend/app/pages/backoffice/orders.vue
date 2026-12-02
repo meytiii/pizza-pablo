@@ -93,7 +93,7 @@ async function fetchOrders(resetOffset = false) {
       payment_status: filters.payment_status || undefined,
       delivery_type: filters.delivery_type || undefined,
       date_from: filters.date_from || undefined,
-      date_to: filters.date_to || undefined,
+      date_to: filters.date_to ? `${filters.date_to}T23:59:59+03:30` : undefined,
       limit: filters.limit,
       offset: filters.offset,
     })
@@ -131,7 +131,7 @@ async function openOrderDetail(orderId: number) {
       backofficeApi.payments.listOrderPayments(orderId),
     ])
     detailOrder.value = order
-    detailPayments.value = payments
+    detailPayments.value = payments.results
   } catch (err) {
     toast.error(err instanceof Error ? err.message : 'خطا در دریافت جزئیات سفارش')
     await closeDetailDialog()
@@ -151,7 +151,7 @@ async function refreshDetail(orderId: number) {
     backofficeApi.payments.listOrderPayments(orderId),
   ])
   detailOrder.value = order
-  detailPayments.value = payments
+  detailPayments.value = payments.results
   await fetchOrders(false)
 }
 
@@ -570,6 +570,7 @@ useHead({
                   id="refund-card"
                   v-model="refundForm.card_number"
                   type="text"
+                  maxlength="32"
                   dir="ltr"
                   required
                   placeholder="6037-9975-xxxx-xxxx"
@@ -582,6 +583,7 @@ useHead({
                   id="refund-trace"
                   v-model="refundForm.tracking_code"
                   type="text"
+                  maxlength="64"
                   dir="ltr"
                   required
                   placeholder="TR-998811"

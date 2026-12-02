@@ -98,11 +98,11 @@ async function loadData() {
   loading.value = true
   try {
     const [tpls, prods, custs] = await Promise.all([
-      backofficeApi.rewards.listTemplates(),
+      backofficeApi.rewards.listTemplates({ limit: 100 }),
       backofficeApi.catalog.listProducts({ limit: 200 }),
       backofficeApi.crm.listCustomers({ limit: 100 }),
     ])
-    templates.value = tpls
+    templates.value = tpls.results
     products.value = prods.results
     customers.value = custs.results
   } catch (err) {
@@ -742,7 +742,7 @@ useHead({
             <input id="af-days" v-model.number="assignForm.duration_days" type="number" min="1" dir="ltr" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-sm" />
           </div>
           <div>
-            <label for="af-uses" class="mb-1 block font-semibold">سقف استفاده (خالی=نامحدود)</label>
+            <label for="af-uses" class="mb-1 block font-semibold">سقف استفاده (خالی=پیش‌فرض قالب)</label>
             <input id="af-uses" v-model.number="assignForm.max_uses" type="number" min="1" dir="ltr" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-sm" />
           </div>
         </div>

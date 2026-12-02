@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { X, Phone, MapPin, Clock, User, LogOut, ShieldCheck, Settings, Bell } from 'lucide-vue-next'
+import { X, Phone, MapPin, Clock, User, LogOut, Bell } from 'lucide-vue-next'
 import { useUiStore } from '~/stores/ui'
 import { useCmsStore } from '~/stores/cms'
 import { useAuthStore } from '~/stores/auth'
@@ -171,26 +171,6 @@ const handleLogout = async () => {
               >
                 {{ toPersianDigits(notificationsStore.unreadCount) }}
               </span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="/backoffice"
-              @click.prevent="navigateToSection('/backoffice')"
-              class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
-            >
-              <ShieldCheck :size="16" aria-hidden="true" />
-              <span>پنل مدیریت</span>
-            </a>
-          </li>
-          <li v-if="isSuperuser">
-            <a
-              href="/backoffice/cms"
-              @click.prevent="navigateToSection('/backoffice/cms')"
-              class="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
-            >
-              <Settings :size="16" aria-hidden="true" />
-              <span>تنظیمات و CMS</span>
             </a>
           </li>
         </ul>

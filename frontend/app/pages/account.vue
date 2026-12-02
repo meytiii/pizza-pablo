@@ -14,7 +14,6 @@ import {
   Pencil,
   Plus,
   Receipt,
-  Settings,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -48,7 +47,9 @@ const cmsStore = useCmsStore()
 const favoritesStore = useFavoritesStore()
 const notificationsStore = useNotificationsStore()
 const { formatDateTime, formatToman, toEnglishDigits, toPersianDigits } = usePersian()
-const isSuperuser = computed(() => authStore.isSuperuser || backofficeStore.isSuperuser)
+const isStaffOrAdmin = computed(
+  () => Boolean(authStore.user?.is_staff || authStore.isSuperuser || backofficeStore.isAuthenticated)
+)
 
 const todayIso = computed(() => new Date().toISOString().slice(0, 10))
 
@@ -571,7 +572,7 @@ useHead({
               </div>
 
               <div
-                v-if="isSuperuser"
+                v-if="isStaffOrAdmin"
                 class="flex flex-wrap items-center gap-3 border-b border-[#F3F1ED] pb-5"
               >
                 <NuxtLink
@@ -580,13 +581,6 @@ useHead({
                 >
                   <ShieldCheck class="h-4 w-4 text-[#F59E0B]" />
                   <span>ورود به پنل مدیریت</span>
-                </NuxtLink>
-                <NuxtLink
-                  to="/backoffice/cms"
-                  class="touch-target inline-flex items-center gap-2 rounded-full border border-[#E5E5E5] bg-[#FAF8F5] px-5 py-2.5 text-sm font-bold text-[#141414] transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[#141414] hover:bg-white active:scale-[0.97]"
-                >
-                  <Settings class="h-4 w-4 text-[#C81E1E]" />
-                  <span>تنظیمات و CMS</span>
                 </NuxtLink>
               </div>
 

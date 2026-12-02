@@ -8,14 +8,11 @@ import {
   User,
   Bell,
   CheckCheck,
-  ShieldCheck,
-  Settings,
 } from 'lucide-vue-next'
 import { useCartStore } from '~/stores/cart'
 import { useUiStore } from '~/stores/ui'
 import { useCmsStore } from '~/stores/cms'
 import { useAuthStore } from '~/stores/auth'
-import { useBackofficeStore } from '~/stores/backoffice'
 import { useNotificationsStore } from '~/stores/notifications'
 import { subscribeOrderStream } from '~/services/api'
 import type { CustomerNotification } from '~/types'
@@ -26,11 +23,9 @@ const cartStore = useCartStore()
 const uiStore = useUiStore()
 const cmsStore = useCmsStore()
 const authStore = useAuthStore()
-const backofficeStore = useBackofficeStore()
 const notificationsStore = useNotificationsStore()
 const { toPersianDigits, formatToman, formatDateTime } = usePersian()
 const route = useRoute()
-const isSuperuser = computed(() => authStore.isSuperuser || backofficeStore.isSuperuser)
 
 const notificationsOpen = ref(false)
 const notificationsMenuRef = ref<HTMLElement | null>(null)
@@ -420,23 +415,6 @@ onUnmounted(() => {
             </div>
           </Transition>
         </div>
-
-        <template v-if="isSuperuser">
-          <NuxtLink
-            to="/backoffice"
-            class="touch-target hidden md:inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--color-accent-yellow)]/45 bg-[var(--color-accent-yellow)]/15 px-3 text-xs font-bold text-[var(--color-accent-yellow)] transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-accent-yellow)] hover:bg-[var(--color-accent-yellow)]/25 active:scale-[0.97] whitespace-nowrap"
-          >
-            <ShieldCheck :size="15" aria-hidden="true" />
-            <span>پنل مدیریت</span>
-          </NuxtLink>
-          <NuxtLink
-            to="/backoffice/cms"
-            class="touch-target hidden md:inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-xs font-bold text-white transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-[var(--color-brand-red)] hover:bg-white/15 active:scale-[0.97] whitespace-nowrap"
-          >
-            <Settings :size="15" aria-hidden="true" />
-            <span>CMS</span>
-          </NuxtLink>
-        </template>
 
         <NuxtLink
           v-if="authStore.isAuthenticated"

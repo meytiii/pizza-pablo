@@ -394,8 +394,11 @@ Cookie: sessionid=...
 | `id` | شناسه داخلی برای اقدامات |
 | `daily_number` | شماره روزانه روی رسید |
 | `status` | `PROCESSING` یا `READY` |
-| `delivery_type` | `PICKUP` یا `DELIVERY` |
-| `customer_phone` | تماس با مشتری |
+| `delivery_type` | `PICKUP`، `DELIVERY` یا `DINE_IN` |
+| `payment_method` | `ONLINE`، `CASH` یا `CARD_POS` |
+| `customer_phone` | تماس با مشتری؛ برای سفارش مهمان از `guest_phone` پر می‌شود |
+| `customer_name` | نام مشتری؛ برای سفارش مهمان از `guest_name` پر می‌شود |
+| `created_by_staff_phone` | شماره صندوقدار/مدیری که سفارش POS را ثبت کرده است |
 | `delivery_address_snapshot` | آدرس لحظه ثبت |
 | `reward_title_snapshot` / `reward_discount_amount` | نمایش جایزه استفاده‌شده |
 | `total_amount` | مبلغ نهایی |
@@ -461,6 +464,8 @@ data: {"event_type":"order.status_changed","order_id":501,"daily_number":42,"sta
 - `subtotal`، `delivery_fee`، `packaging_fee`، `promo_code_snapshot`، `discount_amount`، `reward_title_snapshot`، `reward_discount_amount`، `total_amount`.
 - `notes_to_kitchen` (یادداشت مشتری) و `customer_notes` (یادداشت داخلی CRM، جدیدترین اول).
 - `cancellation_requested` و دلیل آن، تا آشپزخانه قبل از آماده‌سازی ببیند.
+
+برای چاپ دوقلو (بلیت آشپزخانه + رسید مشتری) از `GET /api/v1/backoffice/orders/<id>/receipt/` استفاده کنید؛ جزئیات در بخش ۲.۹.۲.
 
 گردش پیشنهادی:
 
@@ -601,8 +606,9 @@ GET /api/v1/backoffice/orders/?status=PROCESSING&payment_status=PAID&delivery_ty
 | --- | --- |
 | `status` | فیلتر دقیق روی `Order.Status` |
 | `payment_status` | فیلتر دقیق روی `Order.PaymentStatus` |
-| `delivery_type` | `PICKUP` یا `DELIVERY` |
-| `search` | OR روی `daily_number`، `customer.phone`، `customer.full_name`، `customer.subscription_code` |
+| `delivery_type` | `PICKUP`، `DELIVERY` یا `DINE_IN` |
+| `payment_method` | `ONLINE`، `CASH` یا `CARD_POS` |
+| `search` | OR روی `daily_number`، `customer.phone`، `customer.full_name`، `customer.subscription_code`، `guest_phone`، `guest_name` |
 | `date_from` | شروع روز در تایم‌زون تهران؛ `created_at >=` مقدار |
 | `date_to` | **شامل کل روز**؛ برای تاریخ `YYYY-MM-DD` به ابتدای روز بعد در تهران تبدیل و با `created_at <` اعمال می‌شود |
 | `customer_id` | فیلتر دقیق روی `Order.customer_id` |
@@ -615,7 +621,8 @@ GET /api/v1/backoffice/orders/?status=PROCESSING&payment_status=PAID&delivery_ty
 - جست‌وجو case-insensitive است. ورودی عددی مثل `1002` کد `VIP-1002` را هم پیدا می‌کند.
 - `daily_number__icontains` روی فیلد عددی در PostgreSQL به متن cast می‌شود؛ جست‌وجوی بخشی از شماره کار می‌کند.
 - ترتیب: جدیدترین سفارش اول (`-created_at`).
-- فیلترهای `status`/`payment_status`/`delivery_type` اعتبارسنجی enum ندارند. مقدار نامعتبر باعث **200 با لیست خالی** می‌شود، نه 400.
+- فیلترهای `status`/`payment_status`/`delivery_type`/`payment_method` اعتبارسنجی enum ندارند. مقدار نامعتبر باعث **200 با لیست خالی** می‌شود، نه 400.
+- سفارش‌های مهمان (`customer=null`) با `guest_phone`/`guest_name` در جست‌وجو پیدا می‌شوند و فیلدهای `customer_phone`/`customer_name` در پاسخ با همین مقادیر پر می‌شوند.
 - `date_from` و `date_to` در تایم‌زون `Asia/Tehran` تفسیر می‌شوند:
   - تاریخ `YYYY-MM-DD` برای `date_from` ابتدای همان روز و برای `date_to` ابتدای روز بعد است؛ بنابراین کل روز پایان شامل می‌شود.
   - اگر مقدار کامل datetime باشد (`2026-11-30T23:59:59+03:30`)، همان لحظه با `lte` برای پایان و `gte` برای شروع اعمال می‌شود.
@@ -647,6 +654,103 @@ GET /api/v1/backoffice/orders/?status=PROCESSING&payment_status=PAID&delivery_ty
 | اتصال SSE با JWT | رد؛ نشست لازم است |
 | چاپ ناموفق | `is_printed` صفر می‌ماند؛ می‌توان دوباره تلاش کرد |
 | کلیک هم‌زمان روی گذار | یکی موفق، دیگری 409 |
+
+### ۲.۹ ثبت سفارش حضوری/تلفنی صندوق (POS)
+
+```http
+POST /api/v1/backoffice/orders/pos/
+Content-Type: application/json
+X-CSRFToken: ...
+
+{
+  "delivery_type": "DINE_IN",
+  "payment_method": "CARD_POS",
+  "customer_phone": "09121234567",
+  "guest_name": "علی",
+  "delivery_address_text": "",
+  "is_out_of_zone": false,
+  "notes_to_kitchen": "بدون سس",
+  "promo_code": null,
+  "customer_reward_id": null,
+  "items": [
+    { "product_id": 10, "quantity": 2, "addons": [ { "addon_id": 3, "quantity": 1 } ] }
+  ]
+}
+```
+
+- دسترسی: `CASHIER` و `MANAGER` (نقش `KITCHEN` → `403`).
+- پاسخ موفق `201` با جزئیات کامل سفارش (`OrderDetailBackofficeSerializer`).
+- سفارش **بدون محدودیت ساعت کاری** و **بدون حداقل مبلغ ارسال** ثبت می‌شود؛ صندوقدار به‌صورت حضوری پول را گرفته است.
+
+| فیلد | الزام | رفتار |
+| --- | --- | --- |
+| `delivery_type` | بله | `DINE_IN`، `PICKUP` یا `DELIVERY` |
+| `payment_method` | بله | فقط `CASH` یا `CARD_POS`؛ `ONLINE` → `422 VALIDATION_ERROR` |
+| `customer_phone` | خیر | نرمال‌سازی می‌شود؛ مشتری با همین شماره پیدا یا ساخته می‌شود |
+| `guest_name` / `guest_phone` | خیر | فقط وقتی حسابی متصل نیست، روی رسید چاپ می‌شوند |
+| `delivery_address_text` | برای `DELIVERY` (بدون `address_id`) | در `delivery_address_snapshot` ذخیره می‌شود |
+| `address_id` | خیر | فقط با مشتری مشخص؛ زون و آدرس از خود آدرس گرفته می‌شود |
+| `is_out_of_zone` | خیر | فقط برای `DELIVERY` بدون `address_id` مبنای هزینه ارسال است |
+| `promo_code` / `customer_reward_id` | خیر | فقط با `customer_phone`؛ بدون مشتری → `422` |
+| `items` | بله | همان قواعد قیمت‌گذاری، موجودی و افزودنی Storefront |
+
+هزینه‌ها:
+
+| نوع تحویل | `delivery_fee` | `packaging_fee` |
+| --- | --- | --- |
+| `DINE_IN` | `0` | `0` |
+| `PICKUP` | `0` | `RestaurantSettings.packaging_fee` |
+| `DELIVERY` | `in_zone_delivery_fee` یا `out_zone_delivery_fee` | `RestaurantSettings.packaging_fee` |
+
+وضعیت و اثرات:
+
+- سفارش بلافاصله با `status=PROCESSING`، `payment_status=PAID` و `paid_at=now` ساخته می‌شود.
+- `expected_ready_at = now + prep_time_minutes` و `daily_number` با همان شمارنده روزانه Redis/دیتابیس تخصیص می‌یابد.
+- `created_by_staff` شناسه صندوقدار/مدیر ثبت‌کننده است؛ `payment_method` روی سفارش ذخیره می‌شود.
+- اگر مشتری مشخص باشد: `promo_code` و `customer_reward_id` با همان اعتبارسنجی، قفل ردیف و تزریق آیتم رایگان Checkout اعمال می‌شوند، اعلان `ORDER_PAID` ساخته می‌شود و در صورت رسیدن به آستانه، کد `VIP-1001+` صادر می‌شود.
+- اگر شماره مشتری داده نشود: `customer=null`، پرچم‌های مهمان ثبت می‌شوند و استفاده از تخفیف/جایزه ممنوع است.
+- پس از commit، رویداد `order.created_or_paid` روی کانال POS و کانال همان سفارش منتشر می‌شود.
+- یک رکورد `AuditLog` با `action=POS_ORDER_CREATED`، `target_type=Order` و `target_id` سفارش ثبت می‌شود.
+
+خطاهای مهم:
+
+| سناریو | وضعیت | کد |
+| --- | --- | --- |
+| `payment_method=ONLINE` | `422` | `VALIDATION_ERROR` |
+| `DELIVERY` بدون آدرس | `422` | `VALIDATION_ERROR` |
+| شماره مشتری مسدود | `422` | `ACCOUNT_BLOCKED` |
+| تخفیف/جایزه بدون شماره مشتری | `422` | `CUSTOMER_REQUIRED_FOR_BENEFIT` |
+| محصول ناموجود/حذف‌شده | `422` | `VALIDATION_ERROR` با `details` |
+| نقش `KITCHEN` | `403` | `PERMISSION_DENIED` |
+
+#### ۲.۹.۱ سفارش مهمان و پایداری گزارش‌ها
+
+سفارش‌های POS بدون مشتری (`customer=null`) در همه مسیرهای Backoffice بدون خطا پشتیبانی می‌شوند:
+
+- فهرست/جزئیات/فید زنده: `customer` برابر `null` و `customer_phone`/`customer_name` از فیلدهای مهمان پر می‌شوند.
+- لغو و بازپرداخت: اعلان مشتری برای سفارش مهمان ساخته نمی‌شود؛ بقیه گردش مالی بدون تغییر است.
+- گزارش تسویه روزانه: `customer_phone` ردیف‌ها از `guest_phone` پر می‌شود.
+- تحلیل فروش و تاریخچه پرداخت‌ها به مشتری وابسته نیستند.
+
+#### ۲.۹.۲ رسید دوقلو
+
+```http
+GET /api/v1/backoffice/orders/<order_id>/receipt/
+```
+
+- دسترسی: `CASHIER` و `MANAGER` (آشپزخانه `403`).
+- پاسخ شامل سربرگ مشترک (`order_id`، `daily_number`، `delivery_type`، `payment_method`، `customer_phone`، `customer_name`، `customer_subscription_code`، `paid_at`) و دو بخش است:
+
+`kitchen_ticket` (بدون قیمت):
+
+- `daily_number`، `order_id`، `delivery_type`، `paid_at`، `notes_to_kitchen`
+- `items[]`: `product_name`، `quantity`، `is_reward_item`، `addons[]` (`addon_name`، `quantity`)
+
+`customer_receipt` (با قیمت):
+
+- سربرگ: `daily_number`، `order_id`، `delivery_type`، `payment_method`، `customer_phone`، `customer_subscription_code`، `delivery_address_snapshot`، `paid_at`
+- `items[]`: `product_name`، `quantity`، `unit_price`، `addons_total`، `line_total`، `is_reward_item`، `addons[]` با `unit_price` و `line_total`
+- جمع‌ها: `subtotal`، `delivery_fee`، `packaging_fee`، `promo_code_snapshot`، `discount_amount`، `reward_title_snapshot`، `reward_discount_amount`، `total_amount`
 
 ---
 
@@ -1677,6 +1781,8 @@ GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&da
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
 | --- | --- | --- | --- | --- |
 | GET | `/orders/` | صندوق+ | فهرست سفارش‌ها با فیلتر | بله |
+| POST | `/orders/pos/` | صندوق+ | ثبت سفارش حضوری/تلفنی پرداخت‌شده | — |
+| GET | `/orders/<id>/receipt/` | صندوق+ | رسید دوقلو (آشپزخانه + مشتری) | — |
 | GET | `/orders/live/` | همه کارکنان | فید آشپزخانه | — |
 | GET | `/orders/live/stream/` | همه کارکنان | SSE کانال POS | — |
 | GET | `/orders/<id>/` | همه کارکنان | جزئیات کامل سفارش/رسید | — |

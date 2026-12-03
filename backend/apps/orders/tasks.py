@@ -49,6 +49,10 @@ def send_order_ready_sms(order_id: int) -> bool:
     except Order.DoesNotExist:
         return False
 
+    if order.customer_id is None:
+        # Walk-in POS orders have no customer account/phone to notify.
+        return False
+
     message = (
         f"سفارش شما #{order.daily_number or order.pk} آماده است.\n"
         f"با تشکر از انتخاب شما."
@@ -63,6 +67,9 @@ def send_prep_time_changed_sms(order_id: int, new_minutes: int) -> bool:
     try:
         order = Order.objects.select_related("customer").get(pk=order_id)
     except Order.DoesNotExist:
+        return False
+
+    if order.customer_id is None:
         return False
 
     message = (

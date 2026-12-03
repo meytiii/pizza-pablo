@@ -19,6 +19,8 @@ from apps.accounts.models import (
 from apps.accounts.selectors import get_customer_reward
 from apps.accounts.services import (
     create_customer_notification,
+    maybe_issue_subscription_code,
+    normalize_phone,
     set_default_address,
 )
 from apps.catalog.models import Product, ProductAddOn
@@ -47,6 +49,10 @@ logger = logging.getLogger(__name__)
 
 PAYMENT_TIMEOUT_MINUTES = 15
 MAX_DAILY_NUMBER_RETRIES = 10
+POS_PAYMENT_METHODS = (
+    Order.PaymentMethod.CASH,
+    Order.PaymentMethod.CARD_POS,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -768,6 +774,405 @@ def create_order(
 
 
 # ---------------------------------------------------------------------------
+# Cashier POS order creation
+# ---------------------------------------------------------------------------
+def _validate_pos_delivery_type(delivery_type: str) -> None:
+    if delivery_type not in {
+        Order.DeliveryType.DINE_IN,
+        Order.DeliveryType.PICKUP,
+        Order.DeliveryType.DELIVERY,
+    }:
+        raise ValidationError(
+            message="نوع تحویل نامعتبر است.",
+            details={"delivery_type": delivery_type},
+        )
+
+
+def _validate_pos_payment_method(payment_method: str) -> None:
+    if payment_method not in POS_PAYMENT_METHODS:
+        raise ValidationError(
+            message=(
+                "برای سفارش حضوری فقط پرداخت نقدی یا کارت‌خوان مجاز است."
+            ),
+            code="VALIDATION_ERROR",
+            details={"payment_method": payment_method},
+        )
+
+
+def _resolve_pos_customer(
+    *,
+    customer_phone: str | None,
+    promo_code: str | None,
+    customer_reward_id: int | None,
+) -> tuple[Customer | None, str]:
+    """Resolve or create the POS customer, or return an anonymous walk-in."""
+    raw_phone = (customer_phone or "").strip()
+    if not raw_phone:
+        if promo_code or customer_reward_id:
+            raise ValidationError(
+                message=(
+                    "استفاده از کد تخفیف یا جایزه برای سفارش بدون مشتری "
+                    "امکان‌پذیر نیست."
+                ),
+                code="CUSTOMER_REQUIRED_FOR_BENEFIT",
+                details={
+                    "customer_phone": "برای استفاده از تخفیف الزامی است."
+                },
+            )
+        return None, ""
+
+    phone = normalize_phone(raw_phone)
+    customer, _ = Customer.objects.get_or_create(phone=phone)
+    if customer.is_blocked:
+        raise ValidationError(
+            message="حساب کاربری این مشتری مسدود شده است.",
+            code="ACCOUNT_BLOCKED",
+            details={"customer_phone": phone},
+        )
+    return customer, phone
+
+
+def _resolve_pos_delivery(
+    *,
+    customer: Customer | None,
+    delivery_type: str,
+    address_id: int | None,
+    delivery_address_text: str,
+    guest_name: str,
+    guest_phone: str,
+    is_out_of_zone: bool,
+) -> tuple[CustomerAddress | None, str, str, str, bool]:
+    """Return address, snapshot, recipient and zone for a POS order."""
+    if delivery_type != Order.DeliveryType.DELIVERY:
+        return None, "", "", "", False
+
+    address: CustomerAddress | None = None
+    if address_id is not None:
+        if customer is None:
+            raise ValidationError(
+                message="برای انتخاب آدرس، ابتدا شماره مشتری را وارد کنید.",
+                details={"address_id": "بدون مشتری قابل استفاده نیست."},
+            )
+        address = _resolve_address(customer, address_id)
+
+    if address is not None:
+        recipient_name = address.recipient_name or guest_name
+        recipient_phone = (
+            address.recipient_phone
+            or guest_phone
+            or (customer.phone if customer is not None else "")
+        )
+        return (
+            address,
+            address.address_text,
+            recipient_name,
+            recipient_phone,
+            address.is_out_of_zone,
+        )
+
+    snapshot = (delivery_address_text or "").strip()
+    if not snapshot:
+        raise ValidationError(
+            message="برای سفارش ارسالی، آدرس یا متن آدرس الزامی است.",
+            details={"delivery_address_text": "این فیلد الزامی است."},
+        )
+
+    recipient_name = guest_name or (
+        customer.full_name if customer is not None else ""
+    )
+    recipient_phone = guest_phone or (
+        customer.phone if customer is not None else ""
+    )
+    return None, snapshot, recipient_name, recipient_phone, bool(is_out_of_zone)
+
+
+def _pos_fees(
+    *, delivery_type: str, is_out_of_zone: bool
+) -> tuple[int, int]:
+    """Return ``(delivery_fee, packaging_fee)`` for a POS order."""
+    settings_obj = get_restaurant_settings()
+
+    if delivery_type == Order.DeliveryType.DINE_IN:
+        return 0, 0
+    if delivery_type == Order.DeliveryType.PICKUP:
+        return 0, settings_obj.packaging_fee
+
+    delivery_fee = (
+        settings_obj.out_zone_delivery_fee
+        if is_out_of_zone
+        else settings_obj.in_zone_delivery_fee
+    )
+    return delivery_fee, settings_obj.packaging_fee
+
+
+def _persist_pos_benefits(
+    *,
+    order: Order,
+    customer: Customer,
+    promo: PromoCode | None,
+    promo_discount: int,
+    reward: CustomerReward | None,
+    reward_discount: int,
+    delivery_discount: int,
+    free_product: Product | None,
+    free_item_snapshot: str,
+) -> None:
+    """Reuse the checkout rules for POS promo codes and customer rewards."""
+    if free_product is not None and reward is not None:
+        OrderItem.objects.create(
+            order=order,
+            product=free_product,
+            product_name_snapshot=f"{free_product.name} (جایزه اشتراک)",
+            unit_price_snapshot=0,
+            quantity=reward.template.free_quantity,
+            addons_total=0,
+            line_total=0,
+            is_reward_item=True,
+        )
+
+    if promo is not None:
+        PromoCodeUsage.objects.create(
+            promo_code=promo,
+            customer=customer,
+            order=order,
+            discount_amount=promo_discount,
+        )
+
+    if reward is not None:
+        CustomerRewardUsage.objects.create(
+            customer_reward=reward,
+            order=order,
+            discount_amount=reward_discount,
+            delivery_discount_amount=delivery_discount,
+            free_item_snapshot=free_item_snapshot,
+        )
+        reward.uses_count += 1
+        reward.save(update_fields=["uses_count", "updated_at"])
+
+
+@transaction.atomic
+def create_pos_order(
+    *,
+    staff: Customer,
+    delivery_type: str,
+    payment_method: str,
+    items: list[dict[str, Any]],
+    customer_phone: str | None = None,
+    guest_name: str = "",
+    guest_phone: str = "",
+    delivery_address_text: str = "",
+    address_id: int | None = None,
+    is_out_of_zone: bool = False,
+    notes_to_kitchen: str = "",
+    promo_code: str | None = None,
+    customer_reward_id: int | None = None,
+    ip_address: str | None = None,
+) -> Order:
+    """Create an already-paid POS order (cash or in-person card terminal).
+
+    POS orders bypass store hours and the minimum delivery amount: the
+    cashier is physically present and has collected the money. The order is
+    created directly in ``PROCESSING``/``PAID`` with a daily number so the
+    kitchen monitor updates immediately.
+    """
+    _validate_pos_delivery_type(delivery_type)
+    _validate_pos_payment_method(payment_method)
+
+    # Price the cart before writing any rows; validation errors leave no data.
+    subtotal, product_totals, priced_lines = _price_order_items(items)
+
+    customer, _ = _resolve_pos_customer(
+        customer_phone=customer_phone,
+        promo_code=promo_code,
+        customer_reward_id=customer_reward_id,
+    )
+
+    cleaned_guest_name = (guest_name or "").strip()[:120]
+    raw_guest_phone = (guest_phone or "").strip()
+    stored_guest_phone = (
+        normalize_phone(raw_guest_phone) if raw_guest_phone else ""
+    )
+    if customer is not None:
+        # A resolved customer already carries the phone for the receipt.
+        stored_guest_phone = ""
+
+    address, address_snapshot, recipient_name, recipient_phone, zone = (
+        _resolve_pos_delivery(
+            customer=customer,
+            delivery_type=delivery_type,
+            address_id=address_id,
+            delivery_address_text=delivery_address_text,
+            guest_name=cleaned_guest_name,
+            guest_phone=stored_guest_phone,
+            is_out_of_zone=is_out_of_zone,
+        )
+    )
+
+    delivery_fee, packaging_fee = _pos_fees(
+        delivery_type=delivery_type, is_out_of_zone=zone
+    )
+
+    # Lock benefit rows before writing so concurrent cashiers cannot exceed
+    # a limited promo/reward quota. Anonymous orders cannot use benefits.
+    promo: PromoCode | None = None
+    reward: CustomerReward | None = None
+    if customer is not None:
+        promo = _lock_promo_code(promo_code)
+        reward = _lock_customer_reward(
+            customer=customer, customer_reward_id=customer_reward_id
+        )
+
+    promo_discount = 0
+    if promo is not None and customer is not None:
+        promo_discount = _promo_discount_amount(
+            customer=customer,
+            promo=promo,
+            subtotal=subtotal,
+        )
+
+    reward_discount = 0
+    delivery_discount = 0
+    free_product: Product | None = None
+    free_item_snapshot = ""
+    if reward is not None:
+        _validate_customer_reward(
+            reward=reward,
+            subtotal=subtotal,
+            delivery_type=delivery_type,
+            product_totals=product_totals,
+        )
+        delivery_discount = _reward_delivery_discount(
+            reward=reward, delivery_fee=delivery_fee
+        )
+        delivery_fee -= delivery_discount
+        reward_discount = _compute_reward_discount(
+            reward=reward,
+            subtotal=subtotal,
+            promo_discount=promo_discount,
+            product_totals=product_totals,
+        )
+        if reward.template.reward_type == RewardTemplate.RewardType.FREE_PRODUCT:
+            free_product = _reward_free_product(reward)
+            free_item_snapshot = (
+                f"{free_product.name} x{reward.template.free_quantity}"
+            )
+
+    product_by_id = {
+        p.pk: p
+        for p in Product.objects.filter(pk__in=[i["product_id"] for i in items])
+    }
+    prep_time = _compute_prep_time(
+        items,
+        product_by_id,
+        [free_product] if free_product is not None else None,
+    )
+
+    total_amount = (
+        max(0, subtotal - promo_discount - reward_discount)
+        + delivery_fee
+        + packaging_fee
+    )
+
+    now = timezone.now()
+    order = Order.objects.create(
+        customer=customer,
+        created_by_staff=staff,
+        guest_phone=stored_guest_phone,
+        guest_name=cleaned_guest_name,
+        delivery_type=delivery_type,
+        payment_method=payment_method,
+        delivery_address=address,
+        delivery_address_snapshot=address_snapshot,
+        delivery_recipient_name=recipient_name[:128],
+        delivery_recipient_phone=recipient_phone[:15],
+        subtotal=subtotal,
+        delivery_fee=delivery_fee,
+        packaging_fee=packaging_fee,
+        promo_code_snapshot=(promo.code if promo is not None else ""),
+        discount_amount=promo_discount,
+        reward_title_snapshot=(
+            reward.template.title if reward is not None else ""
+        ),
+        reward_discount_amount=reward_discount,
+        total_amount=total_amount,
+        notes_to_kitchen=notes_to_kitchen or "",
+        prep_time_minutes=prep_time,
+        status=Order.Status.PROCESSING,
+        payment_status=Order.PaymentStatus.PAID,
+        paid_at=now,
+        expected_ready_at=now + timedelta(minutes=prep_time),
+    )
+
+    _persist_order_items(order, priced_lines)
+
+    if customer is not None and (promo is not None or reward is not None):
+        _persist_pos_benefits(
+            order=order,
+            customer=customer,
+            promo=promo,
+            promo_discount=promo_discount,
+            reward=reward,
+            reward_discount=reward_discount,
+            delivery_discount=delivery_discount,
+            free_product=free_product,
+            free_item_snapshot=free_item_snapshot,
+        )
+
+    _assign_daily_number(order)
+
+    if customer is not None:
+        create_customer_notification(
+            customer=customer,
+            kind="ORDER_PAID",
+            title="پرداخت سفارش در محل ثبت شد",
+            message=(
+                f"سفارش شما با شماره روزانه "
+                f"{order.daily_number or order.pk} ثبت و به آشپزخانه "
+                "ارسال شد."
+            ),
+            order=order,
+        )
+        # The freshly paid order counts towards the VIP threshold; this is
+        # idempotent for customers who already hold a code.
+        maybe_issue_subscription_code(customer=customer)
+
+    record_audit_log(
+        actor=staff,
+        action="POS_ORDER_CREATED",
+        target_type="Order",
+        target_id=order.pk,
+        summary=(
+            f"ثبت سفارش حضوری #{order.daily_number or order.pk} "
+            f"(مبلغ {order.total_amount} تومان، {payment_method})"
+        ),
+        changes={
+            "delivery_type": delivery_type,
+            "payment_method": payment_method,
+            "total_amount": order.total_amount,
+            "customer_phone": (
+                customer.phone if customer is not None else stored_guest_phone
+            ),
+        },
+        ip_address=ip_address,
+    )
+
+    # ``publish_order_event`` fans out to both the POS and order channels.
+    transaction.on_commit(
+        lambda: publish_order_event(order, "order.created_or_paid")
+    )
+
+    logger.info(
+        "POS order %s created by staff %s (customer=%s total=%s payment=%s)",
+        order.pk,
+        staff.pk,
+        customer.pk if customer is not None else None,
+        order.total_amount,
+        payment_method,
+    )
+    return order
+
+
+# ---------------------------------------------------------------------------
 # Reward preview (read-only)
 # ---------------------------------------------------------------------------
 def preview_customer_reward(
@@ -1033,13 +1438,14 @@ def mark_order_ready(*, order_id: int) -> Order:
     order.status = Order.Status.READY
     order.save(update_fields=["status", "updated_at"])
 
-    create_customer_notification(
-        customer=order.customer,
-        kind="ORDER_READY",
-        title="سفارش شما آماده است",
-        message="سفارش شما آماده تحویل/ارسال است.",
-        order=order,
-    )
+    if order.customer_id is not None:
+        create_customer_notification(
+            customer=order.customer,
+            kind="ORDER_READY",
+            title="سفارش شما آماده است",
+            message="سفارش شما آماده تحویل/ارسال است.",
+            order=order,
+        )
 
     transaction.on_commit(lambda: send_order_ready_sms.delay(order.pk))
     transaction.on_commit(
@@ -1124,7 +1530,10 @@ def cancel_order_by_manager(
         ]
     )
 
-    if order.payment_status == Order.PaymentStatus.AWAITING_REFUND:
+    if (
+        order.payment_status == Order.PaymentStatus.AWAITING_REFUND
+        and order.customer_id is not None
+    ):
         create_customer_notification(
             customer=order.customer,
             kind="ORDER_CANCELED",
@@ -1281,13 +1690,14 @@ def reject_cancellation_request(
     if cleaned_reason:
         message = f"{message} دلیل: {cleaned_reason}"
 
-    create_customer_notification(
-        customer=order.customer,
-        kind="SYSTEM",
-        title="درخواست لغو سفارش تأیید نشد",
-        message=message,
-        order=order,
-    )
+    if order.customer_id is not None:
+        create_customer_notification(
+            customer=order.customer,
+            kind="SYSTEM",
+            title="درخواست لغو سفارش تأیید نشد",
+            message=message,
+            order=order,
+        )
 
     record_audit_log(
         actor=actor,
@@ -1413,16 +1823,17 @@ def record_refund(
         ]
     )
 
-    create_customer_notification(
-        customer=order.customer,
-        kind="ORDER_REFUNDED",
-        title="بازپرداخت انجام شد",
-        message=(
-            "مبلغ سفارش شما بازپرداخت شد. "
-            f"کد پیگیری: {tracking_code}"
-        ),
-        order=order,
-    )
+    if order.customer_id is not None:
+        create_customer_notification(
+            customer=order.customer,
+            kind="ORDER_REFUNDED",
+            title="بازپرداخت انجام شد",
+            message=(
+                "مبلغ سفارش شما بازپرداخت شد. "
+                f"کد پیگیری: {tracking_code}"
+            ),
+            order=order,
+        )
 
     record_audit_log(
         actor=manager,
@@ -1478,16 +1889,17 @@ def update_prep_time(
         update_fields=["prep_time_minutes", "expected_ready_at", "updated_at"]
     )
 
-    create_customer_notification(
-        customer=order.customer,
-        kind="ORDER_PREP_TIME_CHANGED",
-        title="زمان آماده‌سازی به‌روزرسانی شد",
-        message=(
-            f"زمان آماده‌سازی سفارش شما به {new_prep_time_minutes} دقیقه "
-            "تغییر کرد."
-        ),
-        order=order,
-    )
+    if order.customer_id is not None:
+        create_customer_notification(
+            customer=order.customer,
+            kind="ORDER_PREP_TIME_CHANGED",
+            title="زمان آماده‌سازی به‌روزرسانی شد",
+            message=(
+                f"زمان آماده‌سازی سفارش شما به "
+                f"{new_prep_time_minutes} دقیقه تغییر کرد."
+            ),
+            order=order,
+        )
 
     transaction.on_commit(
         lambda: send_prep_time_changed_sms.delay(order.pk, new_prep_time_minutes)

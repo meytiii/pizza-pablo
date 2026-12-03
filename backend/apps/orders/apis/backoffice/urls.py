@@ -11,6 +11,8 @@ from .views import (
     MarkReadyView,
     OrderDetailView,
     OrderListView,
+    OrderReceiptView,
+    PosOrderCreateView,
     RecordRefundView,
     RejectCancellationView,
     UpdatePrepTimeView,
@@ -18,6 +20,7 @@ from .views import (
 
 urlpatterns = [
     path("", OrderListView.as_view(), name="backoffice-orders"),
+    path("pos/", PosOrderCreateView.as_view(), name="backoffice-orders-pos"),
     path(
         "live/stream/",
         LiveOrdersStreamView.as_view(),
@@ -28,6 +31,11 @@ urlpatterns = [
         "<int:pk>/",
         OrderDetailView.as_view(),
         name="backoffice-order-detail",
+    ),
+    path(
+        "<int:pk>/receipt/",
+        OrderReceiptView.as_view(),
+        name="backoffice-order-receipt",
     ),
     path(
         "<int:pk>/mark-ready/",

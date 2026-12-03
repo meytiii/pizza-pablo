@@ -33,3 +33,4 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 .playwright-mcp/
+/backend/graphify-out

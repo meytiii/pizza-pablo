@@ -43,7 +43,7 @@ def _customer_notes_prefetch() -> Prefetch:
 
 def _with_details() -> QuerySet[Order]:
     return Order.objects.select_related(
-        "customer", "delivery_address", "refunded_by"
+        "customer", "created_by_staff", "delivery_address", "refunded_by"
     ).prefetch_related(
         Prefetch(
             "items",
@@ -187,6 +187,7 @@ def list_orders_backoffice(
     status: str | None = None,
     payment_status: str | None = None,
     delivery_type: str | None = None,
+    payment_method: str | None = None,
     search: str | None = None,
     date_from: Any = None,
     date_to: Any = None,
@@ -195,8 +196,9 @@ def list_orders_backoffice(
     is_printed: bool | None = None,
 ) -> QuerySet[Order]:
     qs = (
-        Order.objects.select_related("customer", "delivery_address")
-        .order_by("-created_at")
+        Order.objects.select_related(
+            "customer", "created_by_staff", "delivery_address"
+        ).order_by("-created_at")
     )
     if status:
         qs = qs.filter(status=status)
@@ -204,12 +206,16 @@ def list_orders_backoffice(
         qs = qs.filter(payment_status=payment_status)
     if delivery_type:
         qs = qs.filter(delivery_type=delivery_type)
+    if payment_method:
+        qs = qs.filter(payment_method=payment_method)
     if search:
         qs = qs.filter(
             Q(daily_number__icontains=search)
             | Q(customer__phone__icontains=search)
             | Q(customer__full_name__icontains=search)
             | Q(customer__subscription_code__icontains=search)
+            | Q(guest_phone__icontains=search)
+            | Q(guest_name__icontains=search)
         )
     if customer_id is not None:
         qs = qs.filter(customer_id=customer_id)
@@ -240,6 +246,127 @@ def get_live_orders() -> QuerySet[Order]:
         .filter(status__in=[Order.Status.PROCESSING, Order.Status.READY])
         .order_by("expected_ready_at", "created_at")
     )
+
+
+def _receipt_items(
+    order: Order,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Build kitchen (no prices) and customer (priced) receipt lines."""
+    kitchen_items: list[dict[str, Any]] = []
+    customer_items: list[dict[str, Any]] = []
+
+    for item in order.items.all():
+        addons = list(item.addons.all())
+        kitchen_items.append(
+            {
+                "name": item.product_name_snapshot,
+                "quantity": item.quantity,
+                "is_reward_item": item.is_reward_item,
+                "addons": [
+                    {
+                        "addon_name": addon.addon_name_snapshot,
+                        "quantity": addon.quantity,
+                    }
+                    for addon in addons
+                ],
+            }
+        )
+        customer_items.append(
+            {
+                "name": item.product_name_snapshot,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price_snapshot,
+                "addons_total": item.addons_total,
+                "line_total": item.line_total,
+                "is_reward_item": item.is_reward_item,
+                "addons": [
+                    {
+                        "addon_name": addon.addon_name_snapshot,
+                        "quantity": addon.quantity,
+                        "unit_price": addon.unit_price_snapshot,
+                        "line_total": addon.line_total,
+                    }
+                    for addon in addons
+                ],
+            }
+        )
+
+    return kitchen_items, customer_items
+
+
+def get_order_receipt(order_id: int) -> dict[str, Any]:
+    """Return the dual-receipt payload (kitchen ticket + customer receipt)."""
+    try:
+        order = (
+            Order.objects.select_related(
+                "customer", "created_by_staff", "delivery_address"
+            )
+            .prefetch_related(
+                Prefetch(
+                    "items",
+                    queryset=OrderItem.objects.prefetch_related(
+                        Prefetch(
+                            "addons", queryset=OrderItemAddOn.objects.all()
+                        )
+                    ),
+                )
+            )
+            .get(pk=order_id)
+        )
+    except Order.DoesNotExist:
+        raise OrderNotFoundError()
+
+    customer_phone = (
+        order.customer.phone if order.customer_id else order.guest_phone
+    )
+    customer_name = (
+        (order.customer.full_name or "")
+        if order.customer_id
+        else order.guest_name
+    ) or order.guest_name
+    subscription_code = (
+        order.customer.subscription_code if order.customer_id else None
+    )
+
+    kitchen_items, customer_items = _receipt_items(order)
+
+    return {
+        "order_id": order.pk,
+        "daily_number": order.daily_number,
+        "delivery_type": order.delivery_type,
+        "payment_method": order.payment_method,
+        "customer_phone": customer_phone,
+        "customer_name": customer_name,
+        "customer_subscription_code": subscription_code,
+        "paid_at": order.paid_at,
+        "kitchen_ticket": {
+            "daily_number": order.daily_number,
+            "order_id": order.pk,
+            "delivery_type": order.delivery_type,
+            "paid_at": order.paid_at,
+            "notes_to_kitchen": order.notes_to_kitchen,
+            "items": kitchen_items,
+        },
+        "customer_receipt": {
+            "daily_number": order.daily_number,
+            "order_id": order.pk,
+            "delivery_type": order.delivery_type,
+            "payment_method": order.payment_method,
+            "customer_phone": customer_phone,
+            "customer_subscription_code": subscription_code,
+            "delivery_address_snapshot": order.delivery_address_snapshot,
+            "items": customer_items,
+            "subtotal": order.subtotal,
+            "delivery_fee": order.delivery_fee,
+            "packaging_fee": order.packaging_fee,
+            "promo_code_snapshot": order.promo_code_snapshot,
+            "discount_amount": order.discount_amount,
+            "reward_title_snapshot": order.reward_title_snapshot,
+            "reward_discount_amount": order.reward_discount_amount,
+            "total_amount": order.total_amount,
+            "paid_at": order.paid_at,
+        },
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -494,7 +621,9 @@ def _reconciliation_order_row(order: Order) -> dict[str, Any]:
     return {
         "id": order.pk,
         "daily_number": order.daily_number,
-        "customer_phone": order.customer.phone,
+        "customer_phone": (
+            order.customer.phone if order.customer_id else order.guest_phone
+        ),
         "total_amount": order.total_amount,
         "status": order.status,
         "payment_status": order.payment_status,

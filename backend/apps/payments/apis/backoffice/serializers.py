@@ -7,7 +7,7 @@ from apps.payments.models import Payment
 
 class PaymentBackofficeSerializer(serializers.ModelSerializer):
     order_id = serializers.IntegerField()
-    customer_phone = serializers.CharField(source="order.customer.phone")
+    customer_phone = serializers.SerializerMethodField()
 
     class Meta:
         model = Payment
@@ -26,6 +26,10 @@ class PaymentBackofficeSerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = fields
+
+    def get_customer_phone(self, obj: Payment) -> str:
+        order = obj.order
+        return order.customer.phone if order.customer_id else order.guest_phone
 
 
 class PaymentListResponseSerializer(serializers.Serializer):

@@ -11,9 +11,10 @@ import NimbuMirchi from '~/components/ui/NimbuMirchi.vue'
 const cmsStore = useCmsStore()
 const { formatTime } = usePersian()
 
-const heroTitle = computed(
-  () => cmsStore.heroSection?.title || 'پیتزا پابلو'
-)
+const heroTitle = computed(() => {
+  const stored = cmsStore.heroSection?.title?.split(/[؛،|]/).at(0)?.trim()
+  return stored || cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو'
+})
 const heroPhrases = [
   'طعم دست‌ساز',
   'پیتزای تنوری',
@@ -83,7 +84,7 @@ useHead({
           class="w-full max-w-md lg:max-w-[380px] xl:max-w-[450px] text-start"
         >
           <h1 class="hero-copy-enter-1 flex flex-col items-start gap-y-2 text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">
-            <span class="whitespace-nowrap">{{ heroTitle }}</span>
+            <span>{{ heroTitle }}</span>
 
             <TextRotate
               :texts="heroPhrases"

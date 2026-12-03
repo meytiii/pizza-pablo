@@ -25,9 +25,11 @@ import type {
   CustomerRewardBackoffice,
   CustomerRewardStorefront,
   CustomerUpdatePayload,
+  CustomerReceiptItem,
   DailyTrendStat,
   DeliveryType,
   FavoriteProductResponse,
+  KitchenTicketItem,
   LeastSellingProductStat,
   LiveOrderBackoffice,
   LuckyWheelProduct,
@@ -46,14 +48,17 @@ import type {
   OrderBackofficeListParams,
   OrderCreateItemPayload,
   OrderCreatePayload,
+  OrderCustomerSnapshot,
   OrderDetailBackoffice,
   OrderItemAddOnSnapshot,
   OrderItemSnapshot,
   OrderListBackoffice,
   OrderRead,
+  OrderReceipt,
   OrderStreamEvent,
   PaginatedResponse,
   PaymentBackoffice,
+  PaymentMethod,
   PaymentPublic,
   PaymentStartResponse,
   PeakHourStat,
@@ -69,6 +74,7 @@ import type {
   ProductSuggestionsResponse,
   ProductSummaryPublic,
   ProductWritePayload,
+  PosOrderCreatePayload,
   PromoCodeAdmin,
   PromoCodeWritePayload,
   RecordRefundPayload,
@@ -386,6 +392,162 @@ function toProductSummaryPublic(p: ProductAdmin): ProductSummaryPublic {
   }
 }
 
+function orderCustomerName(order: MockOrderRecord): string {
+  if (order.customer_id !== null) {
+    return order.customer?.full_name || order.guest_name
+  }
+  return order.guest_name
+}
+
+function orderCustomerPhone(order: MockOrderRecord): string {
+  if (order.customer_id !== null) {
+    return order.customer?.phone || order.guest_phone
+  }
+  return order.guest_phone
+}
+
+function orderStaffPhone(db: MockDatabaseState, staffId: number | null): string | null {
+  if (staffId === null) return null
+  return db.customers.find(c => c.id === staffId)?.phone ?? null
+}
+
+function toOrderListBackoffice(db: MockDatabaseState, order: MockOrderRecord): OrderListBackoffice {
+  return {
+    id: order.id,
+    daily_number: order.daily_number,
+    status: order.status,
+    payment_status: order.payment_status,
+    delivery_type: order.delivery_type,
+    payment_method: order.payment_method,
+    customer_phone: orderCustomerPhone(order),
+    customer_full_name: order.customer_id !== null ? order.customer?.full_name ?? '' : '',
+    customer_name: orderCustomerName(order),
+    guest_name: order.guest_name,
+    guest_phone: order.guest_phone,
+    created_by_staff_phone: orderStaffPhone(db, order.created_by_staff_id),
+    total_amount: order.total_amount,
+    prep_time_minutes: order.prep_time_minutes,
+    expected_ready_at: order.expected_ready_at,
+    is_printed: order.is_printed,
+    created_at: order.created_at,
+    paid_at: order.paid_at,
+    cancellation_requested: order.cancellation_requested ?? false,
+  }
+}
+
+function toOrderDetailBackoffice(
+  db: MockDatabaseState,
+  order: MockOrderRecord
+): OrderDetailBackoffice {
+  return {
+    ...structuredClone(order),
+    customer: order.customer_id !== null ? order.customer : null,
+    customer_phone: orderCustomerPhone(order),
+    customer_name: orderCustomerName(order),
+    created_by_staff_phone: orderStaffPhone(db, order.created_by_staff_id),
+    customer_notes: buildCustomerNotesSnapshot(db, order.customer_id),
+  }
+}
+
+function toLiveOrderBackoffice(db: MockDatabaseState, order: MockOrderRecord): LiveOrderBackoffice {
+  return {
+    id: order.id,
+    daily_number: order.daily_number,
+    status: order.status,
+    delivery_type: order.delivery_type,
+    payment_method: order.payment_method,
+    customer_phone: orderCustomerPhone(order),
+    customer_name: orderCustomerName(order),
+    guest_name: order.guest_name,
+    guest_phone: order.guest_phone,
+    created_by_staff_phone: orderStaffPhone(db, order.created_by_staff_id),
+    delivery_address_snapshot: order.delivery_address_snapshot,
+    reward_title_snapshot: order.reward_title_snapshot ?? '',
+    reward_discount_amount: order.reward_discount_amount ?? 0,
+    total_amount: order.total_amount,
+    prep_time_minutes: order.prep_time_minutes,
+    expected_ready_at: order.expected_ready_at,
+    paid_at: order.paid_at,
+    is_printed: order.is_printed,
+    printed_at: order.printed_at,
+    notes_to_kitchen: order.notes_to_kitchen,
+    cancellation_requested: order.cancellation_requested ?? false,
+    cancellation_request_reason: order.cancellation_request_reason ?? '',
+    cancellation_requested_at: order.cancellation_requested_at ?? null,
+    created_at: order.created_at,
+    items: order.items.map(i => ({ ...i, is_reward_item: Boolean(i.is_reward_item) })),
+    customer_notes: buildCustomerNotesSnapshot(db, order.customer_id),
+  }
+}
+
+function buildOrderReceipt(db: MockDatabaseState, order: MockOrderRecord): OrderReceipt {
+  const kitchenItems: KitchenTicketItem[] = order.items.map(item => ({
+    name: item.product_name_snapshot,
+    quantity: item.quantity,
+    is_reward_item: item.is_reward_item,
+    addons: item.addons.map(addon => ({
+      addon_name: addon.addon_name_snapshot,
+      quantity: addon.quantity,
+    })),
+  }))
+  const customerItems: CustomerReceiptItem[] = order.items.map(item => ({
+    name: item.product_name_snapshot,
+    quantity: item.quantity,
+    unit_price: item.unit_price_snapshot,
+    addons_total: item.addons_total,
+    line_total: item.line_total,
+    is_reward_item: item.is_reward_item,
+    addons: item.addons.map(addon => ({
+      addon_name: addon.addon_name_snapshot,
+      quantity: addon.quantity,
+      unit_price: addon.unit_price_snapshot,
+      line_total: addon.line_total,
+    })),
+  }))
+  const subscriptionCode =
+    order.customer_id !== null
+      ? db.customers.find(c => c.id === order.customer_id)?.subscription_code ?? null
+      : null
+
+  return {
+    order_id: order.id,
+    daily_number: order.daily_number,
+    delivery_type: order.delivery_type,
+    payment_method: order.payment_method,
+    customer_phone: orderCustomerPhone(order),
+    customer_name: orderCustomerName(order),
+    customer_subscription_code: subscriptionCode,
+    paid_at: order.paid_at,
+    kitchen_ticket: {
+      daily_number: order.daily_number,
+      order_id: order.id,
+      delivery_type: order.delivery_type,
+      paid_at: order.paid_at,
+      notes_to_kitchen: order.notes_to_kitchen,
+      items: kitchenItems,
+    },
+    customer_receipt: {
+      daily_number: order.daily_number,
+      order_id: order.id,
+      delivery_type: order.delivery_type,
+      payment_method: order.payment_method,
+      customer_phone: orderCustomerPhone(order),
+      customer_subscription_code: subscriptionCode,
+      delivery_address_snapshot: order.delivery_address_snapshot,
+      items: customerItems,
+      subtotal: order.subtotal,
+      delivery_fee: order.delivery_fee,
+      packaging_fee: order.packaging_fee,
+      promo_code_snapshot: order.promo_code_snapshot,
+      discount_amount: order.discount_amount,
+      reward_title_snapshot: order.reward_title_snapshot,
+      reward_discount_amount: order.reward_discount_amount,
+      total_amount: order.total_amount,
+      paid_at: order.paid_at,
+    },
+  }
+}
+
 function toOrderRead(order: MockOrderRecord): OrderRead {
   return {
     id: order.id,
@@ -425,8 +587,9 @@ function toOrderRead(order: MockOrderRecord): OrderRead {
 
 function buildCustomerNotesSnapshot(
   db: MockDatabaseState,
-  customerId: number
+  customerId: number | null
 ): CustomerNoteSnapshot[] {
+  if (customerId === null) return []
   const staffByPhone = new Map(
     db.customers.map(c => [c.phone, c.full_name || null])
   )
@@ -2401,10 +2564,14 @@ export const storefrontApi = {
       const createdOrder: MockOrderRecord = {
         id: orderId,
         customer_id: customer.id,
+        guest_name: '',
+        guest_phone: '',
+        created_by_staff_id: null,
         daily_number: null,
         daily_number_date: null,
         status: 'PENDING_PAYMENT',
         payment_status: 'UNPAID',
+        payment_method: 'ONLINE',
         delivery_type: payload.delivery_type,
         delivery_address_snapshot: resolvedAddress ? resolvedAddress.address_text : '',
         delivery_recipient_name: resolvedAddress
@@ -2562,19 +2729,27 @@ export const storefrontApi = {
       order.is_printed = false
       assignDailyNumber(db, order)
 
-      const paidNotification = createCustomerNotification(db, {
-        customerId: order.customer_id,
-        kind: 'ORDER_PAID',
-        title: `پرداخت سفارش #${order.daily_number ?? order.id} تایید شد`,
-        message: 'سفارش شما ثبت و برای آماده‌سازی به آشپزخانه ارسال شد.',
-        orderId: order.id,
-      })
-      const orderCustomer = db.customers.find(c => c.id === order.customer_id)
+      const paidNotification =
+        order.customer_id !== null
+          ? createCustomerNotification(db, {
+              customerId: order.customer_id,
+              kind: 'ORDER_PAID',
+              title: `پرداخت سفارش #${order.daily_number ?? order.id} تایید شد`,
+              message: 'سفارش شما ثبت و برای آماده‌سازی به آشپزخانه ارسال شد.',
+              orderId: order.id,
+            })
+          : null
+      const orderCustomer =
+        order.customer_id !== null
+          ? db.customers.find(c => c.id === order.customer_id) ?? null
+          : null
       const subNotification = orderCustomer ? maybeIssueSubscriptionCode(db, orderCustomer) : null
 
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.payment_verified')
-      publishMockNotificationEvent(paidNotification)
+      if (paidNotification) {
+        publishMockNotificationEvent(paidNotification)
+      }
       if (subNotification) {
         publishMockNotificationEvent(subNotification)
       }
@@ -2714,29 +2889,7 @@ export const backofficeApi = {
         .sort((a, b) =>
           (a.expected_ready_at || a.created_at).localeCompare(b.expected_ready_at || b.created_at)
         )
-        .map(o => ({
-          id: o.id,
-          daily_number: o.daily_number,
-          status: o.status,
-          delivery_type: o.delivery_type,
-          customer_phone: o.customer.phone,
-          delivery_address_snapshot: o.delivery_address_snapshot,
-          reward_title_snapshot: o.reward_title_snapshot ?? '',
-          reward_discount_amount: o.reward_discount_amount ?? 0,
-          total_amount: o.total_amount,
-          prep_time_minutes: o.prep_time_minutes,
-          expected_ready_at: o.expected_ready_at,
-          paid_at: o.paid_at,
-          is_printed: o.is_printed,
-          printed_at: o.printed_at,
-          notes_to_kitchen: o.notes_to_kitchen,
-          cancellation_requested: o.cancellation_requested ?? false,
-          cancellation_request_reason: o.cancellation_request_reason ?? '',
-          cancellation_requested_at: o.cancellation_requested_at ?? null,
-          created_at: o.created_at,
-          items: o.items.map(i => ({ ...i, is_reward_item: Boolean(i.is_reward_item) })),
-          customer_notes: buildCustomerNotesSnapshot(db, o.customer_id),
-        }))
+        .map(o => toLiveOrderBackoffice(db, o))
     },
 
     async listOrders(params: OrderBackofficeListParams = {}): Promise<PaginatedResponse<OrderListBackoffice>> {
@@ -2752,6 +2905,9 @@ export const backofficeApi = {
       }
       if (params.delivery_type) {
         rows = rows.filter(o => o.delivery_type === params.delivery_type)
+      }
+      if (params.payment_method) {
+        rows = rows.filter(o => o.payment_method === params.payment_method)
       }
       if (params.customer_id !== undefined) {
         rows = rows.filter(o => o.customer_id === params.customer_id)
@@ -2771,9 +2927,11 @@ export const backofficeApi = {
           o =>
             String(o.id).includes(q) ||
             String(o.daily_number ?? '').includes(q) ||
-            o.customer.phone.includes(q) ||
-            o.customer.full_name.toLowerCase().includes(q) ||
-            (subMap.get(o.customer_id) || '').includes(q)
+            o.customer?.phone.includes(q) ||
+            Boolean(o.customer?.full_name.toLowerCase().includes(q)) ||
+            (o.customer_id !== null && (subMap.get(o.customer_id) || '').includes(q)) ||
+            o.guest_phone.includes(q) ||
+            o.guest_name.toLowerCase().includes(q)
         )
       }
       if (params.date_from) {
@@ -2786,22 +2944,7 @@ export const backofficeApi = {
       }
       rows.sort((a, b) => b.created_at.localeCompare(a.created_at))
 
-      const mapped: OrderListBackoffice[] = rows.map(o => ({
-        id: o.id,
-        daily_number: o.daily_number,
-        status: o.status,
-        payment_status: o.payment_status,
-        delivery_type: o.delivery_type,
-        customer_phone: o.customer.phone,
-        customer_full_name: o.customer.full_name,
-        total_amount: o.total_amount,
-        prep_time_minutes: o.prep_time_minutes,
-        expected_ready_at: o.expected_ready_at,
-        is_printed: o.is_printed,
-        created_at: o.created_at,
-        paid_at: o.paid_at,
-        cancellation_requested: o.cancellation_requested ?? false,
-      }))
+      const mapped: OrderListBackoffice[] = rows.map(o => toOrderListBackoffice(db, o))
 
       return paginateSlice(mapped, params.limit ?? 20, params.offset ?? 0)
     },
@@ -2814,10 +2957,307 @@ export const backofficeApi = {
       if (!order) {
         throw new MockApiError(404, 'ORDER_NOT_FOUND', 'سفارش یافت نشد.')
       }
-      return {
-        ...structuredClone(order),
-        customer_notes: buildCustomerNotesSnapshot(db, order.customer_id),
+      return toOrderDetailBackoffice(db, order)
+    },
+
+    async createPosOrder(payload: PosOrderCreatePayload): Promise<OrderDetailBackoffice> {
+      await delayMock(160)
+      const { db, staff } = requireStaffSession('CASHIER')
+
+      if (payload.delivery_type !== 'DINE_IN' && payload.delivery_type !== 'PICKUP' && payload.delivery_type !== 'DELIVERY') {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'نوع تحویل نامعتبر است.', {
+          delivery_type: 'نوع تحویل نامعتبر است.',
+        })
       }
+      if (payload.payment_method !== 'CASH' && payload.payment_method !== 'CARD_POS') {
+        throw new MockApiError(
+          422,
+          'VALIDATION_ERROR',
+          'برای سفارش حضوری فقط پرداخت نقدی یا کارتخوان مجاز است.',
+          { payment_method: 'روش پرداخت نامعتبر است.' }
+        )
+      }
+      if (!payload.items || payload.items.length === 0) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'حداقل یک آیتم لازم است.', {
+          items: 'حداقل یک آیتم لازم است.',
+        })
+      }
+
+      const rawPhone = (payload.customer_phone ?? '').trim()
+      const rawPromoCode = (payload.promo_code ?? '').trim()
+      const nowDate = new Date()
+      const nowIso = nowDate.toISOString()
+
+      let customer: MockCustomerRecord | null = null
+      if (rawPhone) {
+        const phone = normalizeIranPhone(rawPhone)
+        customer = db.customers.find(c => c.phone === phone) ?? null
+        if (!customer) {
+          customer = {
+            id: db.nextIds.customer++,
+            phone,
+            full_name: '',
+            birth_date: null,
+            subscription_code: null,
+            subscription_issued_at: null,
+            is_blocked: false,
+            is_active: true,
+            is_staff: false,
+            is_superuser: false,
+            date_joined: nowIso,
+            created_at: nowIso,
+          }
+          db.customers.push(customer)
+        }
+        if (customer.is_blocked) {
+          throw new MockApiError(422, 'ACCOUNT_BLOCKED', 'حساب کاربری این مشتری مسدود شده است.', {
+            customer_phone: phone,
+          })
+        }
+      } else if (
+        rawPromoCode ||
+        (payload.customer_reward_id !== undefined && payload.customer_reward_id !== null)
+      ) {
+        throw new MockApiError(
+          422,
+          'CUSTOMER_REQUIRED_FOR_BENEFIT',
+          'استفاده از کد تخفیف یا جایزه برای سفارش بدون مشتری امکان‌پذیر نیست.',
+          { customer_phone: 'برای استفاده از تخفیف الزامی است.' }
+        )
+      }
+
+      const guestName = (payload.guest_name ?? '').trim().slice(0, 120)
+      const rawGuestPhone = (payload.guest_phone ?? '').trim()
+      const guestPhone = customer === null && rawGuestPhone ? normalizeIranPhone(rawGuestPhone) : ''
+
+      const { subtotal, productTotals, maxPrep: baseMaxPrep, builtItems } =
+        validateAndPriceItems(db, payload.items)
+      let maxPrep = baseMaxPrep
+
+      let address: (CustomerAddress & { customer_id: number }) | null = null
+      let deliveryAddressSnapshot = ''
+      let isOutOfZone = false
+      if (payload.delivery_type === 'DELIVERY') {
+        if (payload.address_id !== undefined && payload.address_id !== null) {
+          if (customer === null) {
+            throw new MockApiError(
+              422,
+              'VALIDATION_ERROR',
+              'برای انتخاب آدرس، ابتدا شماره مشتری را وارد کنید.',
+              { address_id: 'بدون مشتری قابل استفاده نیست.' }
+            )
+          }
+          address =
+            db.addresses.find(
+              a => a.id === payload.address_id && a.customer_id === customer.id
+            ) ?? null
+          if (!address) {
+            throw new MockApiError(404, 'ADDRESS_NOT_FOUND', 'آدرس یافت نشد.')
+          }
+          deliveryAddressSnapshot = address.address_text
+          isOutOfZone = address.is_out_of_zone
+        } else {
+          deliveryAddressSnapshot = (payload.delivery_address_text ?? '').trim()
+          if (!deliveryAddressSnapshot) {
+            throw new MockApiError(
+              422,
+              'VALIDATION_ERROR',
+              'برای سفارش ارسالی، آدرس یا متن آدرس الزامی است.',
+              { delivery_address_text: 'این فیلد الزامی است.' }
+            )
+          }
+          isOutOfZone = Boolean(payload.is_out_of_zone)
+        }
+      }
+
+      const settings = db.restaurantSettings
+      const packagingFee = payload.delivery_type === 'DINE_IN' ? 0 : settings.packaging_fee ?? 0
+      const baseDeliveryFee =
+        payload.delivery_type === 'DELIVERY'
+          ? isOutOfZone
+            ? settings.out_zone_delivery_fee
+            : settings.in_zone_delivery_fee
+          : 0
+
+      let promoSnapshot = ''
+      let discountAmount = 0
+      let appliedPromoId: number | null = null
+      if (customer !== null && rawPromoCode) {
+        const promoResult = evaluatePromoCode(db, customer.id, rawPromoCode, subtotal)
+        promoSnapshot = promoResult.promo.code
+        discountAmount = promoResult.discountAmount
+        appliedPromoId = promoResult.promo.id
+      }
+
+      let rewardTitleSnapshot = ''
+      let rewardDiscountAmount = 0
+      let rewardFreeItemSnapshot = ''
+      let deliveryFee = baseDeliveryFee
+      let appliedReward: MockCustomerRewardRow | null = null
+      if (customer !== null && payload.customer_reward_id !== undefined && payload.customer_reward_id !== null) {
+        const computed = validateAndComputeReward(db, {
+          customerId: customer.id,
+          rewardId: payload.customer_reward_id,
+          subtotal,
+          promoDiscount: discountAmount,
+          deliveryType: payload.delivery_type,
+          deliveryFee: baseDeliveryFee,
+          productTotals,
+        })
+        appliedReward = computed.reward
+        rewardTitleSnapshot = computed.template.title
+        rewardDiscountAmount = computed.rewardDiscount
+        deliveryFee = Math.max(0, baseDeliveryFee - computed.deliveryDiscount)
+        if (computed.freeProduct) {
+          rewardFreeItemSnapshot = `${computed.template.free_quantity}x ${computed.freeProduct.name}`
+          maxPrep = Math.max(maxPrep, computed.freeProduct.prep_time_minutes)
+          builtItems.push({
+            id: db.nextIds.orderItem++,
+            product_name_snapshot: `${computed.freeProduct.name} (جایزه اشتراک)`,
+            unit_price_snapshot: 0,
+            quantity: computed.template.free_quantity,
+            addons_total: 0,
+            line_total: 0,
+            is_reward_item: true,
+            addons: [],
+          })
+        }
+      }
+
+      const prepTimeMinutes = maxPrep + settings.prep_time_buffer_minutes
+      const orderId = db.nextIds.order++
+
+      if (appliedPromoId !== null && customer !== null) {
+        db.promoUsages.push({
+          id: db.nextIds.promoUsage++,
+          promo_code_id: appliedPromoId,
+          customer_id: customer.id,
+          order_id: orderId,
+          discount_amount: discountAmount,
+          deleted_at: null,
+        })
+      }
+
+      if (appliedReward !== null) {
+        appliedReward.uses_count += 1
+        appliedReward.updated_at = nowIso
+        db.customerRewardUsages.push({
+          id: db.nextIds.customerRewardUsage++,
+          customer_reward_id: appliedReward.id,
+          order_id: orderId,
+          discount_amount: rewardDiscountAmount,
+          delivery_discount_amount: baseDeliveryFee - deliveryFee,
+          free_item_snapshot: rewardFreeItemSnapshot,
+          deleted_at: null,
+          created_at: nowIso,
+        })
+      }
+
+      const order: MockOrderRecord = {
+        id: orderId,
+        customer_id: customer?.id ?? null,
+        guest_name: guestName,
+        guest_phone: guestPhone,
+        created_by_staff_id: staff.id,
+        daily_number: null,
+        daily_number_date: null,
+        status: 'PROCESSING',
+        payment_status: 'PAID',
+        payment_method: payload.payment_method,
+        delivery_type: payload.delivery_type,
+        delivery_address_snapshot: deliveryAddressSnapshot,
+        delivery_recipient_name: '',
+        delivery_recipient_phone: '',
+        customer:
+          customer !== null
+            ? { id: customer.id, phone: customer.phone, full_name: customer.full_name }
+            : null,
+        subtotal,
+        delivery_fee: deliveryFee,
+        packaging_fee: packagingFee,
+        promo_code_snapshot: promoSnapshot,
+        discount_amount: discountAmount,
+        reward_title_snapshot: rewardTitleSnapshot,
+        reward_discount_amount: rewardDiscountAmount,
+        total_amount:
+          Math.max(0, subtotal - discountAmount - rewardDiscountAmount) +
+          deliveryFee +
+          packagingFee,
+        prep_time_minutes: prepTimeMinutes,
+        expected_ready_at: new Date(
+          nowDate.getTime() + prepTimeMinutes * 60_000
+        ).toISOString(),
+        paid_at: nowIso,
+        is_printed: false,
+        printed_at: null,
+        notes_to_kitchen: (payload.notes_to_kitchen ?? '').trim(),
+        expires_at: null,
+        canceled_at: null,
+        canceled_by_id: null,
+        cancellation_reason: '',
+        cancellation_requested: false,
+        cancellation_request_reason: '',
+        cancellation_requested_at: null,
+        cancellation_rejected: false,
+        cancellation_rejection_reason: '',
+        refund_card_number: '',
+        refund_tracking_code: '',
+        refunded_at: null,
+        refunded_by_phone: null,
+        created_at: nowIso,
+        items: builtItems,
+        customer_notes: [],
+      }
+
+      assignDailyNumber(db, order)
+      db.orders.unshift(order)
+
+      let paidNotification: MockNotificationRow | null = null
+      let subscriptionNotification: MockNotificationRow | null = null
+      if (customer !== null) {
+        paidNotification = createCustomerNotification(db, {
+          customerId: customer.id,
+          kind: 'ORDER_PAID',
+          title: 'پرداخت سفارش در محل ثبت شد',
+          message: `سفارش شما با شماره روزانه ${order.daily_number ?? order.id} ثبت و به آشپزخانه ارسال شد.`,
+          orderId: order.id,
+        })
+        subscriptionNotification = maybeIssueSubscriptionCode(db, customer)
+      }
+
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'POS_ORDER_CREATED',
+        targetType: 'Order',
+        targetId: order.id,
+        summary: `ثبت سفارش حضوری #${order.daily_number ?? order.id} (مبلغ ${order.total_amount} تومان، ${payload.payment_method})`,
+        changes: {
+          delivery_type: payload.delivery_type,
+          payment_method: payload.payment_method,
+          total_amount: order.total_amount,
+          customer_phone: customer?.phone ?? guestPhone,
+        },
+      })
+
+      writeMockDb(db)
+      publishMockOrderEvent(order, 'order.created_or_paid')
+      if (paidNotification) {
+        publishMockNotificationEvent(paidNotification)
+      }
+      if (subscriptionNotification) {
+        publishMockNotificationEvent(subscriptionNotification)
+      }
+      return toOrderDetailBackoffice(db, order)
+    },
+
+    async getReceipt(orderId: number): Promise<OrderReceipt> {
+      await delayMock(90)
+      const { db } = requireStaffSession('CASHIER')
+      const order = db.orders.find(o => o.id === orderId)
+      if (!order) {
+        throw new MockApiError(404, 'ORDER_NOT_FOUND', 'سفارش یافت نشد.')
+      }
+      return buildOrderReceipt(db, order)
     },
 
     async markPrinted(orderId: number): Promise<OrderDetailBackoffice> {
@@ -2830,7 +3270,7 @@ export const backofficeApi = {
         order.printed_at = new Date().toISOString()
         writeMockDb(db)
       }
-      return structuredClone(order)
+      return toOrderDetailBackoffice(db, order)
     },
 
     async markReady(orderId: number): Promise<OrderDetailBackoffice> {
@@ -2842,19 +3282,24 @@ export const backofficeApi = {
         throw new MockApiError(409, 'INVALID_ORDER_STATE', 'فقط سفارش در حال آماده‌سازی می‌تواند آماده شود.')
       }
       order.status = 'READY'
-      const notification = createCustomerNotification(db, {
-        customerId: order.customer_id,
-        kind: 'ORDER_READY',
-        title: `سفارش #${order.daily_number ?? order.id} آماده شد`,
-        message:
-          order.delivery_type === 'PICKUP'
-            ? 'سفارش شما آماده تحویل حضوری است.'
-            : 'سفارش شما آماده شده و در حال ارسال است.',
-        orderId: order.id,
-      })
+      const notification =
+        order.customer_id !== null
+          ? createCustomerNotification(db, {
+              customerId: order.customer_id,
+              kind: 'ORDER_READY',
+              title: `سفارش #${order.daily_number ?? order.id} آماده شد`,
+              message:
+                order.delivery_type === 'PICKUP'
+                  ? 'سفارش شما آماده تحویل حضوری است.'
+                  : 'سفارش شما آماده شده و در حال ارسال است.',
+              orderId: order.id,
+            })
+          : null
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.status_changed')
-      publishMockNotificationEvent(notification)
+      if (notification) {
+        publishMockNotificationEvent(notification)
+      }
       return backofficeApi.orders.getOrder(order.id)
     },
 
@@ -2886,16 +3331,21 @@ export const backofficeApi = {
       order.prep_time_minutes = prepTimeMinutes
       const anchor = new Date(order.paid_at)
       order.expected_ready_at = new Date(anchor.getTime() + prepTimeMinutes * 60_000).toISOString()
-      const notification = createCustomerNotification(db, {
-        customerId: order.customer_id,
-        kind: 'ORDER_PREP_TIME_CHANGED',
-        title: `تغییر زمان آماده‌سازی سفارش #${order.daily_number ?? order.id}`,
-        message: `زمان تخمینی آماده‌سازی سفارش به ${prepTimeMinutes} دقیقه تغییر یافت.`,
-        orderId: order.id,
-      })
+      const notification =
+        order.customer_id !== null
+          ? createCustomerNotification(db, {
+              customerId: order.customer_id,
+              kind: 'ORDER_PREP_TIME_CHANGED',
+              title: `تغییر زمان آماده‌سازی سفارش #${order.daily_number ?? order.id}`,
+              message: `زمان تخمینی آماده‌سازی سفارش به ${prepTimeMinutes} دقیقه تغییر یافت.`,
+              orderId: order.id,
+            })
+          : null
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.prep_time_updated')
-      publishMockNotificationEvent(notification)
+      if (notification) {
+        publishMockNotificationEvent(notification)
+      }
       return backofficeApi.orders.getOrder(order.id)
     },
 
@@ -2919,15 +3369,17 @@ export const backofficeApi = {
         releaseRewardUsage(db, order.id)
       } else if (order.payment_status === 'PAID') {
         order.payment_status = 'AWAITING_REFUND'
-        cancelNotification = createCustomerNotification(db, {
-          customerId: order.customer_id,
-          kind: 'ORDER_CANCELED',
-          title: `سفارش #${order.daily_number ?? order.id} لغو شد`,
-          message: reason.trim()
-            ? `سفارش شما لغو شد (${reason.trim()}) و مبلغ آن در صف بازپرداخت قرار گرفت.`
-            : 'سفارش شما لغو شد و مبلغ آن در صف بازپرداخت قرار گرفت.',
-          orderId: order.id,
-        })
+        if (order.customer_id !== null) {
+          cancelNotification = createCustomerNotification(db, {
+            customerId: order.customer_id,
+            kind: 'ORDER_CANCELED',
+            title: `سفارش #${order.daily_number ?? order.id} لغو شد`,
+            message: reason.trim()
+              ? `سفارش شما لغو شد (${reason.trim()}) و مبلغ آن در صف بازپرداخت قرار گرفت.`
+              : 'سفارش شما لغو شد و مبلغ آن در صف بازپرداخت قرار گرفت.',
+            orderId: order.id,
+          })
+        }
       }
       recordMockAuditLog(db, {
         actor: staff,
@@ -2975,13 +3427,16 @@ export const backofficeApi = {
         message = `${message} دلیل: ${cleanedReason}`
       }
 
-      const rejectNotification = createCustomerNotification(db, {
-        customerId: order.customer_id,
-        kind: 'SYSTEM',
-        title: 'درخواست لغو سفارش تأیید نشد',
-        message,
-        orderId: order.id,
-      })
+      const rejectNotification =
+        order.customer_id !== null
+          ? createCustomerNotification(db, {
+              customerId: order.customer_id,
+              kind: 'SYSTEM',
+              title: 'درخواست لغو سفارش تأیید نشد',
+              message,
+              orderId: order.id,
+            })
+          : null
 
       recordMockAuditLog(db, {
         actor: staff,
@@ -2998,7 +3453,9 @@ export const backofficeApi = {
 
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.cancellation_rejected')
-      publishMockNotificationEvent(rejectNotification)
+      if (rejectNotification) {
+        publishMockNotificationEvent(rejectNotification)
+      }
       return backofficeApi.orders.getOrder(order.id)
     },
 
@@ -3020,13 +3477,16 @@ export const backofficeApi = {
       order.refund_tracking_code = trackingCode
       order.refunded_at = new Date().toISOString()
       order.refunded_by_phone = staff.phone
-      const refundNotification = createCustomerNotification(db, {
-        customerId: order.customer_id,
-        kind: 'ORDER_REFUNDED',
-        title: `بازپرداخت سفارش #${order.daily_number ?? order.id} انجام شد`,
-        message: `مبلغ سفارش با کد پیگیری ${order.refund_tracking_code} بازگردانده شد.`,
-        orderId: order.id,
-      })
+      const refundNotification =
+        order.customer_id !== null
+          ? createCustomerNotification(db, {
+              customerId: order.customer_id,
+              kind: 'ORDER_REFUNDED',
+              title: `بازپرداخت سفارش #${order.daily_number ?? order.id} انجام شد`,
+              message: `مبلغ سفارش با کد پیگیری ${order.refund_tracking_code} بازگردانده شد.`,
+              orderId: order.id,
+            })
+          : null
       recordMockAuditLog(db, {
         actor: staff,
         action: 'ORDER_REFUNDED',
@@ -3041,7 +3501,9 @@ export const backofficeApi = {
       })
       writeMockDb(db)
       publishMockOrderEvent(order, 'order.status_changed')
-      publishMockNotificationEvent(refundNotification)
+      if (refundNotification) {
+        publishMockNotificationEvent(refundNotification)
+      }
       return backofficeApi.orders.getOrder(order.id)
     },
   },

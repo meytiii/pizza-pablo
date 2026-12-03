@@ -13,6 +13,7 @@ import {
   Tag,
   UserCog,
   Users,
+  Wallet,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { resetMockEnvironment } from '~/services/mockDatabase'
@@ -24,7 +25,8 @@ import { useCmsStore } from '~/stores/cms'
 import { useMenuStore } from '~/stores/menu'
 import { useReceiptStore } from '~/stores/receipt'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
-import type { DeliveryType, StaffRole } from '~/types'
+import { DELIVERY_TYPE_LABELS } from '~/utils/orderLabels'
+import type { StaffRole } from '~/types'
 
 defineProps<{
   title: string
@@ -51,6 +53,7 @@ const navItems: Array<{
   minRole?: StaffRole
 }> = [
   { to: '/backoffice', label: 'POS زنده آشپزخانه', icon: ChefHat },
+  { to: '/backoffice/pos', label: 'صندوق فروش', icon: Wallet, minRole: 'CASHIER' },
   { to: '/backoffice/orders', label: 'سفارش‌ها و عودت', icon: ShoppingBag, minRole: 'CASHIER' },
   { to: '/backoffice/catalog', label: 'کاتالوگ و موجودی', svg: '/svg/knife_fork.svg' },
   { to: '/backoffice/analytics', label: 'تحلیل فروش', icon: BarChart3, minRole: 'MANAGER' },
@@ -115,10 +118,7 @@ watch(
   }
 )
 
-const deliveryLabels: Record<DeliveryType, string> = {
-  DELIVERY: 'ارسال پیک',
-  PICKUP: 'تحویل حضوری',
-}
+const deliveryLabels = DELIVERY_TYPE_LABELS
 
 async function printNewOrderReceipt(orderId: number, dailyNumber?: number | null) {
   try {
@@ -126,7 +126,7 @@ async function printNewOrderReceipt(orderId: number, dailyNumber?: number | null
     receiptStore.print({
       key: `order-${order.id}`,
       title: `سفارش تازه #${toPersianDigits(order.daily_number ?? order.id)}`,
-      detail: `${deliveryLabels[order.delivery_type]} • ${toPersianDigits(order.delivery_recipient_phone)}`,
+      detail: `${deliveryLabels[order.delivery_type]} • ${toPersianDigits(order.delivery_recipient_phone || order.customer_phone)}`,
       figure: formatToman(order.total_amount),
       action: { label: 'مشاهده سفارش‌ها', target: 'orders' },
     })
@@ -237,7 +237,7 @@ onUnmounted(() => {
 
         <nav
           aria-label="منوی مدیریت"
-          class="mx-auto grid max-w-7xl grid-cols-2 gap-x-2 gap-y-1.5 border-t border-white/10 px-4 py-2.5 sm:grid-cols-3 sm:px-6 lg:grid-cols-5"
+          class="mx-auto grid max-w-7xl grid-cols-2 gap-x-2 gap-y-1.5 border-t border-white/10 px-4 py-2.5 sm:grid-cols-3 sm:px-6 lg:grid-cols-6"
         >
           <NuxtLink
             v-for="item in visibleNavItems"

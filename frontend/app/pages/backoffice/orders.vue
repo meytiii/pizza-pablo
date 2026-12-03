@@ -1,19 +1,27 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
-import { Eye, Search, Wallet } from 'lucide-vue-next'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { Eye, Printer, Search, Wallet } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
+import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/services/api'
+import {
+  DELIVERY_TYPE_LABELS,
+  DELIVERY_TYPE_SHORT_LABELS,
+  PAYMENT_METHOD_LABELS,
+} from '~/utils/orderLabels'
 import type {
   DeliveryType,
   OrderDetailBackoffice,
   OrderListBackoffice,
+  OrderReceipt,
   OrderStatus,
   PaymentBackoffice,
+  PaymentMethod,
   PaymentStatus,
 } from '~/types'
 
@@ -38,6 +46,7 @@ const filters = reactive({
   status: '' as OrderStatus | '',
   payment_status: '' as PaymentStatus | '',
   delivery_type: '' as DeliveryType | '',
+  payment_method: '' as PaymentMethod | '',
   date_from: '',
   date_to: '',
   limit: 15,
@@ -63,8 +72,16 @@ const paymentStatusOptions: Array<{ value: PaymentStatus | ''; label: string }> 
 
 const deliveryTypeOptions: Array<{ value: DeliveryType | ''; label: string }> = [
   { value: '', label: 'همه' },
-  { value: 'DELIVERY', label: 'ارسال پیک' },
-  { value: 'PICKUP', label: 'تحویل حضوری' },
+  { value: 'DELIVERY', label: DELIVERY_TYPE_LABELS.DELIVERY },
+  { value: 'PICKUP', label: DELIVERY_TYPE_LABELS.PICKUP },
+  { value: 'DINE_IN', label: DELIVERY_TYPE_LABELS.DINE_IN },
+]
+
+const paymentMethodOptions: Array<{ value: PaymentMethod | ''; label: string }> = [
+  { value: '', label: 'همه' },
+  { value: 'ONLINE', label: PAYMENT_METHOD_LABELS.ONLINE },
+  { value: 'CASH', label: PAYMENT_METHOD_LABELS.CASH },
+  { value: 'CARD_POS', label: PAYMENT_METHOD_LABELS.CARD_POS },
 ]
 
 const detailDialogRef = ref<HTMLDialogElement | null>(null)
@@ -72,6 +89,7 @@ const detailOrder = ref<OrderDetailBackoffice | null>(null)
 const detailPayments = ref<PaymentBackoffice[]>([])
 const detailLoading = ref(false)
 const actionBusy = ref(false)
+const receiptToPrint = ref<OrderReceipt | null>(null)
 const cancelReasonInput = ref('')
 const rejectReasonInput = ref('')
 const refundForm = reactive({
@@ -128,6 +146,7 @@ async function fetchOrders(resetOffset = false) {
       status: filters.status || undefined,
       payment_status: filters.payment_status || undefined,
       delivery_type: filters.delivery_type || undefined,
+      payment_method: filters.payment_method || undefined,
       date_from: filters.date_from || undefined,
       date_to: filters.date_to ? `${filters.date_to}T23:59:59+03:30` : undefined,
       limit: filters.limit,
@@ -260,6 +279,21 @@ async function handleRecordRefund() {
   }
 }
 
+async function handlePrintReceipt() {
+  if (!detailOrder.value) return
+  actionBusy.value = true
+  try {
+    receiptToPrint.value = await backofficeApi.orders.getReceipt(detailOrder.value.id)
+    await nextTick()
+    window.print()
+  } catch (err) {
+    receiptToPrint.value = null
+    toast.error(err instanceof Error ? err.message : 'دریافت رسید ناموفق بود')
+  } finally {
+    actionBusy.value = false
+  }
+}
+
 onMounted(() => {
   fetchOrders(true)
 })
@@ -291,17 +325,17 @@ useHead({
         </div>
 
         <form
-          class="grid gap-3 rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
+          class="grid gap-3 rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"
           @submit.prevent="fetchOrders(true)"
         >
-          <div class="lg:col-span-2">
+          <div class="sm:col-span-2">
             <label for="ord-search" class="mb-1 block text-xs font-semibold text-[#525252]">جستجو</label>
             <div class="relative">
               <input
                 id="ord-search"
                 v-model="filters.search"
                 type="search"
-                placeholder="کد سفارش، کد اشتراک VIP، موبایل یا نام"
+                placeholder="کد سفارش، کد اشتراک VIP، موبایل، نام یا مهمان"
                 class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] py-2.5 ps-3 pe-9 text-sm"
               />
               <Search class="pointer-events-none absolute top-3 end-3 h-4 w-4 text-[#525252]" />
@@ -350,7 +384,21 @@ useHead({
             />
           </div>
 
-          <div class="flex items-end gap-2">
+          <div>
+            <label for="ord-pay-method" class="mb-1 block text-xs font-semibold text-[#525252]">روش پرداخت</label>
+            <AnimatedDropdown
+              id="ord-pay-method"
+              v-model="filters.payment_method"
+              :options="paymentMethodOptions"
+              label="روش پرداخت"
+              variant="soft"
+              block
+              class="py-2.5"
+              @change="fetchOrders(true)"
+            />
+          </div>
+
+          <div class="flex items-end">
             <button
               type="submit"
               class="touch-target w-full rounded-xl bg-[#C81E1E] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#991B1B]"
@@ -383,6 +431,7 @@ useHead({
                   <th scope="col" class="px-3 py-3 text-start">شناسه / نوبت</th>
                   <th scope="col" class="px-3 py-3 text-start">مشتری</th>
                   <th scope="col" class="px-3 py-3 text-start">تحویل</th>
+                  <th scope="col" class="px-3 py-3 text-start">روش پرداخت</th>
                   <th scope="col" class="px-3 py-3 text-start">مبلغ</th>
                   <th scope="col" class="px-3 py-3 text-start">وضعیت</th>
                   <th scope="col" class="px-3 py-3 text-start">پرداخت</th>
@@ -399,11 +448,22 @@ useHead({
                     </span>
                   </td>
                   <td data-label="مشتری" class="px-3 py-3">
-                    <p class="font-semibold text-[#141414]">{{ ord.customer_full_name || 'مشتری' }}</p>
+                    <p class="flex flex-wrap items-center gap-1.5 font-semibold text-[#141414]">
+                      <span>{{ ord.customer_name || 'مشتری مهمان' }}</span>
+                      <span
+                        v-if="!ord.customer_full_name && ord.customer_phone"
+                        class="rounded-full bg-[#F3F1ED] px-2 py-0.5 text-[10px] font-bold text-[#525252]"
+                      >
+                        مهمان
+                      </span>
+                    </p>
                     <p dir="ltr" class="text-xs text-[#525252]">{{ toPersianDigits(ord.customer_phone) }}</p>
                   </td>
                   <td data-label="تحویل" class="px-3 py-3 text-xs font-semibold">
-                    {{ ord.delivery_type === 'DELIVERY' ? 'پیک' : 'حضوری' }}
+                    {{ DELIVERY_TYPE_SHORT_LABELS[ord.delivery_type] }}
+                  </td>
+                  <td data-label="روش پرداخت" class="px-3 py-3 text-xs font-semibold">
+                    {{ PAYMENT_METHOD_LABELS[ord.payment_method] }}
                   </td>
                   <td data-label="مبلغ" class="px-3 py-3 font-bold text-[#C81E1E]">
                     {{ formatToman(ord.total_amount) }}
@@ -478,13 +538,24 @@ useHead({
           <h2 id="order-detail-title" class="text-xl font-extrabold text-[#141414]">
             جزئیات سفارش #{{ toPersianDigits(detailOrder?.id) }}
           </h2>
-          <button
-            type="button"
-            class="touch-target rounded-full px-3 py-1.5 text-sm font-semibold text-[#525252] hover:bg-[#FAF8F5]"
-            @click="closeDetailDialog"
-          >
-            بستن
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              :disabled="actionBusy"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-1.5 text-xs font-bold text-[#141414] hover:bg-[#FAF8F5] disabled:opacity-60"
+              @click="handlePrintReceipt"
+            >
+              <Printer class="h-3.5 w-3.5" />
+              <span>چاپ رسید دوقلو</span>
+            </button>
+            <button
+              type="button"
+              class="touch-target rounded-full px-3 py-1.5 text-sm font-semibold text-[#525252] hover:bg-[#FAF8F5]"
+              @click="closeDetailDialog"
+            >
+              بستن
+            </button>
+          </div>
         </div>
 
         <div
@@ -497,21 +568,30 @@ useHead({
         </div>
 
         <div v-else-if="detailOrder" class="space-y-6 text-sm">
-          <div class="grid gap-4 rounded-2xl bg-[#F3F1ED] p-4 sm:grid-cols-2">
+          <div class="grid gap-4 rounded-2xl bg-[#F3F1ED] p-4 sm:grid-cols-3">
             <div>
               <p class="text-xs text-[#525252]">مشتری</p>
-              <p class="mt-0.5 font-bold">{{ detailOrder.customer.full_name || 'مشتری' }}</p>
+              <p class="mt-0.5 font-bold">{{ detailOrder.customer_name || 'مشتری مهمان' }}</p>
               <p dir="ltr" class="text-xs font-semibold text-[#525252]">
-                {{ toPersianDigits(detailOrder.customer.phone) }}
+                {{ toPersianDigits(detailOrder.customer_phone) }}
+              </p>
+              <p v-if="!detailOrder.customer" class="mt-1 text-[11px] text-[#737373]">
+                سفارش مهمان بدون حساب کاربری
               </p>
             </div>
             <div>
               <p class="text-xs text-[#525252]">تحویل</p>
-              <p class="mt-0.5 font-bold">
-                {{ detailOrder.delivery_type === 'DELIVERY' ? 'ارسال پیک' : 'تحویل حضوری' }}
-              </p>
+              <p class="mt-0.5 font-bold">{{ DELIVERY_TYPE_LABELS[detailOrder.delivery_type] }}</p>
               <p v-if="detailOrder.delivery_address_snapshot" class="mt-1 text-xs leading-5 text-[#525252]">
                 {{ detailOrder.delivery_address_snapshot }}
+              </p>
+            </div>
+            <div>
+              <p class="text-xs text-[#525252]">روش پرداخت</p>
+              <p class="mt-0.5 font-bold">{{ PAYMENT_METHOD_LABELS[detailOrder.payment_method] }}</p>
+              <p v-if="detailOrder.created_by_staff_phone" class="mt-1 text-xs text-[#525252]">
+                ثبت توسط صندوق
+                <span dir="ltr" class="font-semibold">{{ toPersianDigits(detailOrder.created_by_staff_phone) }}</span>
               </p>
             </div>
           </div>
@@ -738,6 +818,8 @@ useHead({
         </div>
       </div>
     </dialog>
+
+    <OrderReceiptPrint :receipt="receiptToPrint" />
   </div>
 </template>
 

@@ -15,8 +15,14 @@ import { toast } from 'vue-sonner'
 import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
+import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
 import { backofficeApi, subscribeOrderStream } from '~/services/api'
-import type { LiveOrderBackoffice } from '~/types'
+import {
+  DELIVERY_TYPE_LABELS,
+  DELIVERY_TYPE_SHORT_LABELS,
+  PAYMENT_METHOD_LABELS,
+} from '~/utils/orderLabels'
+import type { LiveOrderBackoffice, OrderReceipt } from '~/types'
 
 definePageMeta({
   backoffice: {
@@ -27,7 +33,7 @@ definePageMeta({
 
 useBackofficeReload(fetchLiveOrders)
 
-const { formatDateTime, formatTime, formatToman, toPersianDigits } = usePersian()
+const { formatTime, formatToman, toPersianDigits } = usePersian()
 
 const liveOrders = ref<LiveOrderBackoffice[]>([])
 const loading = ref(true)
@@ -38,7 +44,7 @@ const lastUpdatedAt = ref<string | null>(null)
 const prepInputs = reactive<Record<number, number>>({})
 const busyOrderIds = reactive<Record<number, boolean>>({})
 
-const receiptToPrint = ref<LiveOrderBackoffice | null>(null)
+const receiptToPrint = ref<OrderReceipt | null>(null)
 const cancelDialogRef = ref<HTMLDialogElement | null>(null)
 const orderToCancel = ref<LiveOrderBackoffice | null>(null)
 const cancelReason = ref('')
@@ -129,13 +135,14 @@ async function handlePrint(order: LiveOrderBackoffice) {
     if (!order.is_printed) {
       await backofficeApi.orders.markPrinted(order.id)
     }
-    receiptToPrint.value = order
+    receiptToPrint.value = await backofficeApi.orders.getReceipt(order.id)
     await nextTick()
     window.print()
     await fetchLiveOrders(true)
-    toast.success(`فیش سفارش #${toPersianDigits(order.daily_number ?? order.id)} چاپ شد`)
+    toast.success(`رسید سفارش #${toPersianDigits(order.daily_number ?? order.id)} چاپ شد`)
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : 'خطا در ثبت چاپ فیش')
+    receiptToPrint.value = null
+    toast.error(err instanceof Error ? err.message : 'خطا در ثبت چاپ رسید')
   } finally {
     busyOrderIds[order.id] = false
   }
@@ -353,9 +360,13 @@ useHead({
                     #{{ toPersianDigits(order.daily_number ?? order.id) }}
                   </span>
                   <div>
-                    <p class="text-sm font-bold text-[#141414]">
-                      {{ order.delivery_type === 'DELIVERY' ? 'ارسال با پیک' : 'تحویل حضوری' }}
+                    <p class="flex flex-wrap items-center gap-1.5 text-sm font-bold text-[#141414]">
+                      <span>{{ DELIVERY_TYPE_LABELS[order.delivery_type] }}</span>
+                      <span class="rounded-full bg-[#F3F1ED] px-2 py-0.5 text-[10px] font-bold text-[#525252]">
+                        {{ PAYMENT_METHOD_LABELS[order.payment_method] }}
+                      </span>
                     </p>
+                    <p class="text-xs font-semibold text-[#525252]">{{ order.customer_name || 'مشتری مهمان' }}</p>
                     <p dir="ltr" class="text-xs font-semibold text-[#525252]">
                       {{ toPersianDigits(order.customer_phone) }}
                     </p>
@@ -545,44 +556,7 @@ useHead({
         </TransitionGroup>
       </div>
 
-      <section v-if="receiptToPrint" class="print-only-receipt hidden p-4 text-xs leading-6">
-        <div class="border-b border-dashed border-black pb-2 text-center">
-          <p class="text-base font-extrabold">پیتزا پابلو | فیش آشپزخانه</p>
-          <p class="text-lg font-extrabold">
-            شماره نوبت: #{{ toPersianDigits(receiptToPrint.daily_number ?? receiptToPrint.id) }}
-          </p>
-          <p>{{ formatDateTime(receiptToPrint.created_at) }}</p>
-        </div>
-        <div class="space-y-1 border-b border-dashed border-black py-2">
-          <p>نوع: {{ receiptToPrint.delivery_type === 'DELIVERY' ? 'ارسال پیک' : 'حضوری' }}</p>
-          <p>موبایل مشتری: {{ toPersianDigits(receiptToPrint.customer_phone) }}</p>
-          <p v-if="receiptToPrint.delivery_address_snapshot">نشانی: {{ receiptToPrint.delivery_address_snapshot }}</p>
-          <p v-if="receiptToPrint.notes_to_kitchen" class="font-bold">
-            یادداشت: {{ receiptToPrint.notes_to_kitchen }}
-          </p>
-        </div>
-        <div class="space-y-1 border-b border-dashed border-black py-2">
-          <div v-for="item in receiptToPrint.items" :key="item.id">
-            <div class="flex justify-between font-bold">
-              <span>
-                {{ toPersianDigits(item.quantity) }}x {{ item.product_name_snapshot }}
-                <template v-if="item.is_reward_item"> [جایزه اشتراک]</template>
-              </span>
-              <span>{{ formatToman(item.line_total) }}</span>
-            </div>
-            <div v-for="addon in item.addons" :key="addon.addon_id" class="ps-3">
-              + {{ toPersianDigits(addon.quantity) }}x {{ addon.addon_name_snapshot }}
-            </div>
-          </div>
-        </div>
-        <div v-if="receiptToPrint.reward_title_snapshot" class="border-b border-dashed border-black py-1.5 text-xs font-bold">
-          جایزه ({{ receiptToPrint.reward_title_snapshot }}):
-          {{ receiptToPrint.reward_discount_amount > 0 ? `-${formatToman(receiptToPrint.reward_discount_amount)}` : 'اقلام رایگان' }}
-        </div>
-        <div class="pt-2 text-sm font-extrabold">
-          مبلغ کل: {{ formatToman(receiptToPrint.total_amount) }}
-        </div>
-      </section>
+      <OrderReceiptPrint :receipt="receiptToPrint" />
     </div>
 
     <dialog

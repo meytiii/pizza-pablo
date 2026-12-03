@@ -631,7 +631,9 @@ export type PaymentStatus =
   | 'AWAITING_REFUND'
   | 'REFUNDED'
 
-export type DeliveryType = 'PICKUP' | 'DELIVERY'
+export type DeliveryType = 'PICKUP' | 'DELIVERY' | 'DINE_IN'
+
+export type PaymentMethod = 'ONLINE' | 'CASH' | 'CARD_POS'
 
 export interface OrderItemAddOnSnapshot {
   addon_id: number
@@ -810,8 +812,13 @@ export interface OrderListBackoffice {
   status: OrderStatus
   payment_status: PaymentStatus
   delivery_type: DeliveryType
+  payment_method: PaymentMethod
   customer_phone: string
   customer_full_name: string
+  customer_name: string
+  guest_name: string
+  guest_phone: string
+  created_by_staff_phone: string | null
   total_amount: number
   prep_time_minutes: number
   expected_ready_at: string | null
@@ -828,10 +835,16 @@ export interface OrderDetailBackoffice {
   status: OrderStatus
   payment_status: PaymentStatus
   delivery_type: DeliveryType
+  payment_method: PaymentMethod
   delivery_address_snapshot: string
   delivery_recipient_name: string
   delivery_recipient_phone: string
-  customer: OrderCustomerSnapshot
+  customer: OrderCustomerSnapshot | null
+  customer_phone: string
+  customer_name: string
+  guest_name: string
+  guest_phone: string
+  created_by_staff_phone: string | null
   subtotal: number
   delivery_fee: number
   packaging_fee: number
@@ -869,7 +882,12 @@ export interface LiveOrderBackoffice {
   daily_number: number | null
   status: OrderStatus
   delivery_type: DeliveryType
+  payment_method: PaymentMethod
   customer_phone: string
+  customer_name: string
+  guest_name: string
+  guest_phone: string
+  created_by_staff_phone: string | null
   delivery_address_snapshot: string
   reward_title_snapshot: string
   reward_discount_amount: number
@@ -886,6 +904,98 @@ export interface LiveOrderBackoffice {
   created_at: string
   items: OrderItemSnapshot[]
   customer_notes: CustomerNoteSnapshot[]
+}
+
+export interface PosOrderAddOnPayload {
+  addon_id: number
+  quantity: number
+}
+
+export interface PosOrderItemPayload {
+  product_id: number
+  quantity: number
+  addons?: PosOrderAddOnPayload[]
+}
+
+export interface PosOrderCreatePayload {
+  delivery_type: DeliveryType
+  payment_method: PaymentMethod
+  customer_phone?: string | null
+  guest_name?: string
+  guest_phone?: string
+  delivery_address_text?: string
+  address_id?: number | null
+  is_out_of_zone?: boolean
+  notes_to_kitchen?: string
+  promo_code?: string | null
+  customer_reward_id?: number | null
+  items: PosOrderItemPayload[]
+}
+
+export interface ReceiptAddOn {
+  addon_name: string
+  quantity: number
+  unit_price?: number
+  line_total?: number
+}
+
+export interface KitchenTicketItem {
+  name: string
+  quantity: number
+  is_reward_item: boolean
+  addons: ReceiptAddOn[]
+}
+
+export interface CustomerReceiptItem {
+  name: string
+  quantity: number
+  unit_price: number
+  addons_total: number
+  line_total: number
+  is_reward_item: boolean
+  addons: ReceiptAddOn[]
+}
+
+export interface KitchenTicket {
+  daily_number: number | null
+  order_id: number
+  delivery_type: DeliveryType
+  paid_at: string | null
+  notes_to_kitchen: string
+  items: KitchenTicketItem[]
+}
+
+export interface CustomerReceipt {
+  daily_number: number | null
+  order_id: number
+  delivery_type: DeliveryType
+  payment_method: PaymentMethod
+  customer_phone: string
+  customer_subscription_code: string | null
+  delivery_address_snapshot: string
+  items: CustomerReceiptItem[]
+  subtotal: number
+  delivery_fee: number
+  packaging_fee: number
+  promo_code_snapshot: string
+  discount_amount: number
+  reward_title_snapshot: string
+  reward_discount_amount: number
+  total_amount: number
+  paid_at: string | null
+}
+
+export interface OrderReceipt {
+  order_id: number
+  daily_number: number | null
+  delivery_type: DeliveryType
+  payment_method: PaymentMethod
+  customer_phone: string
+  customer_name: string
+  customer_subscription_code: string | null
+  paid_at: string | null
+  kitchen_ticket: KitchenTicket
+  customer_receipt: CustomerReceipt
 }
 
 export type AnalyticsPeriod = 'today' | '7d' | '30d' | 'custom'
@@ -1101,6 +1211,7 @@ export interface OrderBackofficeListParams {
   status?: OrderStatus | ''
   payment_status?: PaymentStatus | ''
   delivery_type?: DeliveryType | ''
+  payment_method?: PaymentMethod | ''
   search?: string
   date_from?: string
   date_to?: string

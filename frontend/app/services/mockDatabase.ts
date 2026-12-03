@@ -113,6 +113,10 @@ function normalizeMockDb(db: MockDatabaseState): MockDatabaseState {
       order.discount_amount ??= 0
       order.reward_title_snapshot ??= ''
       order.reward_discount_amount ??= 0
+      order.payment_method ??= 'ONLINE'
+      order.guest_name ??= ''
+      order.guest_phone ??= ''
+      order.created_by_staff_id ??= null
       order.cancellation_requested ??= false
       order.cancellation_request_reason ??= ''
       order.cancellation_requested_at ??= null

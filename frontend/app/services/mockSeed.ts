@@ -100,8 +100,15 @@ export interface MockCustomerRewardUsageRow {
   created_at: string
 }
 
-export interface MockOrderRecord extends OrderDetailBackoffice {
-  customer_id: number
+export interface MockOrderRecord
+  extends Omit<
+    OrderDetailBackoffice,
+    'customer_phone' | 'customer_name' | 'created_by_staff_phone'
+  > {
+  customer_id: number | null
+  guest_name: string
+  guest_phone: string
+  created_by_staff_id: number | null
 }
 
 export interface MockCustomerRecord extends CustomerProfile {
@@ -684,10 +691,14 @@ export function getInitialMockDatabase(): MockDatabaseState {
     {
       id: 101,
       customer_id: 2,
+      guest_name: '',
+      guest_phone: '',
+      created_by_staff_id: null,
       daily_number: 1,
       daily_number_date: todayDate,
       status: 'PROCESSING',
       payment_status: 'PAID',
+      payment_method: 'ONLINE',
       delivery_type: 'DELIVERY',
       delivery_address_snapshot:
         'تهران، خیابان ولیعصر، بالاتر از پارک ساعی، کوچه دهم، پلاک ۱۴، واحد ۳',
@@ -764,10 +775,14 @@ export function getInitialMockDatabase(): MockDatabaseState {
     {
       id: 102,
       customer_id: 3,
+      guest_name: '',
+      guest_phone: '',
+      created_by_staff_id: null,
       daily_number: 2,
       daily_number_date: todayDate,
       status: 'READY',
       payment_status: 'PAID',
+      payment_method: 'ONLINE',
       delivery_type: 'PICKUP',
       delivery_address_snapshot: '',
       delivery_recipient_name: 'امیرحسین رضایی',
@@ -826,10 +841,14 @@ export function getInitialMockDatabase(): MockDatabaseState {
     {
       id: 103,
       customer_id: 2,
+      guest_name: '',
+      guest_phone: '',
+      created_by_staff_id: null,
       daily_number: 3,
       daily_number_date: todayDate,
       status: 'COMPLETED',
       payment_status: 'PAID',
+      payment_method: 'ONLINE',
       delivery_type: 'DELIVERY',
       delivery_address_snapshot:
         'تهران، خیابان ولیعصر، بالاتر از پارک ساعی، کوچه دهم، پلاک ۱۴، واحد ۳',
@@ -898,10 +917,14 @@ export function getInitialMockDatabase(): MockDatabaseState {
     {
       id: 104,
       customer_id: 3,
+      guest_name: '',
+      guest_phone: '',
+      created_by_staff_id: null,
       daily_number: 4,
       daily_number_date: todayDate,
       status: 'CANCELED',
       payment_status: 'AWAITING_REFUND',
+      payment_method: 'ONLINE',
       delivery_type: 'DELIVERY',
       delivery_address_snapshot: 'تهران، جردن، خیابان ناهید شرقی، پلاک ۱۸',
       delivery_recipient_name: 'امیرحسین رضایی',
@@ -946,6 +969,72 @@ export function getInitialMockDatabase(): MockDatabaseState {
           line_total: 295000,
           is_reward_item: false,
           addons: [],
+        },
+      ],
+    },
+    {
+      id: 105,
+      customer_id: null,
+      guest_name: 'علی رضایی',
+      guest_phone: '09123334455',
+      created_by_staff_id: 1,
+      daily_number: 5,
+      daily_number_date: todayDate,
+      status: 'PROCESSING',
+      payment_status: 'PAID',
+      payment_method: 'CASH',
+      delivery_type: 'DINE_IN',
+      delivery_address_snapshot: '',
+      delivery_recipient_name: 'علی رضایی',
+      delivery_recipient_phone: '09123334455',
+      customer: null,
+      subtotal: 800000,
+      delivery_fee: 0,
+      packaging_fee: 0,
+      promo_code_snapshot: '',
+      discount_amount: 0,
+      reward_title_snapshot: '',
+      reward_discount_amount: 0,
+      total_amount: 800000,
+      prep_time_minutes: 18,
+      expected_ready_at: isoOffsetMinutes(13),
+      paid_at: isoOffsetMinutes(-3),
+      is_printed: false,
+      printed_at: null,
+      notes_to_kitchen: 'سرو در میز شماره ۳',
+      expires_at: isoOffsetMinutes(12),
+      canceled_at: null,
+      canceled_by_id: null,
+      cancellation_reason: '',
+      cancellation_requested: false,
+      cancellation_request_reason: '',
+      cancellation_requested_at: null,
+      cancellation_rejected: false,
+      cancellation_rejection_reason: '',
+      refund_card_number: '',
+      refund_tracking_code: '',
+      refunded_at: null,
+      refunded_by_phone: null,
+      created_at: isoOffsetMinutes(-4),
+      customer_notes: [],
+      items: [
+        {
+          id: 7,
+          product_name_snapshot: 'اسموکی فورست برگر (تک‌نفره ۱۸۰ گرم)',
+          unit_price_snapshot: 365000,
+          quantity: 2,
+          addons_total: 70000,
+          line_total: 800000,
+          is_reward_item: false,
+          addons: [
+            {
+              addon_id: 1,
+              addon_name_snapshot: 'پنیر گودا دودی اضافه',
+              unit_price_snapshot: 35000,
+              quantity: 2,
+              line_total: 70000,
+            },
+          ],
         },
       ],
     },
@@ -1268,7 +1357,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
     promoCodes,
     promoUsages,
     auditLogs: [],
-    dailyCounter: { [todayDate]: 4 },
+    dailyCounter: { [todayDate]: 5 },
     nextIds: {
       category: 9,
       addon: 7,
@@ -1282,8 +1371,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       rewardTemplate: 3,
       customerReward: 3,
       customerRewardUsage: 1,
-      order: 105,
-      orderItem: 7,
+      order: 106,
+      orderItem: 8,
       payment: 5,
       media: 4,
       promoCode: 3,

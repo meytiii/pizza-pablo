@@ -5,14 +5,23 @@ import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
+import TextRotate from '~/components/ui/TextRotate.vue'
 import NimbuMirchi from '~/components/ui/NimbuMirchi.vue'
 
 const cmsStore = useCmsStore()
 const { formatTime } = usePersian()
 
 const heroTitle = computed(
-  () => cmsStore.heroSection?.title || 'پیتزا پابلو؛ ضیافت طعم‌های دست‌ساز'
+  () => cmsStore.heroSection?.title || 'پیتزا پابلو'
 )
+const heroPhrases = [
+  'طعم دست‌ساز',
+  'پیتزای تنوری',
+  'خمیر ۴۸ ساعته',
+  'برگر دست‌ساز',
+  'پنیر تازه',
+  'آتش و خمیر',
+]
 const heroSubtitle = computed(
   () =>
     cmsStore.heroSection?.subtitle ||
@@ -73,8 +82,19 @@ useHead({
         <div
           class="w-full max-w-md lg:max-w-[380px] xl:max-w-[450px] text-start"
         >
-          <h1 class="hero-copy-enter-1 text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">
-            {{ heroTitle }}
+          <h1 class="hero-copy-enter-1 flex flex-col items-start gap-y-2 text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">
+            <span class="whitespace-nowrap">{{ heroTitle }}</span>
+
+            <TextRotate
+              :texts="heroPhrases"
+              split-by="words"
+              stagger-from="last"
+              :stagger-duration="0.05"
+              :rotation-interval="2800"
+              main-class="rounded-xl bg-[var(--color-brand-red)] px-2.5 pt-1 text-[0.66em] text-white shadow-[0_8px_24px_rgba(200,30,30,0.4)]"
+              split-level-class="pb-[0.16em]"
+              element-level-class="pb-[0.16em]"
+            />
           </h1>
 
           <p class="hero-copy-enter-2 mt-4 text-xs sm:text-sm lg:text-base text-[#FAF8F5]/95 leading-relaxed max-w-md">

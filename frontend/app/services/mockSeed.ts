@@ -1136,7 +1136,7 @@ export function getInitialMockDatabase(): MockDatabaseState {
 
   const siteSections: SiteSectionsMap = {
     hero: {
-      title: 'پیتزا پابلو؛ ضیافت طعم‌های دست‌ساز',
+      title: 'پیتزا پابلو',
       subtitle:
         'در پیتزا پابلو، پیتزای تنوری ناپلی و برگرهای دست‌ساز با خمیر تخمیر طبیعی ۴۸ ساعته، پنیر تازه و سس‌های روز بدون مواد افزودنی آماده می‌شوند. طعمی خالص از دل آتش و نان تازه.',
       cta_text: 'مشاهده منو',

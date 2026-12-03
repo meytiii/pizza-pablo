@@ -17,7 +17,7 @@ import type { UpsellProductPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
-import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
+import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 
 const cartStore = useCartStore()
 const receiptStore = useReceiptStore()
@@ -218,24 +218,13 @@ const goToCheckout = () => {
             </div>
           </TransitionGroup>
 
-          <div v-if="menuStore.upsellLoading && upsellSuggestions.length === 0" class="space-y-2.5 pt-2 border-t border-[var(--color-border-subtle)]" aria-busy="true">
-            <SkeletonBlock variant="text" class="h-3.5 w-44" />
-            <div class="grid grid-cols-1 gap-2">
-              <div
-                v-for="n in 2"
-                :key="n"
-                class="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 p-2.5"
-              >
-                <div class="flex items-center gap-2.5">
-                  <SkeletonBlock variant="rect" class="h-10 w-10 rounded-md" />
-                  <div class="space-y-1.5">
-                    <SkeletonBlock variant="text" class="h-3 w-24" />
-                    <SkeletonBlock variant="text" class="h-2.5 w-16" />
-                  </div>
-                </div>
-                <SkeletonBlock variant="pill" class="h-7 w-16" />
-              </div>
-            </div>
+          <div
+            v-if="menuStore.upsellLoading && upsellSuggestions.length === 0"
+            class="flex min-h-[7rem] items-center justify-center border-t border-[var(--color-border-subtle)] pt-2"
+            aria-busy="true"
+            aria-label="در حال بارگذاری پیشنهادهای همراه سفارش"
+          >
+            <GooeyLoader size="sm" />
           </div>
 
           <div v-else-if="upsellSuggestions.length > 0" class="space-y-2.5 pt-2 border-t border-[var(--color-border-subtle)]">

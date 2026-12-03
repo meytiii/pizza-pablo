@@ -23,7 +23,7 @@ import { useBackofficeStore } from '~/stores/backoffice'
 import { useCmsStore } from '~/stores/cms'
 import { useMenuStore } from '~/stores/menu'
 import { useReceiptStore } from '~/stores/receipt'
-import SkeletonBlock from '~/components/ui/SkeletonBlock.vue'
+import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import type { DeliveryType, StaffRole } from '~/types'
 
 defineProps<{
@@ -164,42 +164,12 @@ onUnmounted(() => {
   <div class="min-h-screen bg-[#F3F1ED] text-[#141414]">
     <div
       v-if="!backofficeStore.hydrated"
-      class="min-h-screen bg-[#F3F1ED]"
+      class="flex min-h-screen flex-col items-center justify-center gap-5 bg-[#F3F1ED] p-6"
       aria-busy="true"
       aria-label="در حال بررسی نشست مدیریت"
     >
-      <div class="border-b border-[#262626] bg-[#141414] px-4 py-4 sm:px-6">
-        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-3">
-            <SkeletonBlock dark class="h-11 w-11 rounded-2xl" />
-            <div class="space-y-2">
-              <SkeletonBlock dark class="h-4 w-40" />
-              <SkeletonBlock dark class="h-3 w-32" />
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <SkeletonBlock v-for="n in 3" :key="n" dark variant="pill" class="h-8 w-24" />
-          </div>
-        </div>
-        <div class="mx-auto mt-3 grid max-w-7xl grid-cols-2 gap-2 border-t border-white/10 px-0 pt-2.5 sm:grid-cols-3 lg:grid-cols-5">
-          <SkeletonBlock v-for="n in 10" :key="n" dark variant="pill" class="h-8 w-full" />
-        </div>
-      </div>
-
-      <div class="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
-        <div class="space-y-3">
-          <SkeletonBlock class="h-8 w-64" />
-          <SkeletonBlock class="h-4 w-96 max-w-full" />
-        </div>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-for="n in 6" :key="n" class="space-y-3 rounded-3xl border border-[#E5E5E5] bg-white p-5">
-            <SkeletonBlock variant="pill" class="h-4 w-24" />
-            <SkeletonBlock class="h-5 w-3/4" />
-            <SkeletonBlock class="h-3 w-full" />
-            <SkeletonBlock class="h-3 w-4/5" />
-          </div>
-        </div>
-      </div>
+      <GooeyLoader size="lg" />
+      <p class="text-sm font-semibold text-[#525252]">در حال بررسی نشست مدیریت...</p>
     </div>
 
     <div
@@ -207,7 +177,7 @@ onUnmounted(() => {
       class="flex min-h-screen items-center justify-center bg-[#F3F1ED] p-6"
     >
       <div class="w-full max-w-sm rounded-3xl border border-[#E5E5E5] bg-white p-8 text-center shadow-sm">
-        <div class="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#FAF8F5] border-t-[#C81E1E]" />
+        <GooeyLoader size="sm" class="mb-5" />
         <p class="text-sm font-semibold text-[#525252]">در حال بازگشت به صفحه ورود...</p>
       </div>
     </div>

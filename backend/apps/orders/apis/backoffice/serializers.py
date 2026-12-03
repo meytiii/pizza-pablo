@@ -1,9 +1,22 @@
 from __future__ import annotations
 
+from typing import Any
+
 from rest_framework import serializers
 
 from apps.accounts.models import CustomerNote
 from apps.orders.models import Order, OrderItem, OrderItemAddOn, PromoCode
+
+
+def _customer_phone(order: Order) -> str:
+    """Customer phone with a clean fallback for anonymous walk-in orders."""
+    return order.customer.phone if order.customer_id else order.guest_phone
+
+
+def _customer_name(order: Order) -> str:
+    if order.customer_id:
+        return order.customer.full_name or order.guest_name
+    return order.guest_name
 
 
 class CustomerNoteSnapshotSerializer(serializers.ModelSerializer):
@@ -60,10 +73,10 @@ class OrderItemBackofficeSerializer(serializers.ModelSerializer):
 
 
 class OrderListBackofficeSerializer(serializers.ModelSerializer):
-    customer_phone = serializers.CharField(source="customer.phone")
-    customer_full_name = serializers.CharField(
-        source="customer.full_name", allow_blank=True
-    )
+    customer_phone = serializers.SerializerMethodField()
+    customer_full_name = serializers.SerializerMethodField()
+    customer_name = serializers.SerializerMethodField()
+    created_by_staff_phone = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -73,8 +86,13 @@ class OrderListBackofficeSerializer(serializers.ModelSerializer):
             "status",
             "payment_status",
             "delivery_type",
+            "payment_method",
             "customer_phone",
             "customer_full_name",
+            "customer_name",
+            "guest_name",
+            "guest_phone",
+            "created_by_staff_phone",
             "total_amount",
             "prep_time_minutes",
             "expected_ready_at",
@@ -85,13 +103,26 @@ class OrderListBackofficeSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
+    def get_customer_phone(self, obj: Order) -> str:
+        return _customer_phone(obj)
+
+    def get_customer_full_name(self, obj: Order) -> str:
+        return obj.customer.full_name if obj.customer_id else ""
+
+    def get_customer_name(self, obj: Order) -> str:
+        return _customer_name(obj)
+
+    def get_created_by_staff_phone(self, obj: Order) -> str | None:
+        return obj.created_by_staff.phone if obj.created_by_staff_id else None
+
 
 class OrderDetailBackofficeSerializer(serializers.ModelSerializer):
-    customer = CustomerSnapshotSerializer()
+    customer = serializers.SerializerMethodField()
+    customer_phone = serializers.SerializerMethodField()
+    customer_name = serializers.SerializerMethodField()
+    created_by_staff_phone = serializers.SerializerMethodField()
     items = OrderItemBackofficeSerializer(many=True)
-    customer_notes = CustomerNoteSnapshotSerializer(
-        source="customer.notes", many=True, read_only=True
-    )
+    customer_notes = serializers.SerializerMethodField()
     refunded_by_phone = serializers.CharField(
         source="refunded_by.phone", read_only=True, default=None
     )
@@ -105,10 +136,16 @@ class OrderDetailBackofficeSerializer(serializers.ModelSerializer):
             "status",
             "payment_status",
             "delivery_type",
+            "payment_method",
             "delivery_address_snapshot",
             "delivery_recipient_name",
             "delivery_recipient_phone",
             "customer",
+            "customer_phone",
+            "customer_name",
+            "guest_name",
+            "guest_phone",
+            "created_by_staff_phone",
             "subtotal",
             "delivery_fee",
             "packaging_fee",
@@ -142,13 +179,34 @@ class OrderDetailBackofficeSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
+    def get_customer(self, obj: Order) -> dict[str, Any] | None:
+        if obj.customer_id is None:
+            return None
+        return CustomerSnapshotSerializer(obj.customer).data
+
+    def get_customer_phone(self, obj: Order) -> str:
+        return _customer_phone(obj)
+
+    def get_customer_name(self, obj: Order) -> str:
+        return _customer_name(obj)
+
+    def get_created_by_staff_phone(self, obj: Order) -> str | None:
+        return obj.created_by_staff.phone if obj.created_by_staff_id else None
+
+    def get_customer_notes(self, obj: Order) -> list[dict[str, Any]]:
+        if obj.customer_id is None:
+            return []
+        return CustomerNoteSnapshotSerializer(
+            obj.customer.notes.all(), many=True
+        ).data
+
 
 class LiveOrderSerializer(serializers.ModelSerializer):
-    customer_phone = serializers.CharField(source="customer.phone")
+    customer_phone = serializers.SerializerMethodField()
+    customer_name = serializers.SerializerMethodField()
+    created_by_staff_phone = serializers.SerializerMethodField()
     items = OrderItemBackofficeSerializer(many=True)
-    customer_notes = CustomerNoteSnapshotSerializer(
-        source="customer.notes", many=True, read_only=True
-    )
+    customer_notes = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -157,7 +215,12 @@ class LiveOrderSerializer(serializers.ModelSerializer):
             "daily_number",
             "status",
             "delivery_type",
+            "payment_method",
             "customer_phone",
+            "customer_name",
+            "guest_name",
+            "guest_phone",
+            "created_by_staff_phone",
             "delivery_address_snapshot",
             "reward_title_snapshot",
             "reward_discount_amount",
@@ -176,6 +239,22 @@ class LiveOrderSerializer(serializers.ModelSerializer):
             "customer_notes",
         )
         read_only_fields = fields
+
+    def get_customer_phone(self, obj: Order) -> str:
+        return _customer_phone(obj)
+
+    def get_customer_name(self, obj: Order) -> str:
+        return _customer_name(obj)
+
+    def get_created_by_staff_phone(self, obj: Order) -> str | None:
+        return obj.created_by_staff.phone if obj.created_by_staff_id else None
+
+    def get_customer_notes(self, obj: Order) -> list[dict[str, Any]]:
+        if obj.customer_id is None:
+            return []
+        return CustomerNoteSnapshotSerializer(
+            obj.customer.notes.all(), many=True
+        ).data
 
 
 class BackofficeOrderListResponseSerializer(serializers.Serializer):
@@ -344,3 +423,127 @@ class DailyReconciliationSerializer(serializers.Serializer):
     awaiting_refund_total_amount = serializers.IntegerField()
     awaiting_refund_orders = ReconciliationOrderSerializer(many=True)
     unpaid_canceled_today_count = serializers.IntegerField()
+
+
+# ---------------------------------------------------------------------------
+# Cashier POS order creation
+# ---------------------------------------------------------------------------
+class PosOrderItemAddOnSerializer(serializers.Serializer):
+    addon_id = serializers.IntegerField()
+    quantity = serializers.IntegerField(min_value=0)
+
+
+class PosOrderItemSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField()
+    quantity = serializers.IntegerField(min_value=1)
+    addons = PosOrderItemAddOnSerializer(
+        many=True, required=False, default=list
+    )
+
+
+class PosOrderCreateSerializer(serializers.Serializer):
+    delivery_type = serializers.ChoiceField(choices=Order.DeliveryType.choices)
+    payment_method = serializers.ChoiceField(
+        choices=Order.PaymentMethod.choices
+    )
+    customer_phone = serializers.CharField(
+        max_length=20, required=False, allow_blank=True, allow_null=True
+    )
+    guest_name = serializers.CharField(
+        max_length=120, required=False, allow_blank=True, default=""
+    )
+    guest_phone = serializers.CharField(
+        max_length=20, required=False, allow_blank=True, default=""
+    )
+    delivery_address_text = serializers.CharField(
+        required=False, allow_blank=True, default=""
+    )
+    address_id = serializers.IntegerField(required=False, allow_null=True)
+    is_out_of_zone = serializers.BooleanField(required=False, default=False)
+    notes_to_kitchen = serializers.CharField(
+        required=False, allow_blank=True, default=""
+    )
+    promo_code = serializers.CharField(
+        max_length=50,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+    customer_reward_id = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1
+    )
+    items = PosOrderItemSerializer(many=True)
+
+    def validate_items(self, value: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not value:
+            raise serializers.ValidationError("حداقل یک آیتم لازم است.")
+        return value
+
+
+# ---------------------------------------------------------------------------
+# Dual receipt payload
+# ---------------------------------------------------------------------------
+class ReceiptAddOnSerializer(serializers.Serializer):
+    addon_name = serializers.CharField()
+    quantity = serializers.IntegerField()
+    unit_price = serializers.IntegerField(required=False)
+    line_total = serializers.IntegerField(required=False)
+
+
+class KitchenTicketItemSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    quantity = serializers.IntegerField()
+    is_reward_item = serializers.BooleanField()
+    addons = ReceiptAddOnSerializer(many=True)
+
+
+class CustomerReceiptItemSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    quantity = serializers.IntegerField()
+    unit_price = serializers.IntegerField()
+    addons_total = serializers.IntegerField()
+    line_total = serializers.IntegerField()
+    is_reward_item = serializers.BooleanField()
+    addons = ReceiptAddOnSerializer(many=True)
+
+
+class KitchenTicketSerializer(serializers.Serializer):
+    daily_number = serializers.IntegerField(allow_null=True)
+    order_id = serializers.IntegerField()
+    delivery_type = serializers.CharField()
+    paid_at = serializers.DateTimeField(allow_null=True)
+    notes_to_kitchen = serializers.CharField(allow_blank=True)
+    items = KitchenTicketItemSerializer(many=True)
+
+
+class CustomerReceiptSerializer(serializers.Serializer):
+    daily_number = serializers.IntegerField(allow_null=True)
+    order_id = serializers.IntegerField()
+    delivery_type = serializers.CharField()
+    payment_method = serializers.CharField()
+    customer_phone = serializers.CharField(allow_blank=True)
+    customer_subscription_code = serializers.CharField(allow_null=True)
+    delivery_address_snapshot = serializers.CharField(allow_blank=True)
+    items = CustomerReceiptItemSerializer(many=True)
+    subtotal = serializers.IntegerField()
+    delivery_fee = serializers.IntegerField()
+    packaging_fee = serializers.IntegerField()
+    promo_code_snapshot = serializers.CharField(allow_blank=True)
+    discount_amount = serializers.IntegerField()
+    reward_title_snapshot = serializers.CharField(allow_blank=True)
+    reward_discount_amount = serializers.IntegerField()
+    total_amount = serializers.IntegerField()
+    paid_at = serializers.DateTimeField(allow_null=True)
+
+
+class OrderReceiptSerializer(serializers.Serializer):
+    order_id = serializers.IntegerField()
+    daily_number = serializers.IntegerField(allow_null=True)
+    delivery_type = serializers.CharField()
+    payment_method = serializers.CharField()
+    customer_phone = serializers.CharField(allow_blank=True)
+    customer_name = serializers.CharField(allow_blank=True)
+    customer_subscription_code = serializers.CharField(allow_null=True)
+    paid_at = serializers.DateTimeField(allow_null=True)
+    kitchen_ticket = KitchenTicketSerializer()
+    customer_receipt = CustomerReceiptSerializer()

@@ -177,19 +177,21 @@ def verify_payment(*, authority: str, status: str) -> Payment:
     order = mark_order_paid(
         order_id=payment.order_id, paid_at=payment.verified_at
     )
-    create_customer_notification(
-        customer=order.customer,
-        kind="ORDER_PAID",
-        title="پرداخت سفارش موفق بود",
-        message=(
-            f"سفارش شما با شماره روزانه {order.daily_number or order.pk} "
-            "ثبت و به آشپزخانه ارسال شد."
-        ),
-        order=order,
-    )
-    # A paid order may push the customer over the VIP threshold. This is
-    # idempotent: customers who already hold a code are left untouched.
-    maybe_issue_subscription_code(customer=order.customer)
+    if order.customer_id is not None:
+        create_customer_notification(
+            customer=order.customer,
+            kind="ORDER_PAID",
+            title="پرداخت سفارش موفق بود",
+            message=(
+                f"سفارش شما با شماره روزانه "
+                f"{order.daily_number or order.pk} ثبت و به آشپزخانه "
+                "ارسال شد."
+            ),
+            order=order,
+        )
+        # A paid order may push the customer over the VIP threshold. This is
+        # idempotent: customers who already hold a code are left untouched.
+        maybe_issue_subscription_code(customer=order.customer)
     # Publish only after the payment/order transaction commits.
     transaction.on_commit(
         lambda: publish_order_event(order, "order.created_or_paid")

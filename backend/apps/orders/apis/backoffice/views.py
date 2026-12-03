@@ -30,7 +30,9 @@ from .serializers import (
     LiveOrderSerializer,
     OrderDetailBackofficeSerializer,
     OrderListBackofficeSerializer,
+    OrderReceiptSerializer,
     BackofficeOrderListResponseSerializer,
+    PosOrderCreateSerializer,
     PrepTimeUpdateSerializer,
     PromoCodeListResponseSerializer,
     PromoCodeSerializer,
@@ -90,6 +92,11 @@ class OrderListView(BackofficeAPIView):
                 enum=[choice for choice, _ in Order.DeliveryType.choices],
             ),
             OpenApiParameter(
+                "payment_method",
+                OpenApiTypes.STR,
+                enum=[choice for choice, _ in Order.PaymentMethod.choices],
+            ),
+            OpenApiParameter(
                 "search",
                 OpenApiTypes.STR,
                 description="Order number, customer phone or name.",
@@ -135,6 +142,7 @@ class OrderListView(BackofficeAPIView):
             status=request.query_params.get("status"),
             payment_status=request.query_params.get("payment_status"),
             delivery_type=request.query_params.get("delivery_type"),
+            payment_method=request.query_params.get("payment_method"),
             search=request.query_params.get("search"),
             date_from=request.query_params.get("date_from"),
             date_to=request.query_params.get("date_to"),
@@ -151,6 +159,51 @@ class OrderListView(BackofficeAPIView):
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             OrderListBackofficeSerializer(page, many=True).data
+        )
+
+
+class PosOrderCreateView(BackofficeAPIView):
+    permission_classes = [IsCashierOrAbove]
+
+    @extend_schema(
+        tags=["Backoffice — Orders"],
+        operation_id="backoffice_orders_pos_create",
+        summary="Create a paid walk-in/phone POS order",
+        request=PosOrderCreateSerializer,
+        responses={
+            201: OrderDetailBackofficeSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = PosOrderCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        order = services.create_pos_order(
+            staff=request.user,
+            delivery_type=data["delivery_type"],
+            payment_method=data["payment_method"],
+            items=list(data["items"]),
+            customer_phone=data.get("customer_phone") or None,
+            guest_name=data.get("guest_name", ""),
+            guest_phone=data.get("guest_phone", ""),
+            delivery_address_text=data.get("delivery_address_text", ""),
+            address_id=data.get("address_id"),
+            is_out_of_zone=data.get("is_out_of_zone", False),
+            notes_to_kitchen=data.get("notes_to_kitchen", ""),
+            promo_code=data.get("promo_code"),
+            customer_reward_id=data.get("customer_reward_id"),
+            ip_address=get_client_ip(request._request),
+        )
+        order = selectors.get_order_backoffice(order.pk)
+        return Response(
+            OrderDetailBackofficeSerializer(order).data,
+            status=status.HTTP_201_CREATED,
         )
 
 
@@ -171,6 +224,25 @@ class OrderDetailView(BackofficeAPIView):
     def get(self, request: Request, pk: int) -> Response:
         order = selectors.get_order_backoffice(pk)
         return Response(OrderDetailBackofficeSerializer(order).data)
+
+
+class OrderReceiptView(BackofficeAPIView):
+    permission_classes = [IsCashierOrAbove]
+
+    @extend_schema(
+        tags=["Backoffice — Orders"],
+        operation_id="backoffice_order_receipt",
+        summary="Dual receipt payload (kitchen ticket + customer receipt)",
+        responses={
+            200: OrderReceiptSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request, pk: int) -> Response:
+        receipt = selectors.get_order_receipt(pk)
+        return Response(OrderReceiptSerializer(receipt).data)
 
 
 class LiveOrdersView(BackofficeAPIView):

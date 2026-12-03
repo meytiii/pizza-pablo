@@ -29,11 +29,36 @@ class Order(BaseModel):
     class DeliveryType(models.TextChoices):
         PICKUP = "PICKUP", "Pickup"
         DELIVERY = "DELIVERY", "Delivery"
+        DINE_IN = "DINE_IN", "سالن (حضوری)"
+
+    class PaymentMethod(models.TextChoices):
+        ONLINE = "ONLINE", "پرداخت آنلاین"
+        CASH = "CASH", "نقدی"
+        CARD_POS = "CARD_POS", "کارتخوان حضوری"
 
     customer = models.ForeignKey(
         "accounts.Customer",
         on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="orders",
+    )
+    #: Cashier/manager who created a walk-in POS order.
+    created_by_staff = models.ForeignKey(
+        "accounts.Customer",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pos_created_orders",
+    )
+    #: Quick receipt details for a walk-in customer without an account.
+    guest_phone = models.CharField(max_length=20, blank=True)
+    guest_name = models.CharField(max_length=120, blank=True)
+    payment_method = models.CharField(
+        max_length=16,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.ONLINE,
+        db_index=True,
     )
 
     status = models.CharField(

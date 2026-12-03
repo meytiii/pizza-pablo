@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 import {
   Calendar,
   Clock,
@@ -58,9 +59,11 @@ const handleReservation = async () => {
       <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
         
         <div class="space-y-6 lg:col-span-5">
-          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-black)] leading-tight">
-            میز خود را در محیط آرام و صمیمی پیتزا پابلو رزرو کنید
-          </h2>
+          <BlurReveal
+            as="h2"
+            class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-black)] leading-tight"
+            text="میز خود را در محیط آرام و صمیمی پیتزا پابلو رزرو کنید"
+          />
 
           <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
             برای دورهمی‌های خانوادگی، قرارهای کاری یا جشن‌های دوستانه، میز دلخواهتان را از پیش آماده می‌کنیم تا بدون انتظار، از تازه‌ترین دست‌پخت‌های سرآشپز لذت ببرید.

@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { Clock, MapPin, Phone, Truck } from 'lucide-vue-next'
 import { useCmsStore } from '~/stores/cms'
 import LazyImage from '~/components/ui/LazyImage.vue'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 import LazySection from '~/components/ui/LazySection.vue'
 
 const cmsStore = useCmsStore()
@@ -34,9 +35,11 @@ useHead({
     <div class="container mx-auto max-w-6xl space-y-12 px-4">
       <section class="grid items-center gap-8 rounded-3xl border border-[#E5E5E5] bg-white p-6 shadow-sm sm:p-10 lg:grid-cols-12">
         <div class="space-y-5 lg:col-span-6">
-          <h1 class="text-3xl font-extrabold text-[#141414] sm:text-4xl">
-            {{ cmsStore.aboutUsSection?.title || 'داستان آشپزخانه پیتزا پابلو' }}
-          </h1>
+          <BlurReveal
+            as="h1"
+            class="text-3xl font-extrabold text-[#141414] sm:text-4xl"
+            :text="cmsStore.aboutUsSection?.title || 'داستان آشپزخانه پیتزا پابلو'"
+          />
           <div class="space-y-4 text-base leading-8 text-[#525252]">
             <p v-for="(paragraph, idx) in aboutParagraphs" :key="idx">
               {{ paragraph }}
@@ -72,9 +75,12 @@ useHead({
       </section>
 
       <section aria-labelledby="branch-info-heading">
-        <h2 id="branch-info-heading" class="mb-6 text-2xl font-extrabold text-[#141414]">
-          ساعات کاری، ارسال و اطلاعات تماس
-        </h2>
+        <BlurReveal
+          id="branch-info-heading"
+          as="h2"
+          class="mb-6 text-2xl font-extrabold text-[#141414]"
+          text="ساعات کاری، ارسال و اطلاعات تماس"
+        />
         <div class="grid gap-5 md:grid-cols-3">
           <div class="rounded-2xl border border-[#E5E5E5] bg-white p-6 shadow-sm">
             <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[#FEF2F2] text-[#C81E1E]">
@@ -141,9 +147,12 @@ useHead({
 
       <LazySection v-if="galleryAssets.length > 0" min-height="280px">
         <section aria-labelledby="gallery-heading">
-          <h2 id="gallery-heading" class="mb-6 text-2xl font-extrabold text-[#141414]">
-            نگارخانه فضا و آشپزخانه
-          </h2>
+          <BlurReveal
+            id="gallery-heading"
+            as="h2"
+            class="mb-6 text-2xl font-extrabold text-[#141414]"
+            text="نگارخانه فضا و آشپزخانه"
+          />
           <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <figure
               v-for="(asset, idx) in galleryAssets"

@@ -5,6 +5,7 @@ import { storefrontApi } from '~/services/api'
 import { useCmsStore } from '~/stores/cms'
 import { useMenuStore } from '~/stores/menu'
 import type { LuckyWheelProduct } from '~/types'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 import {
   WHEEL_SPIN_CONFIG,
   computePointerDeflection,
@@ -342,9 +343,11 @@ useHead({
   <main class="min-h-screen bg-[#F3F1ED] py-10 sm:py-16">
     <div class="container mx-auto max-w-6xl px-4">
       <header class="mb-10 text-center">
-        <h1 class="text-3xl font-extrabold text-[#141414] sm:text-4xl">
-          {{ cmsStore.luckyWheelSection?.title || 'انتخاب تصادفی با گردونه شانس' }}
-        </h1>
+        <BlurReveal
+          as="h1"
+          class="text-3xl font-extrabold text-[#141414] sm:text-4xl"
+          :text="cmsStore.luckyWheelSection?.title || 'انتخاب تصادفی با گردونه شانس'"
+        />
         <p class="mx-auto mt-3 max-w-2xl text-base text-[#525252]">
           {{ cmsStore.luckyWheelSection?.subtitle || 'نمی‌دانید امشب چه غذایی سفارش دهید؟ گردونه را بچرخانید تا یک غذای تصادفی برایتان انتخاب شود.' }}
         </p>

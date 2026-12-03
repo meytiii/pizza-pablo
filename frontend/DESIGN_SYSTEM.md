@@ -374,6 +374,33 @@ import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 | **Accessibility** | `aria-label` passes through, `:focus-visible` renders the 2px brand-red ring, and `prefers-reduced-motion` disables every transition. |
 | **Scope** | Primary/secondary CTAs, hero buttons, submit buttons and card action pills. Back-navigation links, inline list chevrons and icon-only controls keep their plain treatment. |
 
+### 6.13. Blur Reveal Headings
+The single implementation is `app/components/ui/BlurReveal.vue`. Section and page titles below the hero reveal word by word out of a blur as they enter the viewport. The home hero `<h1>` keeps its own `hero-copy-enter-*` treatment and must not use this component.
+
+```vue
+import BlurReveal from '~/components/ui/BlurReveal.vue'
+
+<BlurReveal
+  as="h2"
+  class="text-2xl sm:text-3xl font-extrabold text-white"
+  :segments="[
+    { text: 'پیشنهادهای تخفیف‌دار و' },
+    { text: 'ویژه', class: 'text-[var(--color-brand-red-light)]' },
+  ]"
+/>
+```
+
+| Aspect | Specification |
+| :--- | :--- |
+| **Anatomy** | The title is split into words, each rendered as an `inline-block` span. A `sr-only` copy of the full string carries the accessible name; the animated spans are `aria-hidden`. |
+| **Why words, not characters** | Persian is cursive. Splitting a word into `inline-block` characters breaks letter joining and renders isolated letterforms. Word units keep shaping, wrapping and RTL order intact — this is a deliberate deviation from per-character implementations. |
+| **Entry motion** | Each word transitions from `opacity: 0`, `blur(12px)` and `translateY(10px)` to rest over `300 / speedSegment` ms `var(--ease-out)`, staggered `30 / speedReveal` ms apart. Delays ride on `transition-delay`, so the sequence is interruptible and needs no keyframes. |
+| **Trigger** | `IntersectionObserver` at `threshold: 0.2` when `inView` is set (default). Elements already inside the viewport on mount reveal on the next frame; without observer support, or with `inView: false`, they reveal immediately. |
+| **Text input** | `text` for plain strings; `segments` (`Array<{ text, class }>`) when part of the title needs its own colour, as in the special-offers accent. Segments are joined with a space for the accessible copy. |
+| **Props** | `as` (tag, default `p`), `delay` (ms), `speedReveal` (stagger scale, default `1.5`), `speedSegment` (duration scale, default `0.5`), `trigger`, `inView`, `once` (default `true`), `letterSpacing` (logical inline-end margin). |
+| **Reduced motion** | `prefers-reduced-motion: reduce` drops blur and translate, collapses the stagger to zero and leaves a single `180ms` opacity fade, per §7.3. |
+| **Scope** | Section titles and page `<h1>`s across the storefront. Dialog titles, card titles, backoffice form labels and the home hero stay static. |
+
 ---
 
 ## 7. Interaction & Motion Design
@@ -384,7 +411,7 @@ Animations must never be decorative fluff; they exist to provide **spatial orien
 1. **Frequency & Restraint:** Never animate keyboard-initiated or high-frequency actions. Prefer instant/crisp state changes over slow flourish, keeping standard UI transitions under `300ms`.
 2. **One System, Two Directions:** Every transition resolves to the tokens in §7.4 — no component invents its own curve or duration. Arrivals use `--ease-out`; departures use `--ease-in` and always run **shorter** than the arrival they reverse. `ease-in` is reserved for exits only — never for an entrance, hover, or state change. Never use `transition: all`.
 3. **Origin, Entry & Tactile Rules:** Start popovers/dialogs from `scale(0.96)` + `opacity: 0` + `translateY(6–8px)` (never `scale(0)`), anchor popovers to their trigger (`transform-origin`) while keeping centered modals anchored to `center`, and provide `:active` `scale(0.97)` press feedback on interactive controls.
-4. **Compositor-Only & Touch Safety:** Animate only `transform` and `opacity` (plus restrained `clip-path` reveals and `grid-template-rows` for disclosure), prefer CSS transitions over keyframes for interruptible elements, and gate hover animations behind `@media (hover: hover) and (pointer: fine)`.
+4. **Compositor-Only & Touch Safety:** Animate only `transform` and `opacity` (plus restrained `clip-path` reveals, `grid-template-rows` for disclosure, and the `filter: blur()` word reveal in §6.13), prefer CSS transitions over keyframes for interruptible elements, and gate hover animations behind `@media (hover: hover) and (pointer: fine)`.
 5. **Interruptible Gestures:** Drawer sheets and modals must track the user's touch 1:1. Swiping down on a mobile bottom sheet or dragging the cart drawer must allow interrupting, reversing, or releasing mid-flight without snapping glitches.
 6. **Named Transitions:** Never hand-roll `enter-active-class` / `enter-from-class` strings on a component. Use the shared transition names in §7.4 so timing stays coherent across the app.
 

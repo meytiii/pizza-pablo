@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useMenuStore } from '~/stores/menu'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 import ProductCard from '~/components/ProductCard.vue'
 import ProductCardSkeleton from '~/components/skeletons/ProductCardSkeleton.vue'
 
@@ -21,9 +22,14 @@ const isInitialLoading = computed(() => menuStore.menuLoading && !menuStore.menu
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="mb-8 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-white">
-            پیشنهادهای تخفیف‌دار و <span class="text-[var(--color-brand-red-light)]">ویژه</span>
-          </h2>
+          <BlurReveal
+            as="h2"
+            class="text-2xl sm:text-3xl font-extrabold text-white"
+            :segments="[
+              { text: 'پیشنهادهای تخفیف‌دار و' },
+              { text: 'ویژه', class: 'text-[var(--color-brand-red-light)]' },
+            ]"
+          />
           <p class="mt-2 text-xs sm:text-sm text-white/75 max-w-xl">
             انتخاب‌های منتخب منوی روز با تخفیف ویژه و آماده‌سازی تازه در آشپزخانه پیتزا پابلو.
           </p>

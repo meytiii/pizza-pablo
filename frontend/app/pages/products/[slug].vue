@@ -10,6 +10,7 @@ import { usePersian } from '~/composables/usePersian'
 import type { CartItemAddOn, ProductAddOnPublic, ProductDetailPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 import ProductDetailSkeleton from '~/components/skeletons/ProductDetailSkeleton.vue'
 
 const route = useRoute()
@@ -205,9 +206,11 @@ useHead(() => ({
             </div>
 
             <div class="flex items-start justify-between gap-4">
-              <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]">
-                {{ product.name }}
-              </h1>
+              <BlurReveal
+                as="h1"
+                class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]"
+                :text="product.name"
+              />
               <button
                 type="button"
                 :disabled="isFavBusy"

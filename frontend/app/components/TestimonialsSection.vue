@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Star, Quote, CheckCircle2 } from 'lucide-vue-next'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 
 const reviews = [
   {
@@ -41,9 +42,11 @@ const reviews = [
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       
       <div class="mb-12 text-center max-w-2xl mx-auto space-y-3">
-        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-black)]">
-          آنچه مشتریان درباره طعم‌های پیتزا پابلو می‌گویند
-        </h2>
+        <BlurReveal
+          as="h2"
+          class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[var(--color-brand-black)]"
+          text="آنچه مشتریان درباره طعم‌های پیتزا پابلو می‌گویند"
+        />
         <p class="text-xs sm:text-sm text-[var(--color-text-secondary)]">
           بیش از ۳٬۵۰۰ مشتری وفادار هر هفته تازگی و طعم ارگانیک غذاهای ما را تجربه می‌کنند.
         </p>

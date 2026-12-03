@@ -10,6 +10,7 @@ import ProductCardSkeleton from '~/components/skeletons/ProductCardSkeleton.vue'
 import SpecialOffers from '~/components/SpecialOffers.vue'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 import LazySection from '~/components/ui/LazySection.vue'
 
 const menuStore = useMenuStore()
@@ -106,9 +107,11 @@ useHead({
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]">
-              منوی کامل غذاها و نوشیدنی‌ها
-            </h1>
+            <BlurReveal
+              as="h1"
+              class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]"
+              text="منوی کامل غذاها و نوشیدنی‌ها"
+            />
             <p class="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)]">
               جستجو و انتخاب از میان غذاهای تازه و افزودنی‌های قابل شخصی‌سازی
             </p>

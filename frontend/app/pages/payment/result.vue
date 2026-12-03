@@ -11,6 +11,7 @@ import type { OrderRead, PaymentPublic } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -92,9 +93,11 @@ useHead({
         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
           <XCircle :size="36" aria-hidden="true" />
         </div>
-        <h1 class="text-xl font-extrabold text-[var(--color-text-primary)]">
-          {{ isInvalidTransaction ? 'تراکنش نامعتبر' : 'خطا در دریافت اطلاعات پرداخت' }}
-        </h1>
+        <BlurReveal
+          as="h1"
+          class="text-xl font-extrabold text-[var(--color-text-primary)]"
+          :text="isInvalidTransaction ? 'تراکنش نامعتبر' : 'خطا در دریافت اطلاعات پرداخت'"
+        />
         <p class="text-xs text-[var(--color-text-secondary)]">{{ error }}</p>
         <NuxtLink
           to="/orders"
@@ -114,9 +117,11 @@ useHead({
             <CheckCircle2 :size="44" aria-hidden="true" />
           </div>
         </div>
-        <h1 class="text-2xl font-extrabold text-[var(--color-brand-black)]">
-          پرداخت با موفقیت انجام شد
-        </h1>
+        <BlurReveal
+          as="h1"
+          class="text-2xl font-extrabold text-[var(--color-brand-black)]"
+          text="پرداخت با موفقیت انجام شد"
+        />
         <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
           سفارش شما ثبت و به آشپزخانه ارسال شد.
         </p>
@@ -164,9 +169,11 @@ useHead({
         <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
           <XCircle :size="44" aria-hidden="true" />
         </div>
-        <h1 class="text-2xl font-extrabold text-[var(--color-danger)]">
-          پرداخت ناموفق بود
-        </h1>
+        <BlurReveal
+          as="h1"
+          class="text-2xl font-extrabold text-[var(--color-danger)]"
+          text="پرداخت ناموفق بود"
+        />
         <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
           تراکنش تکمیل نشد. سفارش شما تا پایان مهلت ۱۵ دقیقه‌ای همچنان در انتظار پرداخت باقی می‌ماند و می‌توانید مجدداً تلاش کنید.
         </p>

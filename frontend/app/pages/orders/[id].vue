@@ -23,6 +23,7 @@ import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
 import type { OrderRead } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -261,9 +262,11 @@ useHead(() => ({
         <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 sm:p-8 shadow-[var(--shadow-sm)] space-y-6">
           <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border-subtle)] pb-5">
             <div class="space-y-1">
-              <h1 class="text-xl sm:text-2xl font-extrabold text-[var(--color-brand-red)]">
-                {{ order.daily_number ? `سفارش نوبت #${toPersianDigits(order.daily_number)}` : `سفارش #${toPersianDigits(order.id)}` }}
-              </h1>
+              <BlurReveal
+                as="h1"
+                class="text-xl sm:text-2xl font-extrabold text-[var(--color-brand-red)]"
+                :text="order.daily_number ? `سفارش نوبت #${toPersianDigits(order.daily_number)}` : `سفارش #${toPersianDigits(order.id)}`"
+              />
               <p class="text-xs text-[var(--color-text-secondary)]">
                 زمان ثبت: {{ formatDateTime(order.created_at) }}
               </p>

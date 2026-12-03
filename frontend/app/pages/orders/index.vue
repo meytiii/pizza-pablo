@@ -4,6 +4,7 @@ import { ReceiptText, User, RefreshCw, RotateCcw } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { storefrontApi } from '~/services/api'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
 import { usePersian } from '~/composables/usePersian'
@@ -99,9 +100,11 @@ useHead({
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]">
-            سفارش‌های من و پیگیری زنده
-          </h1>
+          <BlurReveal
+            as="h1"
+            class="text-2xl sm:text-3xl font-extrabold text-[var(--color-brand-black)]"
+            text="سفارش‌های من و پیگیری زنده"
+          />
           <p class="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)]">
             مشاهده وضعیت آماده‌سازی، زمان تحویل و سوابق فاکتورها
           </p>

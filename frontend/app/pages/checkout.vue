@@ -29,6 +29,7 @@ import type {
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
+import BlurReveal from '~/components/ui/BlurReveal.vue'
 
 const cartStore = useCartStore()
 const authStore = useAuthStore()
@@ -404,9 +405,11 @@ const submitOrderAndPay = async () => {
 
       <div v-else class="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
         <div class="lg:col-span-8 space-y-6">
-          <h1 class="text-2xl font-extrabold text-[var(--color-brand-red)]">
-            تکمیل سفارش و اتصال به درگاه پرداخت
-          </h1>
+          <BlurReveal
+            as="h1"
+            class="text-2xl font-extrabold text-[var(--color-brand-red)]"
+            text="تکمیل سفارش و اتصال به درگاه پرداخت"
+          />
 
           <div
             v-if="!cmsStore.isOpen"

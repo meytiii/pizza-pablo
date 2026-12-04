@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { ArrowRight, Plus, Minus, Clock, Heart } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { storefrontApi } from '~/services/api'
+import { storefrontApi } from '~/api'
 import { useCartStore } from '~/stores/cart'
 import { useReceiptStore } from '~/stores/receipt'
 import { useFavoritesStore } from '~/stores/favorites'

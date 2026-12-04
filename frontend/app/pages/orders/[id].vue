@@ -15,7 +15,7 @@ import {
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import OrderDetailSkeleton from '~/components/skeletons/OrderDetailSkeleton.vue'
-import { storefrontApi, subscribeOrderStream } from '~/services/api'
+import { storefrontApi } from '~/api'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
 import { useCmsStore } from '~/stores/cms'
@@ -46,7 +46,6 @@ const lastUpdatedText = ref('')
 
 let pollHandle: ReturnType<typeof setInterval> | null = null
 let countdownHandle: ReturnType<typeof setInterval> | null = null
-let unsubscribeStream: (() => void) | null = null
 
 const isLiveStatus = computed(() => {
   if (!order.value) return false
@@ -176,14 +175,6 @@ onMounted(async () => {
     return
   }
   await Promise.all([fetchOrder(false), notificationsStore.fetchUnreadCount()])
-  unsubscribeStream = subscribeOrderStream((evt) => {
-    if (evt.event_type === 'notification.created') {
-      notificationsStore.handleStreamEvent(evt)
-    }
-    if (evt.order_id === orderId) {
-      void fetchOrder(true)
-    }
-  })
   pollHandle = setInterval(() => {
     if (isLiveStatus.value) {
       void fetchOrder(true)
@@ -196,7 +187,6 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  if (unsubscribeStream) unsubscribeStream()
   if (pollHandle) clearInterval(pollHandle)
   if (countdownHandle) clearInterval(countdownHandle)
 })

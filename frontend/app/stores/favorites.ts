@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { storefrontApi } from '~/services/api'
+import { storefrontApi } from '~/api'
 import { useAuthStore } from '~/stores/auth'
 import type { ProductSummaryPublic } from '~/types'
 

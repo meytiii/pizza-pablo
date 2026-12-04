@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { storefrontApi } from '~/services/api'
+import { storefrontApi } from '~/api'
 import type { MediaAssetPublic, RestaurantStatus, SiteSectionsMap } from '~/types'
 
 export const useCmsStore = defineStore('cms', {

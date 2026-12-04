@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { ShieldCheck, CheckCircle2, XCircle } from 'lucide-vue-next'
-import { storefrontApi } from '~/services/api'
+import { storefrontApi } from '~/api'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 
@@ -29,7 +29,7 @@ const simulateGatewayAction = async (status: 'OK' | 'NOK') => {
   if (!authority) return
   processing.value = true
   try {
-    const result = await storefrontApi.payments.verifyMockCallback(authority, status)
+    const result = await storefrontApi.payments.verifyCallback(authority, status)
     await navigateTo(
       `/payment/result?status=${result.status}&authority=${encodeURIComponent(result.authority)}`
     )

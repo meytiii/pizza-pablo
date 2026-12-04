@@ -19,7 +19,7 @@ import { useCartStore } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
 import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
-import { storefrontApi } from '~/services/api'
+import { storefrontApi } from '~/api'
 import type {
   CustomerRewardStorefront,
   DeliveryType,

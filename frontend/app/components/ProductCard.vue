@@ -8,7 +8,7 @@ import { useCartStore } from '~/stores/cart'
 import { useReceiptStore } from '~/stores/receipt'
 import { useFavoritesStore } from '~/stores/favorites'
 import { usePersian } from '~/composables/usePersian'
-import { storefrontApi } from '~/services/api'
+import { storefrontApi } from '~/api'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
 

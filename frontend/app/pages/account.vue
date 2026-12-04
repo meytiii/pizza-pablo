@@ -20,8 +20,8 @@ import {
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
-import { storefrontApi } from '~/services/api'
-import { MockApiError } from '~/services/mockDatabase'
+import { storefrontApi } from '~/api'
+import { isApiError } from '~/api'
 import { useAuthStore } from '~/stores/auth'
 import { useBackofficeStore } from '~/stores/backoffice'
 import { useCmsStore } from '~/stores/cms'
@@ -130,11 +130,10 @@ const handleSaveProfile = async () => {
     })
     toast.success('مشخصات حساب کاربری ذخیره شد')
   } catch (err: unknown) {
-    if (err instanceof MockApiError) {
+    if (isApiError(err)) {
       profileError.value = err.message
-      const details = err.envelope.error.details as Record<string, string> | null
-      if (details?.full_name) profileFieldErrors.full_name = String(details.full_name)
-      if (details?.birth_date) profileFieldErrors.birth_date = String(details.birth_date)
+      if (err.fieldErrors?.full_name?.[0]) profileFieldErrors.full_name = err.fieldErrors.full_name[0]
+      if (err.fieldErrors?.birth_date?.[0]) profileFieldErrors.birth_date = err.fieldErrors.birth_date[0]
     } else {
       profileError.value = err instanceof Error ? err.message : 'ذخیره اطلاعات ناموفق بود.'
     }

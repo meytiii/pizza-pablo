@@ -2,8 +2,8 @@
 import { ref, onMounted } from 'vue'
 import { CheckCircle2, XCircle, RefreshCw } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { storefrontApi } from '~/services/api'
-import { MockApiError } from '~/services/mockDatabase'
+import { storefrontApi } from '~/api'
+import { isApiError } from '~/api'
 import { useAuthStore } from '~/stores/auth'
 import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
@@ -39,7 +39,8 @@ onMounted(async () => {
   try {
     const res = await storefrontApi.payments.getPaymentStatus(authority)
     payment.value = res.payment
-    order.value = await storefrontApi.orders.getOrder(res.order_id)
+    const orderId = res.orderId ?? Number(route.query.order_id || 0)
+    if (orderId) order.value = await storefrontApi.orders.getOrder(orderId)
     if (res.payment.status === 'SUCCEEDED' && authStore.isAuthenticated) {
       await Promise.all([
         authStore.refreshMe(),
@@ -47,7 +48,7 @@ onMounted(async () => {
       ])
     }
   } catch (err: any) {
-    if (err instanceof MockApiError && (err.statusCode === 404 || err.envelope.error.code === 'PAYMENT_NOT_FOUND')) {
+    if (isApiError(err) && (err.status === 404 || err.code === 'NOT_FOUND')) {
       isInvalidTransaction.value = true
     }
     error.value = err?.message || 'امکان استعلام وضعیت پرداخت وجود ندارد.'

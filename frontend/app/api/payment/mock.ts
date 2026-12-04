@@ -1,5 +1,5 @@
 import type { PaymentPublic } from '~/types'
-import { storefrontApi } from '~/api/services/storefront'
+import { ordersService } from '~/api/services/storefront/orders'
 import type {
   PaymentCallbackResult,
   PaymentInitiation,
@@ -55,7 +55,7 @@ function toPublic(authority: string, record: MockPaymentRecord): PaymentPublic {
 
 export function createMockPaymentProvider(): PaymentProvider {
   async function initiate(orderId: number): Promise<PaymentInitiation> {
-    const order = await storefrontApi.orders.getOrder(orderId)
+    const order = await ordersService.getOrder(orderId)
     const authority = newAuthority()
     const store = readStore()
     store[authority] = {

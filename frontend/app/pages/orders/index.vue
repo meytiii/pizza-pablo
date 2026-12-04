@@ -2,7 +2,7 @@
 import { ref, onMounted, watch } from 'vue'
 import { ReceiptText, User, RefreshCw, RotateCcw } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { storefrontApi } from '~/services/api'
+import { storefrontApi } from '~/api'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import BlurReveal from '~/components/ui/BlurReveal.vue'
 import { useAuthStore } from '~/stores/auth'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RotateCw } from 'lucide-vue-next'
-import { storefrontApi } from '~/services/api'
+import { storefrontApi } from '~/api'
 import { useCmsStore } from '~/stores/cms'
 import { useMenuStore } from '~/stores/menu'
 import type { LuckyWheelProduct } from '~/types'

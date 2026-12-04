@@ -13,7 +13,6 @@ import { useUiStore } from '~/stores/ui'
 import { useCmsStore } from '~/stores/cms'
 import { useAuthStore } from '~/stores/auth'
 import { useNotificationsStore } from '~/stores/notifications'
-import { subscribeOrderStream } from '~/services/api'
 import type { CustomerNotification } from '~/types'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
@@ -29,7 +28,7 @@ const route = useRoute()
 
 const notificationsOpen = ref(false)
 const notificationsMenuRef = ref<HTMLElement | null>(null)
-let unsubscribeNotifications: (() => void) | null = null
+let notificationsPollHandle: ReturnType<typeof setInterval> | null = null
 
 const toggleNotificationsPopover = async () => {
   notificationsOpen.value = !notificationsOpen.value
@@ -173,20 +172,20 @@ onMounted(() => {
       document.fonts.ready.then(() => updateLampPosition())
     }
   })
-  unsubscribeNotifications = subscribeOrderStream((event) => {
-    if (authStore.isAuthenticated && event.event_type === 'notification.created') {
-      notificationsStore.handleStreamEvent(event)
+  notificationsPollHandle = setInterval(() => {
+    if (authStore.isAuthenticated) {
+      void notificationsStore.fetchUnreadCount()
     }
-  })
+  }, 60_000)
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', updateLampPosition)
   document.removeEventListener('click', handleDocumentClick)
   document.removeEventListener('keydown', handleDocumentKeydown)
-  if (unsubscribeNotifications) {
-    unsubscribeNotifications()
-    unsubscribeNotifications = null
+  if (notificationsPollHandle) {
+    clearInterval(notificationsPollHandle)
+    notificationsPollHandle = null
   }
 })
 </script>

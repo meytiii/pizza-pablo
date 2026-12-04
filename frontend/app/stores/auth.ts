@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
-import { storefrontApi } from '~/services/api'
-import { readMockAuthSession } from '~/services/mockDatabase'
+import { storefrontApi } from '~/api'
+import { session } from '~/api'
 import { useFavoritesStore } from '~/stores/favorites'
 import { useNotificationsStore } from '~/stores/notifications'
 import type {
@@ -47,10 +47,10 @@ export const useAuthStore = defineStore('auth', {
     async hydrateSession() {
       if (this.hydrated) return
       try {
-        const session = readMockAuthSession()
-        if (session.customerId && session.accessToken) {
-          this.accessToken = session.accessToken
-          this.refreshToken = session.refreshToken
+        const stored = session.read()
+        if (stored.accessToken) {
+          this.accessToken = stored.accessToken
+          this.refreshToken = stored.refreshToken
           this.user = await storefrontApi.auth.me()
           await Promise.all([
             this.fetchAddresses(),

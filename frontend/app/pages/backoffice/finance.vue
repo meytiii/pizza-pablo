@@ -11,7 +11,6 @@ import {
   Wallet,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import { downloadCsvFile } from '~/composables/useCsvDownload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import DatePicker from '~/components/ui/DatePicker.vue'
@@ -39,7 +38,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(loadAll)
 
 const { formatToman, formatSignedToman, formatDateTime, toPersianDigits } = usePersian()
 const backofficeStore = useBackofficeStore()

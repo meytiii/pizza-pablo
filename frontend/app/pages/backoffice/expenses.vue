@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { Download, Filter, Plus, Receipt, ShieldCheck, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { downloadCsvFile } from '~/composables/useCsvDownload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
@@ -20,7 +19,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(loadExpenses)
 
 const { formatToman, toPersianDigits } = usePersian()
 const backofficeStore = useBackofficeStore()

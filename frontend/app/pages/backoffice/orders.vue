@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { Eye, Printer, Search, Wallet } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
@@ -34,7 +33,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(fetchOrders)
 
 const { formatDateTime, formatToman, toPersianDigits } = usePersian()
 

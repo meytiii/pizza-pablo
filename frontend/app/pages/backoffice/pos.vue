@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { Banknote, Minus, Plus, Printer, Search, Trash2, Wallet } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
@@ -31,7 +30,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(loadPage)
 
 const { formatToman, formatSignedToman, toPersianDigits } = usePersian()
 

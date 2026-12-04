@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { BarChart3, Clock, RefreshCw, TrendingDown, TrendingUp } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import DatePicker from '~/components/ui/DatePicker.vue'
 import AdminStatsSkeleton from '~/components/skeletons/AdminStatsSkeleton.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
@@ -16,7 +15,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(loadAnalytics)
 
 const { formatToman, toPersianDigits } = usePersian()
 

@@ -12,7 +12,6 @@ import {
   XCircle,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
@@ -31,7 +30,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(fetchLiveOrders)
 
 const { formatTime, formatToman, toPersianDigits } = usePersian()
 

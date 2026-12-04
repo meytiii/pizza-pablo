@@ -14,7 +14,6 @@ import {
   User,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
@@ -35,7 +34,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(fetchCustomers)
 
 const { formatDateTime, formatToman, toPersianDigits } = usePersian()
 

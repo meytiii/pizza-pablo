@@ -2,7 +2,6 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Edit3, Gift, Plus, Send, Trash2, Users } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
@@ -25,7 +24,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(loadData)
 
 const route = useRoute()
 const { formatDateTime, formatToman, toPersianDigits } = usePersian()

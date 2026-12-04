@@ -2,7 +2,6 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ImagePlus, Plus, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminFormSkeleton from '~/components/skeletons/AdminFormSkeleton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
@@ -22,7 +21,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(loadCmsData)
 
 const cmsStore = useCmsStore()
 const { formatToman, toPersianDigits } = usePersian()

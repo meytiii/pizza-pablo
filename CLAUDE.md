@@ -22,18 +22,40 @@ A pre-built knowledge graph of **both** applications is in `graphify-out/`. Use 
 - Only open source files once the graph tells you which ones matter.
 - After structural changes, refresh with `graphify update .` or `/graphify . --update`.
 
-The graph was built 2026-12-02 by manual static extraction of every internal import. If it disagrees with the code, the code wins — rebuild it.
+The graph was built 2026-12-02 by manual static extraction of every internal import. **It predates the frontend/backend integration**, so its frontend edges still describe `app/services/api.ts`, which no longer exists. Treat frontend entries as stale until it is rebuilt; backend entries are still accurate.
 
 ## The most important thing to understand
 
-**The frontend does not talk to the backend.** There is no HTTP client anywhere in `frontend/app` — no `$fetch`, no `axios`, no `useFetch`, no base URL. `frontend/app/services/api.ts` is a ~2,500-line mock implementation that reads and writes an in-browser database (`mockDatabase.ts`, seeded by `mockSeed.ts`).
+**The frontend talks to the backend through exactly one module.** Every request goes through `frontend/app/api/client.ts`. No page, store, component or composable may call `$fetch`, `axios`, `useFetch` or `useAsyncData` directly — there are zero such calls today and there must stay zero.
 
-So there are two parallel worlds:
+The contract is the OpenAPI schema, exported at the repo root:
 
-- `frontend/app/services/api.ts` — `storefrontApi` / `backofficeApi`, mock-backed, what the running site actually uses.
-- `backend/` — the real Django API, documented in `backend/README.md` and `backend/docs/`.
+| File | Contents |
+|------|----------|
+| `openapi.json` | both areas, 131 operations, 174 schemas |
+| `openapi.storefront.json` | storefront only |
+| `openapi.backoffice.json` | backoffice only |
 
-A task that says "add an endpoint" needs to be pinned to one of these. Changing the backend will not change what the frontend does.
+Regenerate after any backend change:
+
+```
+cd backend
+python manage.py spectacular --format openapi-json --file ../openapi.json --validate
+```
+
+If the frontend needs a field the schema does not have, **stop and report it** — do not invent a fallback or substitute fake data. `INTEGRATION_PHASE1.md` records the known gaps and who owns each one.
+
+### Configuration
+
+Base URL and the two mock flags come from runtime config only. Nothing is hardcoded.
+
+| Env var | Default | Purpose |
+|---------|---------|---------|
+| `NUXT_PUBLIC_API_BASE` | `http://127.0.0.1:8000` | API origin |
+| `NUXT_PUBLIC_MOCK_PAYMENT` | `false` | simulated payment gateway |
+| `NUXT_PUBLIC_MOCK_OTP` | `false` | simulated OTP delivery |
+
+`frontend/.env.example` is the template. Both guards refuse to run a production build with a mock flag on — one at build time in `nuxt.config.ts`, one at boot in `app/api/config.ts`. Do not weaken them.
 
 ## Backend
 
@@ -67,6 +89,8 @@ python manage.py runserver
 pytest                                             # pytest.ini at backend/
 ```
 
+PostgreSQL is mandatory — there is no SQLite fallback. Redis is needed for OTP, daily order numbers, SSE and throttles.
+
 There are 25 test files under `backend/tests/`, covering the order flow, payments, SSE, permissions, N+1 queries and governance.
 
 ### Read the docs before the code
@@ -77,34 +101,62 @@ There are 25 test files under `backend/tests/`, covering the order flow, payment
 
 ```
 cd frontend
-npm run dev       # nuxt dev
+npm run dev       # nuxt dev, expects the API on :8000
 npm run build     # nuxt build
 npm run generate  # nuxt generate
+npx vue-tsc --noEmit
 ```
 
-No test runner or linter is configured; `vue-tsc` is available for type checks.
+No test runner or linter is configured. Type check and build are the only gates.
 
 ```
 frontend/app/
   app.vue             root; wires all stores, mounts shell chrome
-  pages/              12 storefront routes + 12 backoffice routes
+  pages/              11 storefront routes + 14 backoffice routes
   components/         shell, storefront sections, ui/ primitives, skeletons/
-  stores/             8 Pinia stores
-  services/           api.ts facade + mockDatabase + mockSeed + searchEngine
-  composables/        usePersian (fa-IR formatting), useDialogControl
+  stores/             9 Pinia stores
+  api/                the entire data layer (see below)
+  composables/        usePersian (fa-IR formatting), useDialogControl, useCsvDownload
   types/index.ts      every shared interface (type-only)
-  utils/              cn, jalali, wheelPhysics
+  utils/              cn, jalali, wheelPhysics, orderLabels, financeLabels
   assets/css/main.css Tailwind entry + RTL base + tokens
 ```
 
-## Where to look, by task
+### The data layer
 
-Degree counts are from the graph — higher means more of the codebase depends on it.
+```
+app/api/
+  client.ts           the only transport: auth headers, 401 refresh, error normalisation
+  config.ts           runtime config + the production mock guard
+  errors.ts           ApiError { status, code, message, fieldErrors }
+  session.ts          customer JWT + backoffice CSRF, per-area clearing
+  media.ts            rewrites /media/... paths against the API origin
+  stream.ts           SSE subscription over the session cookie
+  services/storefront/  auth, catalog, cms, notifications, orders, payments, rewards
+  services/backoffice/  auth, orders, payments, crm, catalog, cms, promo-codes,
+                        analytics, expenses, reports, shifts, rewards, staff, audit-logs
+  payment/            PaymentProvider interface + mock + real + factory
+  otp/                OtpService interface + mock + real + factory
+```
+
+Both service barrels export the familiar `storefrontApi` / `backofficeApi` namespaces, so call sites read the same as they always did.
+
+Facts that surprise people:
+
+- **Success responses are not wrapped.** No `{success, data}` envelope on success — the payload is the bare serializer object or array. Only errors use the envelope: `{success: false, error: {code, message, details}}`, normalised into `ApiError`.
+- **Pagination is limit/offset**, shape `{count, next, previous, results}`, `PAGE_SIZE=20`, catalog `max_limit=100`. Some endpoints return **bare arrays** (favorites, rewards, addresses, media) — do not paginate those client-side.
+- **Backend and frontend both use `snake_case`.** No case adapter exists and none is needed.
+- **Media fields come back as `/media/...`**, relative to the API origin. `client.ts` rewrites them before any response reaches a store, so no component handles this.
+- **Two exceptions are simulated on purpose**: payment (mock provider, local gateway page) and OTP. Both sit behind an interface, and only the factory in `payment/index.ts` / `otp/index.ts` knows which is active. A screen must never branch on the flag.
+- **The OTP dev code does not work yet.** The backend stores the code in Redis and never logs it, so `otp/mock.ts` can only pass through a `dev_code` the backend does not send. Login cannot be completed against the real API until the backend echoes it in DEBUG.
+
+## Where to look, by task
 
 | Task | Go to |
 |------|-------|
-| Frontend data shape | `app/types/index.ts` (21 links) |
-| Frontend API behaviour | `app/services/api.ts` → `storefrontApi` (:1219) or `backofficeApi` (:2525) — 28 links, highest-risk file in the frontend |
+| Frontend data shape | `app/types/index.ts` |
+| Frontend API behaviour | `app/api/client.ts`; per-domain request shapes in `app/api/services/` |
+| Adding or changing an endpoint call | the matching file in `app/api/services/` — never inline in a page |
 | Backend request handling | `apps/<app>/apis/<area>/views.py`, logic in `services.py` |
 | Backend order lifecycle | `backend/apps/orders/services.py` — the state machine, ~1,400 lines |
 | Backend auth / OTP / JWT | `backend/apps/accounts/{otp,tokens,services}.py` |
@@ -125,7 +177,10 @@ Degree counts are from the graph — higher means more of the codebase depends o
 - **Every arrow CTA is `ArrowFillButton`** (`frontend/app/components/ui/ArrowFillButton.vue`). No arrow icon inside `GooeyButton`, no hand-rolled pill with a trailing arrow. It owns the circle-to-pill fill, `clip-path` label reveal, two-arrow slide, RTL mirroring, touch press state and reduced-motion fallback. Sizes are `xs`/`sm`/`md`/`lg`; `to`/`href` switch it to `NuxtLink`/`<a>`. Back-navigation links and inline chevrons stay plain.
 - **`~/utils/cn` and `~/lib/utils` both export `cn`.** Prefer `~/utils/cn`.
 - **`/products` and `/menu` render the same page** — `pages/products/index.vue` re-exports `pages/menu.vue`.
-- **Layering leak in the frontend:** `pages/account.vue`, `pages/payment/result.vue` and `BackofficeShell.vue` import `services/mockDatabase.ts` directly instead of going through `api.ts`.
+- **No mock data may reach a code path that ships.** A failed request surfaces as an error state, never as placeholder content. The only exceptions are the payment and OTP providers, both flagged and both guarded.
+- **`app/stores/cms.ts` still carries invented fee fallbacks** (`inZoneFee ?? 50000`, `outZoneFee ?? 100000`, `isOpen ?? true`). Checkout does not gate on `cmsStore.loaded`, so a failed CMS request can display a total that disagrees with what the backend charges. Removing them needs a checkout loading gate — an open decision, not a licence to add more.
+- **The customer order SSE endpoint is JWT-authenticated**, and browser `EventSource` cannot send an `Authorization` header. The order page polls every 12 s instead; the backoffice stream works because it rides the session cookie. Do not switch the customer page to `EventSource` without a backend change.
+- **Backoffice SSE events are named** (`order.created_or_paid`, `order.status_changed`, `order.prep_time_updated`, `order.cancellation_requested`, `order.cancellation_rejected`). Named events never reach `onmessage`; `app/api/stream.ts` registers each one explicitly.
 - **three.js is only used by `components/ui/NimbuMirchi.vue`**, reached only from the home page.
 - Frontend styling is governed by `frontend/DESIGN_SYSTEM.md`; check it before inventing visual patterns.
 - Backend errors must be `BusinessException` subclasses so `common/exception_handler.py` renders the standard envelope. Don't return bare `Response({...}, 400)`.

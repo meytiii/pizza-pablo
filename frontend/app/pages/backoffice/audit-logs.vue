@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { ChevronDown, Filter, ScrollText, ShieldCheck } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import DatePicker from '~/components/ui/DatePicker.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import { backofficeApi } from '~/api'
@@ -16,7 +15,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(loadEntries)
 
 const { formatDateTime, toPersianDigits } = usePersian()
 const backofficeStore = useBackofficeStore()

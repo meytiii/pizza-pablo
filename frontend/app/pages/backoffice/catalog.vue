@@ -2,7 +2,6 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ImagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
@@ -25,7 +24,6 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(loadAllCatalogData)
 
 const menuStore = useMenuStore()
 const { formatToman, toPersianDigits } = usePersian()

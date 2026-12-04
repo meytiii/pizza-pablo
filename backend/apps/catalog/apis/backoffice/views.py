@@ -89,7 +89,11 @@ class CategoryListCreateView(BackofficeAPIView):
     def post(self, request: Request) -> Response:
         serializer = CategoryWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        category = services.create_category(data=dict(serializer.validated_data))
+        category = services.create_category(
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         return Response(
             CategoryReadSerializer(category).data,
             status=status.HTTP_201_CREATED,
@@ -134,7 +138,10 @@ class CategoryDetailView(BackofficeAPIView):
         serializer = CategoryUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         category = services.update_category(
-            category_id=pk, data=dict(serializer.validated_data)
+            category_id=pk,
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         return Response(CategoryReadSerializer(category).data)
 
@@ -151,7 +158,11 @@ class CategoryDetailView(BackofficeAPIView):
         },
     )
     def delete(self, request: Request, pk: int) -> Response:
-        services.delete_category(category_id=pk)
+        services.delete_category(
+            category_id=pk,
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -179,6 +190,8 @@ class CategoryImageUploadView(BackofficeAPIView):
         category = services.update_category(
             category_id=pk,
             data={"image": serializer.validated_data["image"]},
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         return Response(CategoryReadSerializer(category).data)
 
@@ -235,7 +248,11 @@ class AddOnListCreateView(BackofficeAPIView):
     def post(self, request: Request) -> Response:
         serializer = AddOnWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        addon = services.create_addon(data=dict(serializer.validated_data))
+        addon = services.create_addon(
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         return Response(
             AddOnSerializer(addon).data,
             status=status.HTTP_201_CREATED,
@@ -279,7 +296,10 @@ class AddOnDetailView(BackofficeAPIView):
         serializer = AddOnUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         addon = services.update_addon(
-            addon_id=pk, data=dict(serializer.validated_data)
+            addon_id=pk,
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         return Response(AddOnSerializer(addon).data)
 
@@ -295,7 +315,11 @@ class AddOnDetailView(BackofficeAPIView):
         },
     )
     def delete(self, request: Request, pk: int) -> Response:
-        services.delete_addon(addon_id=pk)
+        services.delete_addon(
+            addon_id=pk,
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

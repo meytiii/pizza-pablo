@@ -10,7 +10,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from PIL import Image
 
-from common.audit import record_audit_log
+from common.audit import field_diff, record_audit_log
 from common.cache import make_cache_key
 
 from .constants import ALLOWED_SITE_SECTION_KEYS
@@ -162,6 +162,9 @@ def _convert_to_webp(image_field: Any, quality: int = _WEBP_QUALITY) -> ContentF
         image_field.close()
 
 
+_MEDIA_ASSET_AUDIT_FIELDS: tuple[str, ...] = ("title", "alt_text")
+
+
 @transaction.atomic
 def create_media_asset(
     *,
@@ -169,8 +172,10 @@ def create_media_asset(
     file: Any,
     title: str = "",
     alt_text: str = "",
+    actor: "Customer | None" = None,
+    ip_address: str | None = None,
 ) -> MediaAsset:
-    """Create a MediaAsset and generate the WebP version (best-effort)."""
+    """Create a MediaAsset, generate the WebP version and audit the upload."""
     asset = MediaAsset(kind=kind, title=title, alt_text=alt_text)
     asset.file = file
     asset.save()
@@ -186,19 +191,56 @@ def create_media_asset(
             exc_info=True,
         )
 
+    record_audit_log(
+        actor=actor,
+        action="MEDIA_ASSET_CREATED",
+        target_type="MediaAsset",
+        target_id=asset.pk,
+        summary=f"بارگذاری رسانه «{asset.title or asset.file.name}» ({kind})",
+        changes={
+            "kind": asset.kind,
+            "title": asset.title,
+            "alt_text": asset.alt_text,
+            "file": asset.file.name,
+        },
+        ip_address=ip_address,
+    )
     return asset
 
 
 @transaction.atomic
-def soft_delete_media_asset(*, asset_id: int) -> None:
-    """Soft-delete a MediaAsset (idempotent)."""
-    MediaAsset.objects.filter(pk=asset_id).delete()
+def soft_delete_media_asset(
+    *,
+    asset_id: int,
+    actor: "Customer | None" = None,
+    ip_address: str | None = None,
+) -> None:
+    """Soft-delete a MediaAsset (idempotent) and audit the mutation."""
+    asset = (
+        MediaAsset.objects.select_for_update().filter(pk=asset_id).first()
+    )
+    if asset is None:
+        return
+
+    asset.soft_delete()
+    record_audit_log(
+        actor=actor,
+        action="MEDIA_ASSET_DELETED",
+        target_type="MediaAsset",
+        target_id=asset.pk,
+        summary=f"حذف رسانه «{asset.title or asset.file.name}»",
+        changes={"deleted": {"old": False, "new": True}},
+        ip_address=ip_address,
+    )
+
 
 @transaction.atomic
 def update_media_asset(
     *,
     asset_id: int,
     data: dict[str, Any],
+    actor: "Customer | None" = None,
+    ip_address: str | None = None,
 ) -> MediaAsset:
     from common.exceptions import NotFoundError
 
@@ -210,10 +252,24 @@ def update_media_asset(
             code="MEDIA_ASSET_NOT_FOUND",
         )
 
-    editable = {"title", "alt_text"}
+    changes = field_diff(asset, data, _MEDIA_ASSET_AUDIT_FIELDS)
+
     for field, value in data.items():
-        if field in editable:
+        if field in _MEDIA_ASSET_AUDIT_FIELDS:
             setattr(asset, field, value)
 
-    asset.save(update_fields=list(data.keys()) + ["updated_at"])
+    if changes:
+        asset.save(update_fields=list(changes.keys()) + ["updated_at"])
+        record_audit_log(
+            actor=actor,
+            action="MEDIA_ASSET_UPDATED",
+            target_type="MediaAsset",
+            target_id=asset.pk,
+            summary=(
+                f"به‌روزرسانی رسانه «{asset.title or asset.file.name}» "
+                f"({', '.join(sorted(changes))})"
+            ),
+            changes=changes,
+            ip_address=ip_address,
+        )
     return asset

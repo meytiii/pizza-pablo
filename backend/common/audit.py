@@ -3,7 +3,7 @@ from __future__ import annotations
 import ipaddress
 from datetime import date, datetime, time
 from decimal import Decimal
-from typing import Any
+from typing import Any, Iterable, Mapping
 from uuid import UUID
 
 from django.http import HttpRequest
@@ -44,6 +44,19 @@ def _json_safe(value: Any) -> Any:
     if isinstance(value, (list, tuple, set)):
         return [_json_safe(item) for item in value]
     return str(value)
+
+
+def field_diff(
+    instance: Any,
+    data: Mapping[str, Any],
+    fields: Iterable[str],
+) -> dict[str, Any]:
+    """Build the ``{field: {"old": ..., "new": ...}}`` audit payload."""
+    changes: dict[str, Any] = {}
+    for field in fields:
+        if field in data and getattr(instance, field) != data[field]:
+            changes[field] = {"old": getattr(instance, field), "new": data[field]}
+    return changes
 
 
 def record_audit_log(

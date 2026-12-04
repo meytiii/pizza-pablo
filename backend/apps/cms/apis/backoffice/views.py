@@ -194,6 +194,8 @@ class MediaAssetListCreateView(BackofficeAPIView):
             file=serializer.validated_data["file"],
             title=serializer.validated_data.get("title", ""),
             alt_text=serializer.validated_data.get("alt_text", ""),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         return Response(
             MediaAssetSerializer(asset).data,
@@ -238,7 +240,10 @@ class MediaAssetDetailView(BackofficeAPIView):
         serializer = MediaAssetUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         asset = update_media_asset(
-            asset_id=pk, data=dict(serializer.validated_data)
+            asset_id=pk,
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
         )
         return Response(MediaAssetSerializer(asset).data)
 
@@ -254,5 +259,9 @@ class MediaAssetDetailView(BackofficeAPIView):
         },
     )
     def delete(self, request: Request, pk: int) -> Response:
-        soft_delete_media_asset(asset_id=pk)
+        soft_delete_media_asset(
+            asset_id=pk,
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)

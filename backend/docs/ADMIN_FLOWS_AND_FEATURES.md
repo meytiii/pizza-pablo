@@ -1937,7 +1937,7 @@ GET /api/v1/backoffice/reports/profit-loss/series/?granularity=daily&period=cust
 | --- | --- |
 | `actor` / `actor_phone_snapshot` | کارمند انجام‌دهنده و اسنپ‌شات شماره او (اگر کاربر حذف شود، رکورد می‌ماند) |
 | `action` | اکشن ماشینی مثل `PRODUCT_PRICE_UPDATED`، `ORDER_REFUNDED`، `STAFF_UPDATED` |
-| `target_type` / `target_id` | نوع و شناسه منبع (`Order`، `Product`، `Customer`، `CustomerReward`، `PromoCode`، `RestaurantSettings`، `Staff`) |
+| `target_type` / `target_id` | نوع و شناسه منبع (`Order`، `Product`، `Category`، `AddOn`، `MediaAsset`، `Customer`، `CustomerReward`، `PromoCode`، `RestaurantSettings`، `Staff`) |
 | `summary` | خلاصه فارسی خوانا |
 | `changes` | diff ساختاری `{"field": {"old": ..., "new": ...}}` |
 | `ip_address` | از `X-Forwarded-For` یا `REMOTE_ADDR` |
@@ -1946,6 +1946,9 @@ GET /api/v1/backoffice/reports/profit-loss/series/?granularity=daily&period=cust
 اکشن‌های خودکار:
 
 - کاتالوگ: `PRODUCT_CREATED`، `PRODUCT_PRICE_UPDATED` (تغییر فقط قیمت/قیمت قبل از تخفیف)، `PRODUCT_UPDATED` (تغییر نام/وضعیت)، `PRODUCT_DELETED`.
+- دسته‌بندی: `CATEGORY_CREATED`، `CATEGORY_UPDATED` (با diff فیلدها و تصویر)، `CATEGORY_DELETED`.
+- افزودنی: `ADDON_CREATED`، `ADDON_UPDATED` (با diff، به‌ویژه `price` و `is_available`)، `ADDON_DELETED`.
+- رسانه: `MEDIA_ASSET_CREATED`، `MEDIA_ASSET_UPDATED` (با diff `title`/`alt_text`)، `MEDIA_ASSET_DELETED`.
 - سفارش: `ORDER_CANCELED`، `ORDER_CANCELLATION_REJECTED`، `ORDER_REFUNDED`.
 - CRM: `CUSTOMER_BLOCK_CHANGED` برای تغییر `is_blocked`/`is_active`.
 - جوایز: `REWARD_ASSIGNED` (یک رکورد برای کل عملیات گروهی)، `REWARD_REVOKED`.
@@ -2139,9 +2142,9 @@ GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&da
 
 ### ب.۳ — نبود audit log و ردپای ناقص اقدامات حساس (رفع شد؛ اولویت بالا)
 
-**وضعیت فعلی (رفع شد):** مدل `AuditLog` (actor + اسنپ‌شات شماره، action، target_type/id، summary، diff، IP، زمان) اضافه شد. `record_audit_log` در سرویس‌های محصول (ساخت/قیمت/وضعیت/حذف)، لغو/رد لغو/بازپرداخت سفارش، مسدودی مشتری، اعطا/ابطال جایزه، کد تخفیف، تنظیمات رستوران و کارکنان فراخوانی می‌شود. `GET /audit-logs/` با فیلتر action/target/actor/بازه تاریخ فقط برای مدیر باز است.
+**وضعیت فعلی (رفع شد):** مدل `AuditLog` (actor + اسنپ‌شات شماره، action، target_type/id، summary، diff، IP، زمان) اضافه شد. `record_audit_log` در سرویس‌های محصول (ساخت/قیمت/وضعیت/حذف)، دسته‌بندی و افزودنی (ساخت/ویرایش با diff/حذف)، بارگذاری/ویرایش/حذف رسانه CMS، لغو/رد لغو/بازپرداخت سفارش، مسدودی مشتری، اعطا/ابطال جایزه، کد تخفیف، تنظیمات رستوران و کارکنان فراخوانی می‌شود. `GET /audit-logs/` با فیلتر action/target/actor/بازه تاریخ فقط برای مدیر باز است.
 
-**باقیمانده:** تغییر دسته/افزودنی، بخش‌های CMS، رسانه، یادداشت CRM و صدور کد VIP هنوز audit نمی‌شوند. رکوردها immutable هستند اما hash chain/امضای دیجیتال و سیاست نگهداشت/خروجی CSV ندارند. ورود/خروج ناموفق کارمند هم ثبت نمی‌شود.
+**باقیمانده:** بخش‌های CMS (`SiteSection`)، یادداشت CRM و صدور کد VIP هنوز audit نمی‌شوند. رکوردها immutable هستند اما hash chain/امضای دیجیتال و سیاست نگهداشت/خروجی CSV ندارند. ورود/خروج ناموفق کارمند هم ثبت نمی‌شود.
 
 ### ب.۴ — چرخه عمر حساب کارکنان ناقص است (رفع شد؛ اولویت بالا)
 
@@ -2275,7 +2278,7 @@ GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&da
 
 ### جمع‌بندی اولویت‌های پیشنهادی
 
-1. **امنیت و پاسخگویی (انجام‌شده):** RBAC سه‌نقشی، مدیریت کارکنان با قفل خود/آخرین مدیر، ابطال نشست و audit log پیاده شد؛ باقیمانده: permission سطح شیء، ثبت ورودها و پوشش audit برای CMS/دسته/رسانه.
+1. **امنیت و پاسخگویی (انجام‌شده):** RBAC سه‌نقشی، مدیریت کارکنان با قفل خود/آخرین مدیر، ابطال نشست و audit log پیاده شد؛ باقیمانده: permission سطح شیء، ثبت ورودها و پوشش audit برای بخش‌های CMS/یادداشت CRM/صدور VIP.
 2. **یکپارچگی داده و UX صندوق (نیمه‌انجام):** `date_to`، فیلترهای عملیاتی، رد درخواست لغو و تاریخچه اخیر مشتری انجام شد؛ صف صفحه‌بندی‌شده درخواست‌ها و اعتبارسنجی enum فیلترها باقی است.
 3. **مالی:** گزارش تسویه روزانه و صف بازپرداخت انجام شد؛ اتصال/تأیید واقعی بازپرداخت، مدل شیفت و صندوق نقدی باقی است.
 4. **مقیاس‌پذیری:** اجرای async اعطای جایزه، سقف `max_limit` صفحه‌بندی.

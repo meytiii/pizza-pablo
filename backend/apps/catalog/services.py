@@ -7,7 +7,7 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 
 from apps.accounts.models import Customer
-from common.audit import record_audit_log
+from common.audit import field_diff, record_audit_log
 from common.exceptions import ValidationError
 from common.images import generate_webp_for_field
 
@@ -119,8 +119,22 @@ def remove_favorite_product(*, customer: Customer, product_id: int) -> None:
 # ---------------------------------------------------------------------------
 # Category services
 # ---------------------------------------------------------------------------
+_CATEGORY_AUDIT_FIELDS: tuple[str, ...] = (
+    "name",
+    "slug",
+    "description",
+    "display_order",
+    "is_active",
+)
+
+
 @transaction.atomic
-def create_category(*, data: dict[str, Any]) -> Category:
+def create_category(
+    *,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Category:
     if Category.objects.filter(slug=data["slug"]).exists():
         raise SlugAlreadyExistsError()
 
@@ -135,11 +149,32 @@ def create_category(*, data: dict[str, Any]) -> Category:
         generate_webp_for_field(category)
 
     _schedule_invalidation()
+
+    record_audit_log(
+        actor=actor,
+        action="CATEGORY_CREATED",
+        target_type="Category",
+        target_id=category.pk,
+        summary=f"ایجاد دسته‌بندی «{category.name}»",
+        changes={
+            "name": category.name,
+            "slug": category.slug,
+            "display_order": category.display_order,
+            "is_active": category.is_active,
+        },
+        ip_address=ip_address,
+    )
     return category
 
 
 @transaction.atomic
-def update_category(*, category_id: int, data: dict[str, Any]) -> Category:
+def update_category(
+    *,
+    category_id: int,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Category:
     try:
         category = Category.objects.select_for_update().get(pk=category_id)
     except Category.DoesNotExist:
@@ -151,22 +186,44 @@ def update_category(*, category_id: int, data: dict[str, Any]) -> Category:
         if Category.objects.filter(slug=data["slug"]).exclude(pk=category.pk).exists():
             raise SlugAlreadyExistsError()
 
+    changes = field_diff(category, data, _CATEGORY_AUDIT_FIELDS)
+
     for field, value in data.items():
         setattr(category, field, value)
     if data:
         category.save(update_fields=list(data.keys()) + ["updated_at"])
 
     if image is not None:
+        changes["image"] = {"old": bool(category.image), "new": True}
         category.image = image
         category.save(update_fields=["image", "updated_at"])
         generate_webp_for_field(category)
 
     _schedule_invalidation()
+
+    if changes:
+        record_audit_log(
+            actor=actor,
+            action="CATEGORY_UPDATED",
+            target_type="Category",
+            target_id=category.pk,
+            summary=(
+                f"به‌روزرسانی دسته‌بندی «{category.name}» "
+                f"({', '.join(sorted(changes))})"
+            ),
+            changes=changes,
+            ip_address=ip_address,
+        )
     return category
 
 
 @transaction.atomic
-def delete_category(*, category_id: int) -> None:
+def delete_category(
+    *,
+    category_id: int,
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> None:
     try:
         category = Category.objects.select_for_update().get(pk=category_id)
     except Category.DoesNotExist:
@@ -178,34 +235,93 @@ def delete_category(*, category_id: int) -> None:
     category.soft_delete()
     _schedule_invalidation()
 
+    record_audit_log(
+        actor=actor,
+        action="CATEGORY_DELETED",
+        target_type="Category",
+        target_id=category.pk,
+        summary=f"حذف دسته‌بندی «{category.name}»",
+        changes={"deleted": {"old": False, "new": True}},
+        ip_address=ip_address,
+    )
+
 
 # ---------------------------------------------------------------------------
 # AddOn services
 # ---------------------------------------------------------------------------
+_ADDON_AUDIT_FIELDS: tuple[str, ...] = ("name", "price", "is_available")
+
+
 @transaction.atomic
-def create_addon(*, data: dict[str, Any]) -> AddOn:
+def create_addon(
+    *,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> AddOn:
     addon = AddOn.objects.create(**data)
     _schedule_invalidation()
+
+    record_audit_log(
+        actor=actor,
+        action="ADDON_CREATED",
+        target_type="AddOn",
+        target_id=addon.pk,
+        summary=f"ایجاد افزودنی «{addon.name}» با قیمت {addon.price} تومان",
+        changes={
+            "name": addon.name,
+            "price": addon.price,
+            "is_available": addon.is_available,
+        },
+        ip_address=ip_address,
+    )
     return addon
 
 
 @transaction.atomic
-def update_addon(*, addon_id: int, data: dict[str, Any]) -> AddOn:
+def update_addon(
+    *,
+    addon_id: int,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> AddOn:
     try:
         addon = AddOn.objects.select_for_update().get(pk=addon_id)
     except AddOn.DoesNotExist:
         raise AddOnNotFoundError()
+
+    changes = field_diff(addon, data, _ADDON_AUDIT_FIELDS)
 
     for field, value in data.items():
         setattr(addon, field, value)
     addon.save(update_fields=list(data.keys()) + ["updated_at"])
 
     _schedule_invalidation()
+
+    if changes:
+        record_audit_log(
+            actor=actor,
+            action="ADDON_UPDATED",
+            target_type="AddOn",
+            target_id=addon.pk,
+            summary=(
+                f"به‌روزرسانی افزودنی «{addon.name}» "
+                f"({', '.join(sorted(changes))})"
+            ),
+            changes=changes,
+            ip_address=ip_address,
+        )
     return addon
 
 
 @transaction.atomic
-def delete_addon(*, addon_id: int) -> None:
+def delete_addon(
+    *,
+    addon_id: int,
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> None:
     try:
         addon = AddOn.objects.select_for_update().get(pk=addon_id)
     except AddOn.DoesNotExist:
@@ -214,6 +330,16 @@ def delete_addon(*, addon_id: int) -> None:
     ProductAddOn.objects.filter(addon=addon).delete()
     addon.soft_delete()
     _schedule_invalidation()
+
+    record_audit_log(
+        actor=actor,
+        action="ADDON_DELETED",
+        target_type="AddOn",
+        target_id=addon.pk,
+        summary=f"حذف افزودنی «{addon.name}»",
+        changes={"deleted": {"old": False, "new": True}},
+        ip_address=ip_address,
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -13,8 +13,12 @@ from apps.accounts.models import CustomerNote
 from apps.catalog.models import Product
 from common.exceptions import ValidationError
 
-from .exceptions import OrderNotFoundError, PromoCodeNotFoundError
-from .models import Order, OrderItem, OrderItemAddOn, PromoCode
+from .exceptions import (
+    ExpenseNotFoundError,
+    OrderNotFoundError,
+    PromoCodeNotFoundError,
+)
+from .models import Expense, Order, OrderItem, OrderItemAddOn, PromoCode
 
 TEHRAN_TZ = ZoneInfo("Asia/Tehran")
 
@@ -405,6 +409,60 @@ def get_promo_code(promo_code_id: int) -> PromoCode:
 
 
 # ---------------------------------------------------------------------------
+# Expenses (Backoffice)
+# ---------------------------------------------------------------------------
+def _validate_expense_date_range(
+    date_from: date | None, date_to: date | None
+) -> None:
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise ValidationError(
+            message="تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.",
+            code="INVALID_DATE_RANGE",
+            details={"date_from": date_from, "date_to": date_to},
+        )
+
+
+def list_expenses(
+    *,
+    category: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    search: str | None = None,
+) -> QuerySet[Expense]:
+    """List live expenses ordered by expense date, newest first."""
+    _validate_expense_date_range(date_from, date_to)
+
+    qs = Expense.objects.select_related("recorded_by").order_by(
+        "-expense_date", "-created_at", "-id"
+    )
+    if category:
+        qs = qs.filter(category=category)
+    if date_from is not None:
+        qs = qs.filter(expense_date__gte=date_from)
+    if date_to is not None:
+        qs = qs.filter(expense_date__lte=date_to)
+    if search:
+        term = search.strip()
+        if term:
+            qs = qs.filter(Q(title__icontains=term) | Q(notes__icontains=term))
+    return qs
+
+
+def get_expense(expense_id: int) -> Expense:
+    try:
+        return Expense.objects.select_related("recorded_by").get(
+            pk=expense_id
+        )
+    except Expense.DoesNotExist:
+        raise ExpenseNotFoundError()
+
+
+def get_expense_total_amount(qs: QuerySet[Expense]) -> int:
+    """Sum the amount of an already-filtered expense queryset."""
+    return int(qs.aggregate(total=Coalesce(Sum("amount"), Value(0)))["total"])
+
+
+# ---------------------------------------------------------------------------
 # Sales analytics (Backoffice)
 # ---------------------------------------------------------------------------
 def _resolve_date_range(
@@ -686,6 +744,29 @@ def get_daily_reconciliation(target_date: date | None = None) -> dict[str, Any]:
 
     collected_amount = int(collected["total"] or 0)
 
+    method_breakdown: dict[str, dict[str, int]] = {
+        method: {"count": 0, "amount": 0}
+        for method in Order.PaymentMethod.values
+    }
+    method_rows = paid_today.values("payment_method").annotate(
+        count=Count("id"),
+        amount=Coalesce(Sum("total_amount"), Value(0)),
+    )
+    for row in method_rows:
+        method = row["payment_method"]
+        if method in method_breakdown:
+            method_breakdown[method] = {
+                "count": int(row["count"] or 0),
+                "amount": int(row["amount"] or 0),
+            }
+
+    expenses_today = Expense.objects.filter(expense_date=day)
+    expenses_today_totals = expenses_today.aggregate(
+        count=Count("id"),
+        amount=Coalesce(Sum("amount"), Value(0)),
+    )
+    expenses_today_amount = int(expenses_today_totals["amount"] or 0)
+
     return {
         "date": day,
         "collected_today_count": paid_today.count(),
@@ -697,10 +778,16 @@ def get_daily_reconciliation(target_date: date | None = None) -> dict[str, Any]:
             "promo_discount": int(collected["promo_discount"] or 0),
             "reward_discount": int(collected["reward_discount"] or 0),
         },
+        "by_payment_method": method_breakdown,
         "refunded_today_count": len(refunded_rows),
         "refunded_today_amount": refunded_amount,
         "refunded_orders": refunded_rows,
         "net_today_amount": collected_amount - refunded_amount,
+        "expenses_today_count": int(expenses_today_totals["count"] or 0),
+        "expenses_today_amount": expenses_today_amount,
+        "net_operating_balance": (
+            collected_amount - refunded_amount - expenses_today_amount
+        ),
         "awaiting_refund_count": len(awaiting_rows),
         "awaiting_refund_total_amount": sum(
             row["total_amount"] for row in awaiting_rows
@@ -713,4 +800,111 @@ def get_daily_reconciliation(target_date: date | None = None) -> dict[str, Any]:
             payment_status=Order.PaymentStatus.UNPAID,
             deleted_at__isnull=True,
         ).count(),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Period profit & loss
+# ---------------------------------------------------------------------------
+def get_profit_loss(
+    period: str = "7d",
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> dict[str, Any]:
+    """Revenue, refunds and operating expenses for a Tehran date range.
+
+    Revenue is keyed on ``paid_at`` and refunds on ``refunded_at``, while
+    expenses use ``expense_date``. ``net_profit`` is signed: a negative value
+    means the period closed at a loss.
+    """
+    start_date, end_date = _resolve_date_range(period, date_from, date_to)
+    start_dt, end_dt = _range_bounds(start_date, end_date)
+
+    paid_orders = Order.objects.filter(
+        paid_at__gte=start_dt,
+        paid_at__lt=end_dt,
+        deleted_at__isnull=True,
+    )
+    revenue_totals = paid_orders.aggregate(
+        gross_revenue=Coalesce(Sum("total_amount"), Value(0)),
+        subtotal=Coalesce(Sum("subtotal"), Value(0)),
+        delivery_fees=Coalesce(Sum("delivery_fee"), Value(0)),
+        packaging_fees=Coalesce(Sum("packaging_fee"), Value(0)),
+        promo_discounts=Coalesce(Sum("discount_amount"), Value(0)),
+        reward_discounts=Coalesce(Sum("reward_discount_amount"), Value(0)),
+    )
+
+    revenue_by_method: dict[str, dict[str, int]] = {
+        method: {"count": 0, "amount": 0}
+        for method in Order.PaymentMethod.values
+    }
+    method_rows = paid_orders.values("payment_method").annotate(
+        count=Count("id"),
+        amount=Coalesce(Sum("total_amount"), Value(0)),
+    )
+    for row in method_rows:
+        method = row["payment_method"]
+        if method in revenue_by_method:
+            revenue_by_method[method] = {
+                "count": int(row["count"] or 0),
+                "amount": int(row["amount"] or 0),
+            }
+
+    refund_totals = Order.objects.filter(
+        refunded_at__gte=start_dt,
+        refunded_at__lt=end_dt,
+        deleted_at__isnull=True,
+    ).aggregate(
+        count=Count("id"),
+        amount=Coalesce(Sum("total_amount"), Value(0)),
+    )
+
+    expenses = Expense.objects.filter(
+        expense_date__gte=start_date,
+        expense_date__lte=end_date,
+    )
+    expense_totals = expenses.aggregate(
+        total=Coalesce(Sum("amount"), Value(0)),
+    )
+
+    expenses_by_category: dict[str, dict[str, int]] = {
+        category: {"count": 0, "amount": 0}
+        for category in Expense.Category.values
+    }
+    category_rows = expenses.values("category").annotate(
+        count=Count("id"),
+        amount=Coalesce(Sum("amount"), Value(0)),
+    )
+    for row in category_rows:
+        category = row["category"]
+        if category in expenses_by_category:
+            expenses_by_category[category] = {
+                "count": int(row["count"] or 0),
+                "amount": int(row["amount"] or 0),
+            }
+
+    gross_revenue = int(revenue_totals["gross_revenue"] or 0)
+    refunded_amount = int(refund_totals["amount"] or 0)
+    total_expenses = int(expense_totals["total"] or 0)
+    net_revenue = gross_revenue - refunded_amount
+
+    return {
+        "period": period,
+        "date_from": start_date.isoformat(),
+        "date_to": end_date.isoformat(),
+        "gross_revenue": gross_revenue,
+        "revenue_by_payment_method": revenue_by_method,
+        "refunded_count": int(refund_totals["count"] or 0),
+        "refunded_amount": refunded_amount,
+        "net_revenue": net_revenue,
+        "breakdown": {
+            "subtotal": int(revenue_totals["subtotal"] or 0),
+            "delivery_fees": int(revenue_totals["delivery_fees"] or 0),
+            "packaging_fees": int(revenue_totals["packaging_fees"] or 0),
+            "promo_discounts": int(revenue_totals["promo_discounts"] or 0),
+            "reward_discounts": int(revenue_totals["reward_discounts"] or 0),
+        },
+        "total_expenses": total_expenses,
+        "expenses_by_category": expenses_by_category,
+        "net_profit": net_revenue - total_expenses,
     }

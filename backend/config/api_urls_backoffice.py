@@ -15,6 +15,7 @@ urlpatterns = [
     path("cms/", include("apps.cms.apis.backoffice.urls")),
     path("catalog/", include("apps.catalog.apis.backoffice.urls")),
     path("orders/", include("apps.orders.apis.backoffice.urls")),
+    path("expenses/", include("apps.orders.apis.backoffice.expense_urls")),
     path(
         "promo-codes/",
         include("apps.orders.apis.backoffice.promo_urls"),

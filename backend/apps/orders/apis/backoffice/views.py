@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.http import HttpResponse
 from django.utils.dateparse import parse_date
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
@@ -12,8 +13,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from common.views import BackofficeAPIView
 
-from apps.orders import selectors, services
-from apps.orders.models import Order
+from apps.orders import csv_exports, selectors, services
+from apps.orders.models import Expense, Order
 from apps.orders.sse import POS_CHANNEL, make_sse_response
 from common.audit import get_client_ip
 from common.exceptions import ValidationError
@@ -41,6 +42,11 @@ from .serializers import (
     SalesAnalyticsQuerySerializer,
     SalesAnalyticsSerializer,
     DailyReconciliationSerializer,
+    ExpenseListQuerySerializer,
+    ExpenseListResponseSerializer,
+    ExpenseSerializer,
+    ProfitLossQuerySerializer,
+    ProfitLossSerializer,
 )
 
 
@@ -66,6 +72,12 @@ def _parse_int(value: str | None, *, field: str) -> int | None:
             code="VALIDATION_ERROR",
             details={field: value},
         )
+
+
+def _csv_response(content: str, *, filename: str) -> HttpResponse:
+    response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
 
 
 class OrderListView(BackofficeAPIView):
@@ -694,3 +706,337 @@ class DailyReconciliationView(BackofficeAPIView):
                 )
         result = selectors.get_daily_reconciliation(target_date=target_date)
         return Response(DailyReconciliationSerializer(result).data)
+
+
+# ---------------------------------------------------------------------------
+# Daily expenses
+# ---------------------------------------------------------------------------
+class ExpenseListCreateView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
+
+    @extend_schema(
+        tags=["Backoffice — Expenses"],
+        operation_id="backoffice_expenses_list",
+        summary="List daily expenses with filters",
+        parameters=[
+            OpenApiParameter(
+                "category",
+                OpenApiTypes.STR,
+                enum=[value for value, _ in Expense.Category.choices],
+            ),
+            OpenApiParameter(
+                "date_from",
+                OpenApiTypes.DATE,
+                description="Inclusive lower bound on expense_date.",
+            ),
+            OpenApiParameter(
+                "date_to",
+                OpenApiTypes.DATE,
+                description="Inclusive upper bound on expense_date.",
+            ),
+            OpenApiParameter(
+                "search",
+                OpenApiTypes.STR,
+                description="Case-insensitive match on title or notes.",
+            ),
+            *pagination_parameters(),
+        ],
+        responses={
+            200: ExpenseListResponseSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        query = ExpenseListQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        params = query.validated_data
+        qs = selectors.list_expenses(
+            category=params.get("category"),
+            date_from=params.get("date_from"),
+            date_to=params.get("date_to"),
+            search=params.get("search"),
+        )
+        total_filtered_amount = selectors.get_expense_total_amount(qs)
+
+        paginator = LimitOffsetPagination()
+        page = paginator.paginate_queryset(qs, request)
+        payload = paginator.get_paginated_response(
+            ExpenseSerializer(page, many=True).data
+        ).data
+        payload["total_filtered_amount"] = total_filtered_amount
+        return Response(payload)
+
+    @extend_schema(
+        tags=["Backoffice — Expenses"],
+        operation_id="backoffice_expenses_create",
+        summary="Create a daily expense",
+        request=ExpenseSerializer,
+        responses={
+            201: ExpenseSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = ExpenseSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        expense = services.create_expense(
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
+        return Response(
+            ExpenseSerializer(expense).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ExpenseDetailView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
+
+    @extend_schema(
+        tags=["Backoffice — Expenses"],
+        operation_id="backoffice_expenses_detail",
+        summary="Retrieve a daily expense",
+        responses={
+            200: ExpenseSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request, pk: int) -> Response:
+        expense = selectors.get_expense(pk)
+        return Response(ExpenseSerializer(expense).data)
+
+    @extend_schema(
+        tags=["Backoffice — Expenses"],
+        operation_id="backoffice_expenses_update",
+        summary="Update a daily expense",
+        request=ExpenseSerializer,
+        responses={
+            200: ExpenseSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def patch(self, request: Request, pk: int) -> Response:
+        serializer = ExpenseSerializer(
+            selectors.get_expense(pk), data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        expense = services.update_expense(
+            expense_id=pk,
+            data=dict(serializer.validated_data),
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
+        expense = selectors.get_expense(expense.pk)
+        return Response(ExpenseSerializer(expense).data)
+
+    @extend_schema(
+        tags=["Backoffice — Expenses"],
+        operation_id="backoffice_expenses_delete",
+        summary="Soft-delete a daily expense",
+        responses={
+            204: None,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+        },
+    )
+    def delete(self, request: Request, pk: int) -> Response:
+        services.delete_expense(
+            expense_id=pk,
+            actor=request.user,
+            ip_address=get_client_ip(request._request),
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------------------
+# Period profit & loss
+# ---------------------------------------------------------------------------
+class ProfitLossView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
+
+    @extend_schema(
+        tags=["Backoffice — Reports"],
+        operation_id="backoffice_reports_profit_loss",
+        summary="Period revenue, refunds, expenses and net profit",
+        parameters=[
+            OpenApiParameter(
+                "period",
+                OpenApiTypes.STR,
+                enum=["today", "7d", "30d", "custom"],
+            ),
+            OpenApiParameter(
+                "date_from",
+                OpenApiTypes.DATE,
+                description="Required with date_to for a custom range.",
+            ),
+            OpenApiParameter(
+                "date_to",
+                OpenApiTypes.DATE,
+                description="Inclusive upper bound for a custom range.",
+            ),
+        ],
+        responses={
+            200: ProfitLossSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        query = ProfitLossQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        params = query.validated_data
+        result = selectors.get_profit_loss(
+            period=params.get("period", "7d"),
+            date_from=params.get("date_from"),
+            date_to=params.get("date_to"),
+        )
+        return Response(ProfitLossSerializer(result).data)
+
+
+# ---------------------------------------------------------------------------
+# CSV exports (Excel-friendly, UTF-8 with BOM)
+# ---------------------------------------------------------------------------
+class OrdersCsvExportView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
+
+    @extend_schema(
+        tags=["Backoffice — Reports"],
+        operation_id="backoffice_reports_export_orders",
+        summary="Export filtered orders as an Excel-friendly CSV",
+        parameters=[
+            OpenApiParameter(
+                "status",
+                OpenApiTypes.STR,
+                enum=[value for value, _ in Order.Status.choices],
+            ),
+            OpenApiParameter(
+                "payment_status",
+                OpenApiTypes.STR,
+                enum=[value for value, _ in Order.PaymentStatus.choices],
+            ),
+            OpenApiParameter(
+                "payment_method",
+                OpenApiTypes.STR,
+                enum=[value for value, _ in Order.PaymentMethod.choices],
+            ),
+            OpenApiParameter(
+                "delivery_type",
+                OpenApiTypes.STR,
+                enum=[value for value, _ in Order.DeliveryType.choices],
+            ),
+            OpenApiParameter(
+                "date_from",
+                OpenApiTypes.DATE,
+                description="Inclusive lower bound (Tehran time).",
+            ),
+            OpenApiParameter(
+                "date_to",
+                OpenApiTypes.DATE,
+                description="Inclusive upper bound (Tehran time).",
+            ),
+            OpenApiParameter(
+                "search",
+                OpenApiTypes.STR,
+                description="Order number, customer phone or name.",
+            ),
+            OpenApiParameter(
+                "customer_id",
+                OpenApiTypes.INT,
+                description="Exact customer id filter.",
+            ),
+        ],
+        responses={
+            200: OpenApiResponse(
+                response=OpenApiTypes.BINARY,
+                description="CSV file encoded as UTF-8 with BOM.",
+            ),
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> HttpResponse:
+        qs = selectors.list_orders_backoffice(
+            status=request.query_params.get("status"),
+            payment_status=request.query_params.get("payment_status"),
+            payment_method=request.query_params.get("payment_method"),
+            delivery_type=request.query_params.get("delivery_type"),
+            date_from=request.query_params.get("date_from"),
+            date_to=request.query_params.get("date_to"),
+            search=request.query_params.get("search"),
+            customer_id=_parse_int(
+                request.query_params.get("customer_id"),
+                field="customer_id",
+            ),
+        )
+        return _csv_response(
+            csv_exports.render_orders_csv(qs), filename="orders-export.csv"
+        )
+
+
+class ExpensesCsvExportView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
+
+    @extend_schema(
+        tags=["Backoffice — Reports"],
+        operation_id="backoffice_reports_export_expenses",
+        summary="Export filtered expenses as an Excel-friendly CSV",
+        parameters=[
+            OpenApiParameter(
+                "category",
+                OpenApiTypes.STR,
+                enum=[value for value, _ in Expense.Category.choices],
+            ),
+            OpenApiParameter(
+                "date_from",
+                OpenApiTypes.DATE,
+                description="Inclusive lower bound on expense_date.",
+            ),
+            OpenApiParameter(
+                "date_to",
+                OpenApiTypes.DATE,
+                description="Inclusive upper bound on expense_date.",
+            ),
+            OpenApiParameter(
+                "search",
+                OpenApiTypes.STR,
+                description="Case-insensitive match on title or notes.",
+            ),
+        ],
+        responses={
+            200: OpenApiResponse(
+                response=OpenApiTypes.BINARY,
+                description="CSV file encoded as UTF-8 with BOM.",
+            ),
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> HttpResponse:
+        query = ExpenseListQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        params = query.validated_data
+        qs = selectors.list_expenses(
+            category=params.get("category"),
+            date_from=params.get("date_from"),
+            date_to=params.get("date_to"),
+            search=params.get("search"),
+        )
+        return _csv_response(
+            csv_exports.render_expenses_csv(qs), filename="expenses-export.csv"
+        )

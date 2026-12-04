@@ -39,6 +39,9 @@
 - [۷. تنظیمات رستوران و مدیریت محتوای سایت](#۷-تنظیمات-رستوران-و-مدیریت-محتوای-سایت)
 - [۸. داشبورد فروش و گزارش‌گیری](#۸-داشبورد-فروش-و-گزارشگیری)
   - [۸.۴ گزارش تسویه روزانه و شیفت](#۸۴-گزارش-تسویه-روزانه-و-شیفت)
+  - [۸.۵ مدیریت هزینه‌های روزانه](#۸۵-مدیریت-هزینههای-روزانه)
+  - [۸.۶ گزارش سود و زیان دوره‌ای (P&L)](#۸۶-گزارش-سود-و-زیان-دورهای-pl)
+  - [۸.۷ خروجی CSV سازگار با اکسل](#۸۷-خروجی-csv-سازگار-با-اکسل)
 - [۹. ردپای عملیات حساس (Audit Log)](#۹-ردپای-عملیات-حساس-audit-log)
 - [پیوست الف — نقشه کامل endpointها](#پیوست-الف--نقشه-کامل-endpointها)
 - [پیوست ب — مشاهدات کد و شکاف‌های مدیریتی](#پیوست-ب--مشاهدات-کد-و-شکافهای-مدیریتی)
@@ -1547,9 +1550,9 @@ GET /api/v1/backoffice/analytics/sales/?period=custom&date_from=2026-11-01&date_
 - `total_discounts` فقط `discount_amount` (کد تخفیف) است؛ تخفیف جایزه (`reward_discount_amount`) و تخفیف ارسال جایزه در آن نیست. بنابراین `gross - discounts` با `net` قابل بازسازی نیست.
 - `top_products.revenue` جمع خطوط قبل از تخفیف کل سفارش است؛ جمع آن با `net_sales` برابر نیست.
 - آیتم رایگان جایزه (`is_reward_item=true`) با `quantity` در تعداد فروش محصولات حساب می‌شود، اما `revenue=0` دارد؛ می‌تواند رتبه محصول را باد کند.
-- هیچ گزارش مشتری (LTV، Cohorts، RFM)، گزارش کد تخفیف، گزارش جایزه، گزارش روش پرداخت یا گزارش نقدی وجود ندارد. همه پرداخت‌ها آنلاین زرین‌پال‌اند.
+- این بخش هنوز گزارش مشتری (LTV، Cohorts، RFM)، گزارش کد تخفیف یا گزارش جایزه ندارد. تفکیک روش پرداخت و گزارش هزینه/سود در بخش‌های ۸.۴ تا ۸.۶ آمده است.
 - گزارش کش نمی‌شود و هر درخواست چند کوئری aggregate اجرا می‌کند. بازه custom بسیار بزرگ می‌تواند `daily_trend` بزرگی بسازد؛ سقف تعداد روز وجود ندارد.
-- خروجی CSV/Excel یا زمان‌بندی ایمیل گزارش وجود ندارد.
+- خروجی CSV در بخش ۸.۷ اضافه شده است؛ زمان‌بندی ایمیل گزارش هنوز وجود ندارد.
 
 نمونه پاسخ (خلاصه):
 
@@ -1603,6 +1606,10 @@ GET /api/v1/backoffice/reports/daily-reconciliation/?date=2026-12-02
 | `collected_breakdown.packaging_fee` | جمع `packaging_fee` |
 | `collected_breakdown.promo_discount` | جمع `discount_amount` (کد تخفیف) |
 | `collected_breakdown.reward_discount` | جمع `reward_discount_amount` |
+| `by_payment_method` | تفکیک وصول همان روز بر اساس `ONLINE` / `CASH` / `CARD_POS`؛ هر کلید `count` و `amount` دارد و نبودش صفر است |
+| `expenses_today_count` | تعداد هزینه‌های حذف‌نشده با `expense_date` برابر روز انتخابی |
+| `expenses_today_amount` | جمع مبلغ همان هزینه‌ها |
+| `net_operating_balance` | `collected_today_amount - refunded_today_amount - expenses_today_amount` (عدد صحیح علامت‌دار) |
 | `refunded_today_count` | سفارش‌هایی که `refunded_at` آن‌ها در روز انتخابی است، **مستقل از تاریخ ثبت سفارش** |
 | `refunded_today_amount` | جمع `total_amount` بازپرداخت‌های همان روز |
 | `refunded_orders` | ردیف‌های `id`، `daily_number`، `customer_phone`، `total_amount`، `refund_card_number`، `refund_tracking_code`، `refunded_by_phone`، `refunded_at` |
@@ -1616,6 +1623,8 @@ GET /api/v1/backoffice/reports/daily-reconciliation/?date=2026-12-02
 
 - این گزارش دقیقاً برخلاف داشبورد فروش (بخش ۸.۳) بازپرداخت را به **تاریخ بازپرداخت** نسبت می‌دهد؛ پس سفارش دیروز که امروز بازپرداخت شده، فقط در بخش بازپرداخت امروز ظاهر می‌شود.
 - `net_today_amount` جریان نقدی روز است، نه سود؛ نه هزینه مواد و نه کارمزد درگاه در آن نیست.
+- `by_payment_method` فقط برای تطبیق صندوق است: `CASH` باید با پول فیزیکی کشو و `CARD_POS` با رسید کارتخوان جمع بزند. سفارش `REFUNDED` هم اگر `paid_at` آن در همان روز باشد در این تفکیک دیده می‌شود؛ برای خالص‌کردن آن از `refunded_today_amount` استفاده کنید.
+- `net_operating_balance` هزینه‌های ثبت‌شده همان روز را هم کم می‌کند، بنابراین «موجودی عملیاتی» است نه سود دوره؛ فقط هزینه‌های دسته‌بندی‌شده در ماژول هزینه‌ها لحاظ می‌شوند.
 - صف `AWAITING_REFUND` تاریخ‌دار نیست و همه سفارش‌های باز مانده را نشان می‌دهد؛ برای تسویه پایان شیفت مناسب است.
 - سفارش‌های `REFUNDED` در بخش وصول امروز حساب نمی‌شوند چون `paid_at` آن‌ها ممکن است امروز باشد اما پول برگشته است؛ برای دیدن فروش خالص از همان روز می‌توانید `collected - refunded` همین گزارش را مبنا بگیرید.
 - گزارش کش نمی‌شود و برای هر درخواست چند کوئری aggregate + دو کوئری فهرست اجرا می‌کند.
@@ -1633,6 +1642,11 @@ GET /api/v1/backoffice/reports/daily-reconciliation/?date=2026-12-02
     "packaging_fee": 90000,
     "promo_discount": 120000,
     "reward_discount": 60000
+  },
+  "by_payment_method": {
+    "ONLINE": { "count": 10, "amount": 2350000 },
+    "CASH": { "count": 6, "amount": 1400000 },
+    "CARD_POS": { "count": 2, "amount": 500000 }
   },
   "refunded_today_count": 1,
   "refunded_today_amount": 350000,
@@ -1652,12 +1666,134 @@ GET /api/v1/backoffice/reports/daily-reconciliation/?date=2026-12-02
     }
   ],
   "net_today_amount": 3900000,
+  "expenses_today_count": 2,
+  "expenses_today_amount": 270000,
+  "net_operating_balance": 3630000,
   "awaiting_refund_count": 2,
   "awaiting_refund_total_amount": 780000,
   "awaiting_refund_orders": [],
   "unpaid_canceled_today_count": 3
 }
 ```
+
+### ۸.۵ مدیریت هزینه‌های روزانه
+
+مدل `Expense` در `apps/orders/models.py` مخارج عملیاتی روزانه را نگه می‌دارد و ورودی مستقیم گزارش سود و زیان است. همه مسیرها فقط برای `MANAGER` باز هستند و حذف به‌صورت نرم (`deleted_at`) انجام می‌شود.
+
+```http
+GET    /api/v1/backoffice/expenses/
+POST   /api/v1/backoffice/expenses/
+GET    /api/v1/backoffice/expenses/<id>/
+PATCH  /api/v1/backoffice/expenses/<id>/
+DELETE /api/v1/backoffice/expenses/<id>/
+```
+
+| فیلد | نوع | قواعد |
+| --- | --- | --- |
+| `title` | متن حداکثر ۱۵۰ | الزامی؛ فاصله‌های ابتدا/انتها حذف می‌شود |
+| `category` | انتخاب از ۵ دسته | `INGREDIENTS`، `SALARIES`، `DELIVERY`، `RENT_UTILITIES`، `OTHER`؛ پیش‌فرض `OTHER` |
+| `amount` | عدد صحیح مثبت (تومان) | حداقل `1`؛ مقدار صفر یا منفی خطای `400` |
+| `expense_date` | تاریخ | پیش‌فرض امروز به وقت تهران |
+| `notes` | متن آزاد | اختیاری |
+| `recorded_by` | کاربر | در ساخت برابر `request.user`؛ فقط خواندنی |
+
+قواعد فهرست:
+
+- مرتب‌سازی `-expense_date, -created_at` و صفحه‌بندی `limit`/`offset`.
+- `category` فیلتر دقیق است؛ مقدار نامعتبر `400` می‌دهد.
+- `date_from` و `date_to` روی `expense_date` و **شامل هر دو سر بازه** هستند.
+- `search` جست‌وجوی بدون حساسیت به حروف در `title` و `notes` است.
+- پاسخ علاوه بر `count`/`next`/`previous`/`results`، مجموع مبلغ کل فیلتر (نه فقط صفحه جاری) را در `total_filtered_amount` می‌دهد؛ با یک `aggregate` و بدون N+1.
+- جزئیات یا حذف رکورد حذف‌شده/ناموجود → `404 EXPENSE_NOT_FOUND`.
+- `DELETE` پاسخ `204` و رکورد را نرم‌حذف می‌کند؛ دیگر در فهرست، گزارش‌ها و خروجی CSV نمی‌آید.
+
+Audit:
+
+- `EXPENSE_CREATED` با اسنپ‌شات فیلدها.
+- `EXPENSE_UPDATED` فقط وقتی تغییری رخ دهد، با diff `{"field": {"old": ..., "new": ...}}`.
+- `EXPENSE_DELETED` با `changes={"deleted": {"old": false, "new": true}}`.
+
+### ۸.۶ گزارش سود و زیان دوره‌ای (P&L)
+
+```http
+GET /api/v1/backoffice/reports/profit-loss/?period=7d
+GET /api/v1/backoffice/reports/profit-loss/?period=custom&date_from=2026-12-01&date_to=2026-12-03
+```
+
+- فقط `MANAGER`؛ صندوقدار و آشپزخانه `403`.
+- `period`: `today` / `7d` / `30d` / `custom` (پیش‌فرض `7d`). `7d` یعنی ۷ روز شامل امروز.
+- `custom` بدون هر دو تاریخ یا با `date_from > date_to` → `422 INVALID_DATE_RANGE`.
+- مرزها نیمه‌شب تهران و شامل کل روز پایانی هستند.
+
+| بخش | فیلد | تعریف |
+| --- | --- | --- |
+| بازه | `period`، `date_from`، `date_to` | بازه مؤثر گزارش |
+| درآمد | `gross_revenue` | جمع `total_amount` سفارش‌هایی که `paid_at` آن‌ها در بازه است |
+| درآمد | `revenue_by_payment_method` | `ONLINE` / `CASH` / `CARD_POS` هرکدام `count` و `amount`؛ کلیدهای خالی صفر |
+| درآمد | `refunded_count`، `refunded_amount` | سفارش‌هایی که `refunded_at` آن‌ها در بازه است، مستقل از تاریخ پرداخت |
+| درآمد | `net_revenue` | `gross_revenue - refunded_amount` |
+| درآمد | `breakdown` | `subtotal`، `delivery_fees`، `packaging_fees`، `promo_discounts`، `reward_discounts` از سفارش‌های پرداخت‌شده در بازه |
+| هزینه | `total_expenses` | جمع `amount` هزینه‌های حذف‌نشده با `expense_date` در بازه |
+| هزینه | `expenses_by_category` | نگاشت ۵ دسته به `{count, amount}`؛ دسته بدون رکورد صفر |
+| نتیجه | `net_profit` | `net_revenue - total_expenses`؛ عدد صحیح علامت‌دار، منفی یعنی زیان |
+
+نکات:
+
+- سفارش بازپرداخت‌شده اگر در بازه پرداخت شده باشد در `gross_revenue` و تفکیک روش پرداخت می‌ماند و بازپرداختش جدا کم می‌شود؛ بنابراین `net_revenue` خالص است اما `gross_revenue` به‌تنهایی «پول باقی‌مانده» نیست.
+- بازپرداخت به تاریخ `refunded_at` نسبت داده می‌شود، پس بازپرداخت سفارش دوره قبل در دوره جاری کم می‌شود (برخلاف داشبورد فروش بخش ۸.۳).
+- `breakdown` شامل تخفیف جایزه و تخفیف ارسال جایزه هم می‌شود و برای بازسازی `net_revenue` کاربرد دارد.
+- گزارش کش نمی‌شود و در هر درخواست چند کوئری aggregate اجرا می‌کند.
+
+نمونه پاسخ (خلاصه):
+
+```json
+{
+  "period": "7d",
+  "date_from": "2026-11-28",
+  "date_to": "2026-12-04",
+  "gross_revenue": 12500000,
+  "revenue_by_payment_method": {
+    "ONLINE": { "count": 60, "amount": 7500000 },
+    "CASH": { "count": 20, "amount": 3500000 },
+    "CARD_POS": { "count": 10, "amount": 1500000 }
+  },
+  "refunded_count": 1,
+  "refunded_amount": 350000,
+  "net_revenue": 12150000,
+  "breakdown": {
+    "subtotal": 10800000,
+    "delivery_fees": 1200000,
+    "packaging_fees": 250000,
+    "promo_discounts": 180000,
+    "reward_discounts": 70000
+  },
+  "total_expenses": 4300000,
+  "expenses_by_category": {
+    "INGREDIENTS": { "count": 8, "amount": 2500000 },
+    "SALARIES": { "count": 2, "amount": 1200000 },
+    "DELIVERY": { "count": 3, "amount": 300000 },
+    "RENT_UTILITIES": { "count": 1, "amount": 200000 },
+    "OTHER": { "count": 2, "amount": 100000 }
+  },
+  "net_profit": 7850000
+}
+```
+
+### ۸.۷ خروجی CSV سازگار با اکسل
+
+```http
+GET /api/v1/backoffice/reports/export/orders.csv
+GET /api/v1/backoffice/reports/export/expenses.csv
+```
+
+- فقط `MANAGER`.
+- خروجی با `utf-8-sig` (UTF-8 + BOM) تولید می‌شود تا فارسی در Microsoft Excel بدون به‌هم‌ریختگی باز شود.
+- هدر پاسخ: `Content-Type: text/csv; charset=utf-8` و `Content-Disposition: attachment; filename="orders-export.csv"` (یا `expenses-export.csv`).
+- ستون‌ها با هدر فارسی و بدون صفحه‌بندی؛ همه ردیف‌های منطبق با فیلترها برمی‌گردند.
+
+فیلترهای `orders.csv` دقیقاً همان فیلترهای `GET /orders/` هستند: `status`، `payment_status`، `payment_method`، `delivery_type`، `date_from`، `date_to` (شامل کل روز به وقت تهران)، `search` و `customer_id`. ستون‌ها: شناسه سفارش، شماره روزانه، تاریخ ثبت، تاریخ پرداخت، نوع تحویل، روش پرداخت، وضعیت سفارش، وضعیت پرداخت، نام مشتری، شماره تماس، کد اشتراک، مبلغ اقلام، هزینه ارسال، هزینه بسته‌بندی، کد تخفیف، مبلغ تخفیف، عنوان جایزه، تخفیف جایزه، مبلغ نهایی.
+
+فیلترهای `expenses.csv`: `category`، `date_from`، `date_to` (شامل) و `search`. ستون‌ها: شناسه، تاریخ هزینه، دسته‌بندی، عنوان، مبلغ (تومان)، توضیحات، ثبت‌کننده.
 
 ---
 
@@ -1684,6 +1820,7 @@ GET /api/v1/backoffice/reports/daily-reconciliation/?date=2026-12-02
 - کد تخفیف: `PROMO_CODE_CHANGED` برای ساخت/ویرایش/حذف.
 - تنظیمات: `SETTINGS_UPDATED` با diff فیلدهای تغییر‌یافته (زمان‌ها به رشته تبدیل می‌شوند تا JSON معتبر بماند).
 - کارکنان: `STAFF_CREATED`، `STAFF_UPDATED`، `STAFF_PASSWORD_RESET`، `STAFF_PASSWORD_CHANGED`.
+- هزینه‌ها: `EXPENSE_CREATED`، `EXPENSE_UPDATED` (با diff) و `EXPENSE_DELETED`.
 
 ```http
 GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&date_to=2026-12-02
@@ -1805,12 +1942,25 @@ GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&da
 | PATCH | `/promo-codes/<id>/` | فقط مدیر | ویرایش کد | — |
 | DELETE | `/promo-codes/<id>/` | فقط مدیر | حذف نرم کد | — |
 
+### هزینه‌ها
+
+| متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
+| --- | --- | --- | --- | --- |
+| GET | `/expenses/` | فقط مدیر | فهرست هزینه‌ها + `total_filtered_amount` | بله |
+| POST | `/expenses/` | فقط مدیر | ثبت هزینه جدید | — |
+| GET | `/expenses/<id>/` | فقط مدیر | جزئیات هزینه | — |
+| PATCH | `/expenses/<id>/` | فقط مدیر | ویرایش هزینه | — |
+| DELETE | `/expenses/<id>/` | فقط مدیر | حذف نرم هزینه | — |
+
 ### گزارش‌ها و تحلیل
 
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
 | --- | --- | --- | --- | --- |
 | GET | `/analytics/sales/` | فقط مدیر | KPIها، محصولات، ساعات و روند روزانه | — |
-| GET | `/reports/daily-reconciliation/` | فقط مدیر | وصول/بازپرداخت همان روز + صف بازپرداخت | — |
+| GET | `/reports/daily-reconciliation/` | فقط مدیر | وصول/بازپرداخت همان روز + تفکیک روش پرداخت + هزینه‌های روز | — |
+| GET | `/reports/profit-loss/` | فقط مدیر | درآمد، بازپرداخت، هزینه و سود/زیان دوره | — |
+| GET | `/reports/export/orders.csv` | فقط مدیر | خروجی CSV سفارش‌ها (UTF-8 با BOM) | — |
+| GET | `/reports/export/expenses.csv` | فقط مدیر | خروجی CSV هزینه‌ها (UTF-8 با BOM) | — |
 
 ### CMS
 

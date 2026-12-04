@@ -5,7 +5,13 @@ from typing import Any
 from rest_framework import serializers
 
 from apps.accounts.models import CustomerNote
-from apps.orders.models import Order, OrderItem, OrderItemAddOn, PromoCode
+from apps.orders.models import (
+    Expense,
+    Order,
+    OrderItem,
+    OrderItemAddOn,
+    PromoCode,
+)
 
 
 def _customer_phone(order: Order) -> str:
@@ -410,15 +416,30 @@ class CollectedBreakdownSerializer(serializers.Serializer):
     reward_discount = serializers.IntegerField()
 
 
+class PaymentMethodTotalSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    amount = serializers.IntegerField()
+
+
+class PaymentMethodBreakdownSerializer(serializers.Serializer):
+    ONLINE = PaymentMethodTotalSerializer()
+    CASH = PaymentMethodTotalSerializer()
+    CARD_POS = PaymentMethodTotalSerializer()
+
+
 class DailyReconciliationSerializer(serializers.Serializer):
     date = serializers.DateField()
     collected_today_count = serializers.IntegerField()
     collected_today_amount = serializers.IntegerField()
     collected_breakdown = CollectedBreakdownSerializer()
+    by_payment_method = PaymentMethodBreakdownSerializer()
     refunded_today_count = serializers.IntegerField()
     refunded_today_amount = serializers.IntegerField()
     refunded_orders = ReconciliationOrderSerializer(many=True)
     net_today_amount = serializers.IntegerField()
+    expenses_today_count = serializers.IntegerField()
+    expenses_today_amount = serializers.IntegerField()
+    net_operating_balance = serializers.IntegerField()
     awaiting_refund_count = serializers.IntegerField()
     awaiting_refund_total_amount = serializers.IntegerField()
     awaiting_refund_orders = ReconciliationOrderSerializer(many=True)
@@ -547,3 +568,104 @@ class OrderReceiptSerializer(serializers.Serializer):
     paid_at = serializers.DateTimeField(allow_null=True)
     kitchen_ticket = KitchenTicketSerializer()
     customer_receipt = CustomerReceiptSerializer()
+
+
+# ---------------------------------------------------------------------------
+# Daily expenses
+# ---------------------------------------------------------------------------
+class ExpenseSerializer(serializers.ModelSerializer):
+    amount = serializers.IntegerField(min_value=1)
+    recorded_by_phone = serializers.CharField(
+        source="recorded_by.phone", read_only=True, allow_null=True
+    )
+    recorded_by_name = serializers.CharField(
+        source="recorded_by.full_name", read_only=True, allow_null=True
+    )
+
+    class Meta:
+        model = Expense
+        fields = (
+            "id",
+            "title",
+            "category",
+            "amount",
+            "expense_date",
+            "notes",
+            "recorded_by_phone",
+            "recorded_by_name",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = (
+            "id",
+            "recorded_by_phone",
+            "recorded_by_name",
+            "created_at",
+            "updated_at",
+        )
+
+
+class ExpenseListQuerySerializer(serializers.Serializer):
+    category = serializers.ChoiceField(
+        choices=Expense.Category.choices, required=False
+    )
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+    search = serializers.CharField(required=False, allow_blank=True)
+
+
+class ExpenseListResponseSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.CharField(allow_null=True)
+    previous = serializers.CharField(allow_null=True)
+    total_filtered_amount = serializers.IntegerField()
+    results = ExpenseSerializer(many=True)
+
+
+# ---------------------------------------------------------------------------
+# Period profit & loss
+# ---------------------------------------------------------------------------
+class ProfitLossQuerySerializer(serializers.Serializer):
+    period = serializers.ChoiceField(
+        choices=("today", "7d", "30d", "custom"),
+        required=False,
+        default="7d",
+    )
+    date_from = serializers.DateField(required=False, allow_null=True)
+    date_to = serializers.DateField(required=False, allow_null=True)
+
+
+class RevenueBreakdownSerializer(serializers.Serializer):
+    subtotal = serializers.IntegerField()
+    delivery_fees = serializers.IntegerField()
+    packaging_fees = serializers.IntegerField()
+    promo_discounts = serializers.IntegerField()
+    reward_discounts = serializers.IntegerField()
+
+
+class ExpenseCategoryTotalSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    amount = serializers.IntegerField()
+
+
+class ExpensesByCategorySerializer(serializers.Serializer):
+    INGREDIENTS = ExpenseCategoryTotalSerializer()
+    SALARIES = ExpenseCategoryTotalSerializer()
+    DELIVERY = ExpenseCategoryTotalSerializer()
+    RENT_UTILITIES = ExpenseCategoryTotalSerializer()
+    OTHER = ExpenseCategoryTotalSerializer()
+
+
+class ProfitLossSerializer(serializers.Serializer):
+    period = serializers.CharField()
+    date_from = serializers.DateField()
+    date_to = serializers.DateField()
+    gross_revenue = serializers.IntegerField()
+    revenue_by_payment_method = PaymentMethodBreakdownSerializer()
+    refunded_count = serializers.IntegerField()
+    refunded_amount = serializers.IntegerField()
+    net_revenue = serializers.IntegerField()
+    breakdown = RevenueBreakdownSerializer()
+    total_expenses = serializers.IntegerField()
+    expenses_by_category = ExpensesByCategorySerializer()
+    net_profit = serializers.IntegerField()

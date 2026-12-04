@@ -31,6 +31,7 @@ from common.redis_client import get_redis
 
 from .exceptions import OrderNotFoundError
 from .models import (
+    Expense,
     Order,
     OrderItem,
     OrderItemAddOn,
@@ -52,6 +53,13 @@ MAX_DAILY_NUMBER_RETRIES = 10
 POS_PAYMENT_METHODS = (
     Order.PaymentMethod.CASH,
     Order.PaymentMethod.CARD_POS,
+)
+EXPENSE_EDITABLE_FIELDS = (
+    "title",
+    "category",
+    "amount",
+    "expense_date",
+    "notes",
 )
 
 
@@ -2119,6 +2127,149 @@ def delete_promo_code(
         target_type="PromoCode",
         target_id=promo_id,
         summary=f"حذف کد تخفیف {promo_code}",
+        changes={"deleted": {"old": False, "new": True}},
+        ip_address=ip_address,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Daily expenses (Backoffice)
+# ---------------------------------------------------------------------------
+def _apply_expense_data(
+    expense: Expense, data: dict[str, Any]
+) -> None:
+    """Copy validated fields onto an expense without saving it."""
+    for field in EXPENSE_EDITABLE_FIELDS:
+        if field in data:
+            setattr(expense, field, data[field])
+
+    expense.title = (expense.title or "").strip()
+    expense.notes = (expense.notes or "").strip()
+
+
+def _validate_expense_instance(expense: Expense) -> None:
+    if not expense.title:
+        raise ValidationError(
+            message="عنوان هزینه الزامی است.",
+            code="VALIDATION_ERROR",
+            details={"title": "این فیلد الزامی است."},
+        )
+    if expense.category not in Expense.Category.values:
+        raise ValidationError(
+            message="دسته‌بندی هزینه نامعتبر است.",
+            code="VALIDATION_ERROR",
+            details={"category": expense.category},
+        )
+    if expense.amount is None or int(expense.amount) < 1:
+        raise ValidationError(
+            message="مبلغ هزینه باید حداقل ۱ تومان باشد.",
+            code="VALIDATION_ERROR",
+            details={"amount": expense.amount},
+        )
+
+
+def _expense_snapshot(expense: Expense) -> dict[str, Any]:
+    return {
+        field: getattr(expense, field) for field in EXPENSE_EDITABLE_FIELDS
+    }
+
+
+@transaction.atomic
+def create_expense(
+    *,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Expense:
+    expense = Expense(recorded_by=actor)
+    _apply_expense_data(expense, data)
+    _validate_expense_instance(expense)
+    expense.save()
+
+    record_audit_log(
+        actor=actor,
+        action="EXPENSE_CREATED",
+        target_type="Expense",
+        target_id=expense.pk,
+        summary=(
+            f"ثبت هزینه «{expense.title}» به مبلغ {expense.amount} تومان"
+        ),
+        changes=_expense_snapshot(expense),
+        ip_address=ip_address,
+    )
+    logger.info(
+        "Expense %s created by %s (amount=%s category=%s)",
+        expense.pk,
+        actor.pk if actor is not None else None,
+        expense.amount,
+        expense.category,
+    )
+    return expense
+
+
+@transaction.atomic
+def update_expense(
+    *,
+    expense_id: int,
+    data: dict[str, Any],
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> Expense:
+    try:
+        expense = Expense.objects.select_for_update().get(pk=expense_id)
+    except Expense.DoesNotExist:
+        from .exceptions import ExpenseNotFoundError
+
+        raise ExpenseNotFoundError()
+
+    before = _expense_snapshot(expense)
+    _apply_expense_data(expense, data)
+    _validate_expense_instance(expense)
+    expense.save()
+
+    changes = {
+        field: {"old": before[field], "new": getattr(expense, field)}
+        for field in EXPENSE_EDITABLE_FIELDS
+        if before[field] != getattr(expense, field)
+    }
+    if changes:
+        record_audit_log(
+            actor=actor,
+            action="EXPENSE_UPDATED",
+            target_type="Expense",
+            target_id=expense.pk,
+            summary=f"ویرایش هزینه «{expense.title}»",
+            changes=changes,
+            ip_address=ip_address,
+        )
+    return expense
+
+
+@transaction.atomic
+def delete_expense(
+    *,
+    expense_id: int,
+    actor: Customer | None = None,
+    ip_address: str | None = None,
+) -> None:
+    try:
+        expense = Expense.objects.select_for_update().get(pk=expense_id)
+    except Expense.DoesNotExist:
+        from .exceptions import ExpenseNotFoundError
+
+        raise ExpenseNotFoundError()
+
+    title = expense.title
+    amount = expense.amount
+    expense_id_value = expense.pk
+    expense.soft_delete()
+
+    record_audit_log(
+        actor=actor,
+        action="EXPENSE_DELETED",
+        target_type="Expense",
+        target_id=expense_id_value,
+        summary=f"حذف هزینه «{title}» به مبلغ {amount} تومان",
         changes={"deleted": {"old": False, "new": True}},
         ip_address=ip_address,
     )

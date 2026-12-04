@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.db import models
+from django.utils import timezone
 
 from common.models import BaseModel
 
@@ -150,6 +151,46 @@ class Order(BaseModel):
     def __str__(self) -> str:
         label = self.daily_number or self.pk
         return f"Order #{label} ({self.status})"
+
+
+class Expense(BaseModel):
+    """A daily operating expense recorded by a manager for P&L reporting."""
+
+    class Category(models.TextChoices):
+        INGREDIENTS = "INGREDIENTS", "مواد اولیه"
+        SALARIES = "SALARIES", "حقوق و دستمزد"
+        DELIVERY = "DELIVERY", "پیک و حمل‌ونقل"
+        RENT_UTILITIES = "RENT_UTILITIES", "اجاره و قبوض"
+        OTHER = "OTHER", "متفرقه"
+
+    title = models.CharField(max_length=150)
+    category = models.CharField(
+        max_length=32,
+        choices=Category.choices,
+        default=Category.OTHER,
+        db_index=True,
+    )
+    amount = models.PositiveIntegerField()
+    expense_date = models.DateField(
+        default=timezone.localdate,
+        db_index=True,
+    )
+    notes = models.TextField(blank=True)
+    recorded_by = models.ForeignKey(
+        "accounts.Customer",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recorded_expenses",
+    )
+
+    class Meta(BaseModel.Meta):
+        ordering = ("-expense_date", "-created_at")
+        verbose_name = "Expense"
+        verbose_name_plural = "Expenses"
+
+    def __str__(self) -> str:
+        return f"{self.title} ({self.amount} toman)"
 
 
 class PromoCode(BaseModel):

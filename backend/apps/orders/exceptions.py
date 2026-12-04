@@ -11,3 +11,8 @@ class OrderNotFoundError(NotFoundError):
 class PromoCodeNotFoundError(NotFoundError):
     default_code = "PROMO_CODE_NOT_FOUND"
     default_message = "کد تخفیف یافت نشد."
+
+
+class ExpenseNotFoundError(NotFoundError):
+    default_code = "EXPENSE_NOT_FOUND"
+    default_message = "هزینه یافت نشد."

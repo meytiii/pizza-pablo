@@ -16,12 +16,13 @@ const heroTitle = computed(() => {
   return stored || cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو'
 })
 const heroPhrases = [
-  'طعم دست‌ساز',
-  'پیتزای تنوری',
-  'خمیر ۴۸ ساعته',
-  'برگر دست‌ساز',
-  'پنیر تازه',
-  'آتش و خمیر',
+  'یک لقمه خاطره',
+  'طعمی که کم نمی‌آره',
+  'هر برش، یک قرار',
+  'حرف نداره',
+  'لایق تکرار',
+  'بوی خونه',
+  'دست‌پخت خودمونی',
 ]
 const heroSubtitle = computed(
   () =>

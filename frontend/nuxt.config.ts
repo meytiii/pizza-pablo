@@ -1,10 +1,35 @@
 import tailwindcss from '@tailwindcss/vite'
 
+const env: Record<string, string | undefined> =
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+    ?.env ?? {}
+
+const truthy = (value: unknown): boolean =>
+  typeof value === 'string'
+    ? ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase())
+    : Boolean(value)
+
+const mockPayment = truthy(env.NUXT_PUBLIC_MOCK_PAYMENT)
+const mockOtp = truthy(env.NUXT_PUBLIC_MOCK_OTP)
+
+if (env.NODE_ENV === 'production' && (mockPayment || mockOtp)) {
+  throw new Error(
+    'Refusing to build: NUXT_PUBLIC_MOCK_PAYMENT or NUXT_PUBLIC_MOCK_OTP is enabled in a production build.'
+  )
+}
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   devtools: { enabled: false },
   modules: ['@pinia/nuxt', '@nuxt/icon'],
   css: ['~/assets/css/main.css'],
+  runtimeConfig: {
+    public: {
+      apiBase: 'http://127.0.0.1:8000',
+      mockPayment: false,
+      mockOtp: false,
+    },
+  },
   vite: {
     plugins: [
       tailwindcss(),

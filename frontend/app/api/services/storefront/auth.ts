@@ -50,7 +50,7 @@ export const authService = {
         })
       }
     } finally {
-      session.clear()
+      session.clearCustomer()
     }
   },
 

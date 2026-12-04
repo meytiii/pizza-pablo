@@ -23,10 +23,10 @@ export interface ProductListParams {
   offset?: number
 }
 
-async function uploadImage(path: string, dataUrl: string, filename: string): Promise<void> {
+async function uploadImage<T>(path: string, dataUrl: string, filename: string): Promise<T> {
   const form = new FormData()
   form.append('image', dataUrlToFile(dataUrl, filename))
-  await apiRequest<unknown>(path, {
+  return apiRequest<T>(path, {
     area: 'backoffice',
     method: 'POST',
     body: form,
@@ -127,7 +127,11 @@ export const backofficeCatalogService = {
       body: payload,
     })
     if (imageDataUrl) {
-      await uploadImage(`${BASE}/products/${created.id}/image/`, imageDataUrl, 'product.webp')
+      return uploadImage<ProductDetailAdmin>(
+        `${BASE}/products/${created.id}/image/`,
+        imageDataUrl,
+        'product.webp'
+      )
     }
     return created
   },
@@ -143,9 +147,21 @@ export const backofficeCatalogService = {
       body: payload,
     })
     if (imageDataUrl) {
-      await uploadImage(`${BASE}/products/${id}/image/`, imageDataUrl, 'product.webp')
+      return uploadImage<ProductDetailAdmin>(
+        `${BASE}/products/${id}/image/`,
+        imageDataUrl,
+        'product.webp'
+      )
     }
     return updated
+  },
+
+  async uploadCategoryImage(id: number, imageDataUrl: string): Promise<CategoryAdmin> {
+    return uploadImage<CategoryAdmin>(
+      `${BASE}/categories/${id}/image/`,
+      imageDataUrl,
+      'category.webp'
+    )
   },
 
   setProductAddons(id: number, addons: AddonLinkInput[]): Promise<ProductDetailAdmin> {

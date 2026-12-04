@@ -78,11 +78,11 @@ const handleReorder = async () => {
   if (!order.value) return
   reordering.value = true
   try {
-    const [reorderRes, catalogRes] = await Promise.all([
+    const [reorderRes, catalogProducts] = await Promise.all([
       storefrontApi.orders.reorder(order.value.id),
-      storefrontApi.catalog.getProducts({ limit: 100 }),
+      storefrontApi.catalog.getAllProducts(),
     ])
-    const addedCount = cartStore.applyReorder(reorderRes, catalogRes.results)
+    const addedCount = cartStore.applyReorder(reorderRes, catalogProducts)
     for (const warning of reorderRes.warnings) {
       toast.warning(warning)
     }
@@ -145,7 +145,7 @@ const handleRetryPayment = async () => {
   retrying.value = true
   try {
     const res = await storefrontApi.payments.retryPayment(order.value.id)
-    await navigateTo(res.payment_url)
+    await navigateTo(res.payment_url, { external: res.payment_url.startsWith('http') })
   } catch (err: any) {
     toast.error(err?.message || 'امکان شروع پرداخت وجود ندارد')
     retrying.value = false

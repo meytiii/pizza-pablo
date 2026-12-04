@@ -27,7 +27,7 @@ export const backofficeAuthService = {
         method: 'POST',
       })
     } finally {
-      session.clear()
+      session.clearBackoffice()
     }
   },
 

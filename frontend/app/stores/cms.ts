@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { storefrontApi } from '~/api'
+import { FALLBACK_ADDRESS } from '~/utils/brand'
 import type { MediaAssetPublic, RestaurantStatus, SiteSectionsMap } from '~/types'
 
 export const useCmsStore = defineStore('cms', {
@@ -59,6 +60,10 @@ export const useCmsStore = defineStore('cms', {
 
     footerSection: (state) => {
       return state.siteSections?.footer
+    },
+
+    address: (state): string => {
+      return state.siteSections?.footer?.address?.trim() || FALLBACK_ADDRESS
     },
 
     luckyWheelSection: (state) => {

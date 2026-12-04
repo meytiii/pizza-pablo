@@ -1,5 +1,4 @@
 import { apiRequest, compactQuery } from '~/api/client'
-import { dataUrlToFile } from '~/api/media'
 import type {
   MediaAssetAdmin,
   MediaAssetKind,
@@ -50,13 +49,13 @@ export const backofficeCmsService = {
 
   async createMediaAsset(payload: {
     kind: MediaAssetKind
-    fileUrl: string
+    file: File
     title?: string
     alt_text?: string
   }): Promise<MediaAssetAdmin> {
     const form = new FormData()
     form.append('kind', payload.kind)
-    form.append('file', dataUrlToFile(payload.fileUrl, 'asset'))
+    form.append('file', payload.file, payload.file.name || 'asset')
     if (payload.title) form.append('title', payload.title)
     if (payload.alt_text) form.append('alt_text', payload.alt_text)
     return apiRequest<MediaAssetAdmin>(`${BASE}/media-assets/`, {

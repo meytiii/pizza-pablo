@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import {
   BarChart3,
   ChefHat,
   ExternalLink,
   Gift,
+  KeyRound,
   LogOut,
   PieChart,
   Receipt,
@@ -49,16 +50,16 @@ const navItems: Array<{
   { to: '/backoffice', label: 'POS زنده آشپزخانه', icon: ChefHat },
   { to: '/backoffice/pos', label: 'صندوق فروش', icon: Wallet, minRole: 'CASHIER' },
   { to: '/backoffice/orders', label: 'سفارش‌ها و عودت', icon: ShoppingBag, minRole: 'CASHIER' },
-  { to: '/backoffice/catalog', label: 'کاتالوگ و موجودی', svg: '/svg/knife_fork.svg' },
+  { to: '/backoffice/catalog', label: 'کاتالوگ و موجودی', svg: '/svg/knife_fork.svg', minRole: 'CASHIER' },
   { to: '/backoffice/analytics', label: 'تحلیل فروش', icon: BarChart3, minRole: 'MANAGER' },
   { to: '/backoffice/finance', label: 'گزارش‌های مالی', icon: PieChart, minRole: 'MANAGER' },
   { to: '/backoffice/expenses', label: 'هزینه‌های روزانه', icon: Receipt, minRole: 'MANAGER' },
-  { to: '/backoffice/customers', label: 'مشتریان (CRM)', icon: Users },
+  { to: '/backoffice/customers', label: 'مشتریان (CRM)', icon: Users, minRole: 'CASHIER' },
   { to: '/backoffice/promo-codes', label: 'کدهای تخفیف', icon: Tag, minRole: 'MANAGER' },
-  { to: '/backoffice/rewards', label: 'باشگاه جوایز', icon: Gift },
+  { to: '/backoffice/rewards', label: 'باشگاه جوایز', icon: Gift, minRole: 'MANAGER' },
   { to: '/backoffice/staff', label: 'کارمندان', icon: UserCog, minRole: 'MANAGER' },
   { to: '/backoffice/audit-logs', label: 'گزارش عملیات', icon: ScrollText, minRole: 'MANAGER' },
-  { to: '/backoffice/cms', label: 'تنظیمات و CMS', icon: Settings },
+  { to: '/backoffice/cms', label: 'تنظیمات و CMS', icon: Settings, minRole: 'CASHIER' },
 ]
 
 const STAFF_ROLE_RANK: Record<StaffRole, number> = {
@@ -68,7 +69,8 @@ const STAFF_ROLE_RANK: Record<StaffRole, number> = {
 }
 
 const visibleNavItems = computed(() => {
-  const currentRank = STAFF_ROLE_RANK[backofficeStore.staff?.staff_role ?? 'MANAGER']
+  const role = backofficeStore.staff?.staff_role
+  const currentRank = role ? STAFF_ROLE_RANK[role] : 0
   return navItems.filter(
     item => !item.minRole || currentRank >= STAFF_ROLE_RANK[item.minRole]
   )
@@ -83,6 +85,52 @@ async function handleLogout() {
   await backofficeStore.logout()
   toast.success('از پنل مدیریت خارج شدید')
   await router.replace('/backoffice/login')
+}
+
+const passwordDialogRef = ref<HTMLDialogElement | null>(null)
+const savingPassword = ref(false)
+const passwordError = ref('')
+const passwordForm = reactive({
+  current_password: '',
+  new_password: '',
+  confirm_password: '',
+})
+
+function openPasswordDialog() {
+  passwordForm.current_password = ''
+  passwordForm.new_password = ''
+  passwordForm.confirm_password = ''
+  passwordError.value = ''
+  passwordDialogRef.value?.showModal()
+}
+
+function closePasswordDialog() {
+  passwordDialogRef.value?.close()
+}
+
+async function submitPasswordChange() {
+  passwordError.value = ''
+  if (passwordForm.new_password.length < 8) {
+    passwordError.value = 'رمز عبور جدید باید حداقل ۸ کاراکتر باشد.'
+    return
+  }
+  if (passwordForm.new_password !== passwordForm.confirm_password) {
+    passwordError.value = 'تکرار رمز عبور جدید مطابقت ندارد.'
+    return
+  }
+  savingPassword.value = true
+  try {
+    await backofficeApi.auth.changePassword({
+      current_password: passwordForm.current_password,
+      new_password: passwordForm.new_password,
+    })
+    toast.success('رمز عبور به‌روزرسانی شد')
+    closePasswordDialog()
+  } catch (err) {
+    passwordError.value = err instanceof Error ? err.message : 'تغییر رمز عبور ناموفق بود'
+  } finally {
+    savingPassword.value = false
+  }
 }
 
 watch(
@@ -196,6 +244,15 @@ onUnmounted(() => {
 
             <button
               type="button"
+              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white/85 transition-colors hover:bg-white/20"
+              @click="openPasswordDialog"
+            >
+              <KeyRound class="h-3.5 w-3.5" />
+              <span>تغییر رمز</span>
+            </button>
+
+            <button
+              type="button"
               class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#C81E1E]/60 bg-[#C81E1E]/20 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C81E1E]"
               @click="handleLogout"
             >
@@ -245,6 +302,80 @@ onUnmounted(() => {
         </div>
         <slot />
       </main>
+
+      <dialog
+        ref="passwordDialogRef"
+        closedby="any"
+        aria-labelledby="password-dialog-title"
+        class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
+      >
+        <form class="space-y-4 p-6 sm:p-7" @submit.prevent="submitPasswordChange">
+          <div>
+            <h2 id="password-dialog-title" class="text-lg font-extrabold text-[#141414]">تغییر رمز عبور</h2>
+            <p class="mt-1 text-xs text-[#525252]">پس از تغییر، نشست فعلی معتبر باقی می‌ماند.</p>
+          </div>
+
+          <div v-if="passwordError" role="alert" class="rounded-xl border border-[#C81E1E]/25 bg-[#FEF2F2] p-3 text-xs font-semibold text-[#C81E1E]">
+            {{ passwordError }}
+          </div>
+
+          <div>
+            <label for="pwd-current" class="mb-1 block text-xs font-semibold">رمز عبور فعلی</label>
+            <input
+              id="pwd-current"
+              v-model="passwordForm.current_password"
+              type="password"
+              autocomplete="current-password"
+              required
+              dir="ltr"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="pwd-new" class="mb-1 block text-xs font-semibold">رمز عبور جدید</label>
+            <input
+              id="pwd-new"
+              v-model="passwordForm.new_password"
+              type="password"
+              autocomplete="new-password"
+              required
+              dir="ltr"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="pwd-confirm" class="mb-1 block text-xs font-semibold">تکرار رمز عبور جدید</label>
+            <input
+              id="pwd-confirm"
+              v-model="passwordForm.confirm_password"
+              type="password"
+              autocomplete="new-password"
+              required
+              dir="ltr"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              class="touch-target rounded-full border border-[#E5E5E5] bg-white px-5 py-2.5 text-xs font-semibold text-[#525252]"
+              @click="closePasswordDialog"
+            >
+              انصراف
+            </button>
+            <button
+              type="submit"
+              :disabled="savingPassword"
+              class="touch-target rounded-full bg-[#C81E1E] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#991B1B] disabled:opacity-60"
+            >
+              {{ savingPassword ? 'در حال ذخیره...' : 'ذخیره رمز جدید' }}
+            </button>
+          </div>
+        </form>
+      </dialog>
     </template>
   </div>
 </template>

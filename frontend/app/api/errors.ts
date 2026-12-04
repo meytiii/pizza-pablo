@@ -58,23 +58,53 @@ function asEnvelope(value: unknown): ErrorEnvelope | null {
   }
 }
 
+function collectMessages(value: unknown, path: string, result: ApiFieldErrors): boolean {
+  if (typeof value === 'string') {
+    result[path] = [value]
+    return true
+  }
+  if (Array.isArray(value)) {
+    const strings = value.filter((item): item is string => typeof item === 'string')
+    if (strings.length > 0) {
+      result[path] = strings
+    }
+    let produced = strings.length > 0
+    value.forEach((item, index) => {
+      if (typeof item === 'string') return
+      if (collectMessages(item, `${path}[${index}]`, result)) produced = true
+    })
+    return produced
+  }
+  if (value && typeof value === 'object') {
+    let produced = false
+    for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+      const nextPath = path ? `${path}.${key}` : key
+      if (collectMessages(nested, nextPath, result)) produced = true
+    }
+    return produced
+  }
+  return false
+}
+
 export function fieldErrorsFrom(details: unknown): ApiFieldErrors | null {
   if (!details || typeof details !== 'object' || Array.isArray(details)) {
     return null
   }
-  const entries = Object.entries(details as Record<string, unknown>)
-  if (entries.length === 0) return null
   const result: ApiFieldErrors = {}
-  for (const [field, value] of entries) {
-    if (Array.isArray(value) && value.every(item => typeof item === 'string')) {
-      result[field] = value as string[]
-    } else if (typeof value === 'string') {
-      result[field] = [value]
-    } else {
-      return null
-    }
+  let produced = false
+  for (const [field, value] of Object.entries(details as Record<string, unknown>)) {
+    if (collectMessages(value, field, result)) produced = true
   }
-  return result
+  return produced ? result : null
+}
+
+export function firstFieldMessage(errors: ApiFieldErrors | null): string | null {
+  if (!errors) return null
+  for (const messages of Object.values(errors)) {
+    const message = messages.find(Boolean)
+    if (message) return message
+  }
+  return null
 }
 
 export function normalizeError(error: unknown): ApiError {
@@ -96,12 +126,19 @@ export function normalizeError(error: unknown): ApiError {
 
   const envelope = asEnvelope(candidate?.data)
   if (envelope) {
+    const fieldErrors = fieldErrorsFrom(envelope.error.details)
+    const isGenericMessage =
+      envelope.error.code === 'VALIDATION_ERROR' ||
+      envelope.error.message === 'درخواست نامعتبر است.'
+    const message = isGenericMessage
+      ? firstFieldMessage(fieldErrors) ?? envelope.error.message
+      : envelope.error.message
     return new ApiError(
       status,
       envelope.error.code,
-      envelope.error.message,
+      message,
       envelope.error.details,
-      fieldErrorsFrom(envelope.error.details)
+      fieldErrors
     )
   }
 
@@ -110,7 +147,8 @@ export function normalizeError(error: unknown): ApiError {
       status,
       'API_ERROR',
       'درخواست نامعتبر است.',
-      candidate?.data ?? null
+      candidate?.data ?? null,
+      fieldErrorsFrom(candidate?.data)
     )
   }
 

@@ -116,6 +116,19 @@ export const useAuthStore = defineStore('auth', {
       useFavoritesStore().reset()
     },
 
+    handleSessionExpired() {
+      if (!this.user && !this.accessToken && !this.refreshToken) return
+      this.user = null
+      this.accessToken = null
+      this.refreshToken = null
+      this.addresses = []
+      this.pendingDevOtp = null
+      this.onAuthenticatedCallback = null
+      this.authModalOpen = false
+      useNotificationsStore().reset()
+      useFavoritesStore().reset()
+    },
+
     async fetchAddresses() {
       if (!this.isAuthenticated) {
         this.addresses = []

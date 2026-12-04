@@ -29,7 +29,7 @@ const links = [
 
 const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو')
 const footerAddress = computed(
-  () => cmsStore.footerSection?.address || 'تهران، خیابان ولیعصر، نرسیده به پارک وی، پلاک ۱۲۴'
+  () => cmsStore.address
 )
 const footerPhone = computed(() => cmsStore.footerSection?.phone || '۰۲۱-۲۲۰۰۵۵۸۸')
 const workingHours = computed(() => {

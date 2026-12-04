@@ -15,6 +15,7 @@ export interface ApiRequestOptions {
   headers?: Record<string, string>
   responseType?: 'json' | 'text' | 'blob'
   signal?: AbortSignal
+  auth?: boolean
 }
 
 const unauthorizedHandlers = new Set<(area: ApiArea) => void>()
@@ -65,12 +66,13 @@ function refreshOnce(baseURL: string): Promise<boolean> {
 function buildHeaders(
   area: ApiArea,
   method: string,
+  auth: boolean,
   extra?: Record<string, string>
 ): Record<string, string> {
   const headers: Record<string, string> = { ...(extra ?? {}) }
   const stored = session.read()
 
-  if (area === 'storefront' && stored.accessToken) {
+  if (area === 'storefront' && auth && stored.accessToken) {
     headers.Authorization = `Bearer ${stored.accessToken}`
   }
 
@@ -89,6 +91,7 @@ export async function apiRequest<T>(
   const config = apiRuntimeConfig()
   const area = options.area ?? 'storefront'
   const method = options.method ?? 'GET'
+  const authenticated = options.auth !== false
   const url = `${config.baseURL}${path.startsWith('/') ? path : `/${path}`}`
 
   const send = (): Promise<T> =>
@@ -96,7 +99,7 @@ export async function apiRequest<T>(
       method,
       query: options.query,
       body: options.body as Record<string, unknown> | undefined,
-      headers: buildHeaders(area, method, options.headers),
+      headers: buildHeaders(area, method, authenticated, options.headers),
       credentials: 'include',
       responseType: options.responseType as never,
       signal: options.signal,

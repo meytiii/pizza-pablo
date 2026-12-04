@@ -62,7 +62,7 @@ const handleRetryPayment = async () => {
   retrying.value = true
   try {
     const res = await storefrontApi.payments.retryPayment(order.value.id)
-    await navigateTo(res.payment_url)
+    await navigateTo(res.payment_url, { external: res.payment_url.startsWith('http') })
   } catch (err: any) {
     toast.error(err?.message || 'امکان شروع مجدد پرداخت وجود ندارد')
     retrying.value = false

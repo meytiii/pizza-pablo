@@ -23,7 +23,7 @@ export const useBackofficeStore = defineStore('backoffice', {
       if (this.hydrated) return
       try {
         this.staff = await backofficeApi.auth.me()
-        this.csrfToken = session.read().csrfToken
+        this.csrfToken = session.read().csrfToken ?? session.csrfFromCookie()
       } catch {
         this.staff = null
         this.csrfToken = null
@@ -41,6 +41,11 @@ export const useBackofficeStore = defineStore('backoffice', {
 
     async logout() {
       await backofficeApi.auth.logout()
+      this.staff = null
+      this.csrfToken = null
+    },
+
+    handleSessionExpired() {
       this.staff = null
       this.csrfToken = null
     },

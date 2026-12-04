@@ -25,11 +25,11 @@ const reorderingOrderId = ref<number | null>(null)
 const handleReorder = async (orderId: number) => {
   reorderingOrderId.value = orderId
   try {
-    const [reorderRes, catalogRes] = await Promise.all([
+    const [reorderRes, catalogProducts] = await Promise.all([
       storefrontApi.orders.reorder(orderId),
-      storefrontApi.catalog.getProducts({ limit: 100 }),
+      storefrontApi.catalog.getAllProducts(),
     ])
-    const addedCount = cartStore.applyReorder(reorderRes, catalogRes.results)
+    const addedCount = cartStore.applyReorder(reorderRes, catalogProducts)
     for (const warning of reorderRes.warnings) {
       toast.warning(warning)
     }

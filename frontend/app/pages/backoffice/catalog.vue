@@ -16,6 +16,7 @@ import type {
   ProductStatus,
   ProductWritePayload,
 } from '~/types'
+import { useStaffRole } from '~/composables/useStaffRole'
 
 definePageMeta({
   backoffice: {
@@ -27,6 +28,7 @@ definePageMeta({
 
 const menuStore = useMenuStore()
 const { formatToman, toPersianDigits } = usePersian()
+const { canManage } = useStaffRole()
 
 const activeTab = ref<'products' | 'categories' | 'addons'>('products')
 
@@ -96,6 +98,8 @@ const categoryForm = reactive({
   display_order: 1,
   is_active: true,
 })
+const categoryImageDataUrl = ref<string | null>(null)
+const categoryImageName = ref('')
 
 const editingAddonId = ref<number | null>(null)
 const savingAddon = ref(false)
@@ -318,6 +322,8 @@ function openCreateCategory() {
   categoryForm.description = ''
   categoryForm.display_order = categories.value.length + 1
   categoryForm.is_active = true
+  categoryImageDataUrl.value = null
+  categoryImageName.value = ''
   categoryDialogRef.value?.showModal()
 }
 
@@ -328,7 +334,28 @@ function openEditCategory(cat: CategoryAdmin) {
   categoryForm.description = cat.description
   categoryForm.display_order = cat.display_order
   categoryForm.is_active = cat.is_active
+  categoryImageDataUrl.value = null
+  categoryImageName.value = ''
   categoryDialogRef.value?.showModal()
+}
+
+function handleCategoryImageChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (file.size > 5 * 1024 * 1024) {
+    toast.error('حجم تصویر نباید بیش از ۵ مگابایت باشد')
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    if (typeof reader.result === 'string') {
+      categoryImageDataUrl.value = reader.result
+      categoryImageName.value = file.name
+    }
+  }
+  reader.readAsDataURL(file)
 }
 
 async function closeCategoryDialog() {
@@ -350,12 +377,16 @@ async function saveCategory() {
   }
   savingCategory.value = true
   try {
+    let saved: CategoryAdmin
     if (editingCategoryId.value !== null) {
-      await backofficeApi.catalog.updateCategory(editingCategoryId.value, payload)
+      saved = await backofficeApi.catalog.updateCategory(editingCategoryId.value, payload)
       toast.success('دسته‌بندی ویرایش شد')
     } else {
-      await backofficeApi.catalog.createCategory(payload)
+      saved = await backofficeApi.catalog.createCategory(payload)
       toast.success('دسته‌بندی جدید ثبت شد')
+    }
+    if (categoryImageDataUrl.value) {
+      await backofficeApi.catalog.uploadCategoryImage(saved.id, categoryImageDataUrl.value)
     }
     await Promise.all([closeCategoryDialog(), loadAllCatalogData(), menuStore.fetchMenu(true)])
   } catch (err) {
@@ -559,6 +590,7 @@ useHead({
             </form>
 
             <button
+              v-if="canManage"
               type="button"
               class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#C81E1E] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#991B1B]"
               @click="openCreateProduct"
@@ -627,7 +659,7 @@ useHead({
                       </span>
                     </td>
                     <td data-label="عملیات" class="px-3 py-3">
-                      <div class="flex flex-wrap items-center gap-1.5">
+                      <div v-if="canManage" class="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           class="touch-target inline-flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#FAF8F5]"
@@ -656,6 +688,7 @@ useHead({
         <section v-else-if="activeTab === 'categories'" class="space-y-4">
           <div class="flex justify-end">
             <button
+              v-if="canManage"
               type="button"
               class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#C81E1E] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#991B1B]"
               @click="openCreateCategory"
@@ -687,7 +720,8 @@ useHead({
                     <td data-label="وضعیت" class="px-3 py-3">
                       <button
                         type="button"
-                        class="touch-target rounded-full px-3 py-1 text-xs font-bold"
+                        :disabled="!canManage"
+                        class="touch-target rounded-full px-3 py-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-60"
                         :class="cat.is_active ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FEF2F2] text-[#C81E1E]'"
                         @click="toggleCategoryActive(cat)"
                       >
@@ -695,7 +729,7 @@ useHead({
                       </button>
                     </td>
                     <td data-label="عملیات" class="px-3 py-3">
-                      <div class="flex flex-wrap gap-1.5">
+                      <div v-if="canManage" class="flex flex-wrap gap-1.5">
                         <button
                           type="button"
                           class="touch-target rounded-full border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#FAF8F5]"
@@ -722,6 +756,7 @@ useHead({
         <section v-else class="space-y-4">
           <div class="flex justify-end">
             <button
+              v-if="canManage"
               type="button"
               class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#C81E1E] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#991B1B]"
               @click="openCreateAddon"
@@ -750,7 +785,8 @@ useHead({
                     <td data-label="وضعیت" class="px-3 py-3">
                       <button
                         type="button"
-                        class="touch-target rounded-full px-4 py-1.5 text-xs font-bold"
+                        :disabled="!canManage"
+                        class="touch-target rounded-full px-4 py-1.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-60"
                         :class="addon.is_available ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#FEF2F2] text-[#C81E1E]'"
                         @click="toggleAddonKillSwitch(addon)"
                       >
@@ -758,7 +794,7 @@ useHead({
                       </button>
                     </td>
                     <td data-label="عملیات" class="px-3 py-3">
-                      <div class="flex flex-wrap gap-1.5">
+                      <div v-if="canManage" class="flex flex-wrap gap-1.5">
                         <button
                           type="button"
                           class="touch-target rounded-full border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#FAF8F5]"
@@ -963,6 +999,26 @@ useHead({
             <input v-model="categoryForm.is_active" type="checkbox" class="h-4 w-4 accent-[#C81E1E]" />
             <span>دسته‌بندی فعال است</span>
           </label>
+          <div>
+            <span class="mb-1 block font-semibold">تصویر دسته‌بندی</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="touch-target inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-2 text-xs font-semibold">
+                <span>انتخاب تصویر</span>
+                <input type="file" accept="image/*" class="hidden" @change="handleCategoryImageChange" />
+              </label>
+              <button
+                v-if="categoryImageDataUrl"
+                type="button"
+                class="touch-target rounded-full border border-[#E5E5E5] px-4"
+                @click="categoryImageDataUrl = null; categoryImageName = ''"
+              >
+                حذف
+              </button>
+            </div>
+            <p v-if="categoryImageName" dir="ltr" class="mt-1 truncate text-xs font-mono text-[#525252]">
+              {{ categoryImageName }}
+            </p>
+          </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" class="touch-target rounded-full border border-[#E5E5E5] px-5 py-2" @click="closeCategoryDialog">
               انصراف

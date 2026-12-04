@@ -13,6 +13,7 @@ import type {
   SiteSectionKey,
   SiteSectionsMap,
 } from '~/types'
+import { useStaffRole } from '~/composables/useStaffRole'
 
 definePageMeta({
   backoffice: {
@@ -24,6 +25,7 @@ definePageMeta({
 
 const cmsStore = useCmsStore()
 const { formatToman, toPersianDigits } = usePersian()
+const { canManage } = useStaffRole()
 
 const activeTab = ref<'settings' | 'sections' | 'media'>('settings')
 const loading = ref(true)
@@ -75,7 +77,7 @@ const mediaForm = reactive({
   kind: 'gallery' as MediaAssetKind,
   title: '',
   alt_text: '',
-  fileUrl: '',
+  file: null as File | null,
 })
 
 async function loadCmsData() {
@@ -163,31 +165,26 @@ function handleMediaFileChange(event: Event) {
     input.value = ''
     return
   }
-  const reader = new FileReader()
-  reader.onload = () => {
-    if (typeof reader.result === 'string') {
-      mediaForm.fileUrl = reader.result
-    }
-  }
-  reader.readAsDataURL(file)
+  mediaForm.file = file
+  input.value = ''
 }
 
 async function createMediaAsset() {
-  if (!mediaForm.fileUrl.trim()) {
-    toast.error('تصویر را انتخاب کنید یا نشانی فایل را وارد نمایید')
+  if (!mediaForm.file) {
+    toast.error('ابتدا فایل تصویر را انتخاب کنید')
     return
   }
   savingMedia.value = true
   try {
     await backofficeApi.cms.createMediaAsset({
       kind: mediaForm.kind,
-      fileUrl: mediaForm.fileUrl.trim(),
+      file: mediaForm.file,
       title: mediaForm.title.trim(),
       alt_text: mediaForm.alt_text.trim(),
     })
     mediaForm.title = ''
     mediaForm.alt_text = ''
-    mediaForm.fileUrl = ''
+    mediaForm.file = null
     await Promise.all([refreshMediaList(), cmsStore.fetchAll(true)])
     toast.success('فایل رسانه‌ای ثبت شد')
   } catch (err) {
@@ -407,6 +404,7 @@ useHead({
             </div>
 
             <button
+              v-if="canManage"
               type="submit"
               :disabled="savingSettings"
               class="touch-target rounded-full bg-[#C81E1E] px-8 py-3 font-bold text-white hover:bg-[#991B1B]"
@@ -586,6 +584,7 @@ useHead({
               </template>
 
               <button
+                v-if="canManage"
                 type="submit"
                 :disabled="savingSection"
                 class="touch-target rounded-full bg-[#C81E1E] px-8 py-3 font-bold text-white hover:bg-[#991B1B]"
@@ -598,6 +597,7 @@ useHead({
 
         <section v-else class="space-y-6">
           <form
+            v-if="canManage"
             class="grid gap-4 rounded-3xl border border-[#E5E5E5] bg-white p-6 shadow-sm sm:grid-cols-2 lg:grid-cols-4"
             @submit.prevent="createMediaAsset"
           >
@@ -622,8 +622,11 @@ useHead({
               <input id="ma-alt" v-model="mediaForm.alt_text" type="text" class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm" />
             </div>
             <div>
-              <label for="ma-url" class="mb-1 block text-xs font-semibold">نشانی فایل یا آپلود تصویر</label>
-              <input id="ma-url" v-model="mediaForm.fileUrl" type="text" dir="ltr" placeholder="/img/..." class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2.5 text-sm" />
+              <span class="mb-1 block text-xs font-semibold">فایل تصویر</span>
+              <div class="flex h-[42px] items-center gap-2 rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 text-xs">
+                <span v-if="mediaForm.file" dir="ltr" class="truncate font-mono text-[#141414]">{{ mediaForm.file.name }}</span>
+                <span v-else class="text-[#737373]">فایلی انتخاب نشده است</span>
+              </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-4">
               <label class="touch-target inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-2 text-xs font-semibold">
@@ -681,7 +684,7 @@ useHead({
                   <label :for="`asset-a-${asset.id}`" class="mb-1 block font-semibold">Alt</label>
                   <input :id="`asset-a-${asset.id}`" v-model="asset.alt_text" type="text" class="w-full rounded-lg border border-[#E5E5E5] bg-[#F3F1ED] px-2.5 py-1.5" />
                 </div>
-                <div class="flex items-center justify-between gap-2 pt-1">
+                <div v-if="canManage" class="flex items-center justify-between gap-2 pt-1">
                   <button
                     type="button"
                     class="touch-target rounded-full bg-[#C81E1E] px-4 py-1.5 font-bold text-white"

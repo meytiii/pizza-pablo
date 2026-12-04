@@ -25,6 +25,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
 } from '~/types'
+import { useStaffRole } from '~/composables/useStaffRole'
 
 definePageMeta({
   backoffice: {
@@ -35,6 +36,7 @@ definePageMeta({
 
 
 const { formatDateTime, formatToman, toPersianDigits } = usePersian()
+const { canManage } = useStaffRole()
 
 const orders = ref<OrderListBackoffice[]>([])
 const totalCount = ref(0)
@@ -710,7 +712,7 @@ useHead({
           </div>
 
           <div
-            v-if="detailOrder.payment_status === 'AWAITING_REFUND'"
+            v-if="detailOrder.payment_status === 'AWAITING_REFUND' && canManage"
             class="space-y-3 rounded-2xl border border-[#F59E0B]/40 bg-[#FFFBEB] p-4"
           >
             <h3 class="font-bold text-[#B45309]">ثبت عودت وجه دستی (کارت به کارت)</h3>

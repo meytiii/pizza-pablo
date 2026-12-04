@@ -130,7 +130,7 @@ useHead({
             </div>
             <h3 class="text-base font-bold text-[#141414]">نشانی و تلفن</h3>
             <p class="mt-2 text-sm leading-6 text-[#525252]">
-              {{ cmsStore.footerSection?.address || 'تهران، خیابان ولیعصر، نبش خیابان فرشته' }}
+              {{ cmsStore.address }}
             </p>
             <a
               v-if="cmsStore.footerSection?.phone"

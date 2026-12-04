@@ -30,9 +30,13 @@ const simulateGatewayAction = async (status: 'OK' | 'NOK') => {
   processing.value = true
   try {
     const result = await storefrontApi.payments.verifyCallback(authority, status)
-    await navigateTo(
-      `/payment/result?status=${result.status}&authority=${encodeURIComponent(result.authority)}`
-    )
+    const params = new URLSearchParams({
+      status: result.status,
+      authority: result.authority,
+    })
+    const resolvedOrderId = result.orderId ?? orderId
+    if (resolvedOrderId) params.set('order_id', String(resolvedOrderId))
+    await navigateTo(`/payment/result?${params.toString()}`)
   } catch (err: any) {
     errorMsg.value = err?.message || 'خطا در تایید تراکنش آزمایشی.'
     processing.value = false

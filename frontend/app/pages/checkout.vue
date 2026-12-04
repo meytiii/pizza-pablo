@@ -320,6 +320,14 @@ const submitOrderAndPay = async () => {
     toast.error('سبد خرید شما خالی است')
     return
   }
+  if (!cmsStore.loaded) {
+    toast.error(
+      cmsStore.error
+        ? 'اطلاعات رستوران دریافت نشد. صفحه را دوباره بارگذاری کنید.'
+        : 'اطلاعات رستوران هنوز در حال بارگذاری است. چند لحظه بعد دوباره تلاش کنید.'
+    )
+    return
+  }
   if (!cmsStore.isOpen) {
     toast.error('رستوران در حال حاضر خارج از ساعت کاری است')
     return
@@ -360,7 +368,9 @@ const submitOrderAndPay = async () => {
     const order = await storefrontApi.orders.createOrder(payload)
     const payment = await storefrontApi.payments.requestPayment(order.id)
     cartStore.clearCart()
-    await navigateTo(payment.payment_url)
+    await navigateTo(payment.payment_url, {
+      external: payment.payment_url.startsWith('http'),
+    })
   } catch (err: any) {
     toast.error(err?.message || 'خطا در ثبت سفارش یا اتصال به درگاه')
   } finally {
@@ -554,7 +564,7 @@ const submitOrderAndPay = async () => {
 
             <div v-if="deliveryType === 'PICKUP'" class="rounded-2xl bg-[var(--color-surface-soft)] p-4 text-xs text-[var(--color-text-secondary)]">
               <p class="font-bold text-[var(--color-text-primary)] mb-1">نشانی تحویل حضوری:</p>
-              <p>{{ cmsStore.footerSection?.address || 'تهران، خیابان ولیعصر، نرسیده به پارک وی، پلاک ۱۲۴' }}</p>
+              <p>{{ cmsStore.address }}</p>
             </div>
 
             <div v-else-if="authStore.isAuthenticated" class="space-y-4 pt-2">

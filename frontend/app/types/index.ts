@@ -253,6 +253,16 @@ export interface CustomerNote {
   created_at: string
 }
 
+export interface CustomerOrderSummary {
+  id: number
+  daily_number: number | null
+  status: OrderStatus
+  payment_status: PaymentStatus
+  delivery_type: DeliveryType
+  total_amount: number
+  created_at: string
+}
+
 export interface Customer360Detail {
   id: number
   phone: string
@@ -265,6 +275,7 @@ export interface Customer360Detail {
   created_at: string
   addresses: CustomerAddressBackoffice[]
   notes: CustomerNote[]
+  recent_orders: CustomerOrderSummary[]
   orders_count: number
   completed_orders_count: number
   lifetime_value: number
@@ -1486,6 +1497,7 @@ export interface PaymentBackoffice {
   authority: string
   ref_id: string
   gateway_response_code: string
+  gateway_response_message: string
   verified_at: string | null
   failed_at: string | null
   created_at: string

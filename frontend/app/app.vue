@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import { Toaster } from 'vue-sonner'
+import { onUnauthorized } from '~/api'
 import { useCartStore } from '~/stores/cart'
 import { useCmsStore } from '~/stores/cms'
 import { useAuthStore } from '~/stores/auth'
@@ -40,7 +41,16 @@ const backofficeMeta = computed(() => {
   }
 })
 
+let unsubscribeUnauthorized: (() => void) | null = null
+
 onMounted(async () => {
+  unsubscribeUnauthorized = onUnauthorized(area => {
+    if (area === 'backoffice') {
+      backofficeStore.handleSessionExpired()
+    } else {
+      authStore.handleSessionExpired()
+    }
+  })
   cartStore.initFromStorage()
   await Promise.all([
     cmsStore.fetchAll(),
@@ -48,6 +58,11 @@ onMounted(async () => {
     isBackofficeRoute.value ? backofficeStore.hydrateSession() : Promise.resolve(),
     menuStore.fetchMenu(),
   ])
+})
+
+onUnmounted(() => {
+  unsubscribeUnauthorized?.()
+  unsubscribeUnauthorized = null
 })
 </script>
 

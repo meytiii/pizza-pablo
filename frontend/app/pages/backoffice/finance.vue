@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Banknote,
   Download,
+  History,
   RefreshCw,
   ShieldCheck,
   TrendingUp,
@@ -22,6 +23,7 @@ import { EXPENSE_CATEGORY_LABELS } from '~/utils/financeLabels'
 import { PAYMENT_METHOD_LABELS } from '~/utils/orderLabels'
 import type {
   AnalyticsPeriod,
+  CashShiftAdmin,
   DailyReconciliationResponse,
   ExpenseCategory,
   PaymentMethod,
@@ -49,13 +51,14 @@ const weekAgoIso = (() => {
   return dt.toISOString().slice(0, 10)
 })()
 
-type FinanceTab = 'reconciliation' | 'profit-loss' | 'series'
+type FinanceTab = 'reconciliation' | 'profit-loss' | 'series' | 'shifts'
 
 const activeTab = ref<FinanceTab>('reconciliation')
 const tabOptions: Array<{ value: FinanceTab; label: string }> = [
   { value: 'reconciliation', label: 'تسویه روزانه' },
   { value: 'profit-loss', label: 'سود و زیان دوره' },
   { value: 'series', label: 'روند زمانی' },
+  { value: 'shifts', label: 'تاریخ صندوق' },
 ]
 
 const reconciliationDate = ref(todayIso)
@@ -169,7 +172,24 @@ async function loadSeries() {
 }
 
 async function loadAll() {
-  await Promise.all([loadReconciliation(), loadProfitLoss(), loadSeries()])
+  await Promise.all([loadReconciliation(), loadProfitLoss(), loadSeries(), loadShifts()])
+}
+
+const shifts = ref<CashShiftAdmin[]>([])
+const shiftsCount = ref(0)
+const shiftsLoading = ref(true)
+
+async function loadShifts() {
+  shiftsLoading.value = true
+  try {
+    const res = await backofficeApi.shifts.list({ limit: 20 })
+    shifts.value = res.results
+    shiftsCount.value = res.count
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'دریافت تاریخ صندوق ناموفق بود')
+  } finally {
+    shiftsLoading.value = false
+  }
 }
 
 async function selectPeriod(nextPeriod: AnalyticsPeriod) {
@@ -229,6 +249,7 @@ onMounted(async () => {
     reconciliationLoading.value = false
     profitLoading.value = false
     seriesLoading.value = false
+    shiftsLoading.value = false
     return
   }
   await loadAll()
@@ -736,7 +757,7 @@ useHead({
           </template>
         </template>
 
-        <template v-else>
+        <template v-else-if="activeTab === 'series'">
           <div class="flex flex-wrap items-end gap-3 rounded-3xl border border-[#E5E5E5] bg-white p-4">
             <div class="w-40">
               <AnimatedDropdown
@@ -894,6 +915,79 @@ useHead({
               </div>
             </section>
           </template>
+        </template>
+
+        <template v-else>
+          <section class="space-y-4 rounded-3xl border border-[#E5E5E5] bg-white p-6 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="flex items-center gap-2 text-base font-extrabold text-[#141414]">
+                <History class="h-4 w-4 text-[#C81E1E]" />
+                <span>آخرین شیفت‌های صندوق</span>
+              </h2>
+              <div class="flex items-center gap-3">
+                <span class="text-xs text-[#525252]">
+                  {{ toPersianDigits(shiftsCount) }} شیفت ثبت‌شده
+                </span>
+                <button
+                  type="button"
+                  :disabled="shiftsLoading"
+                  class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#E5E5E5] bg-white px-4 py-2 text-xs font-semibold text-[#525252] hover:bg-[#F3F1ED] disabled:opacity-60"
+                  @click="loadShifts"
+                >
+                  <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': shiftsLoading }" />
+                  <span>به‌روزرسانی</span>
+                </button>
+              </div>
+            </div>
+
+            <div v-if="shiftsLoading" class="py-6 text-center text-xs text-[#525252]">
+              در حال دریافت شیفت‌ها...
+            </div>
+            <p v-else-if="shifts.length === 0" class="py-4 text-xs text-[#525252]">
+              هنوز شیفتی ثبت نشده است.
+            </p>
+            <div v-else class="overflow-x-auto">
+              <table class="w-full border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-[#E5E5E5] text-xs font-bold text-[#525252]">
+                    <th scope="col" class="px-3 py-2.5 text-start">شماره شیفت</th>
+                    <th scope="col" class="px-3 py-2.5 text-start">وضعیت</th>
+                    <th scope="col" class="px-3 py-2.5 text-start">باز کننده</th>
+                    <th scope="col" class="px-3 py-2.5 text-start">زمان باز شدن</th>
+                    <th scope="col" class="px-3 py-2.5 text-start">زمان بستن</th>
+                    <th scope="col" class="px-3 py-2.5 text-start">موجودی اولیه</th>
+                    <th scope="col" class="px-3 py-2.5 text-start">اختلاف نقدی</th>
+                    <th scope="col" class="px-3 py-2.5 text-start">اختلاف کارتخوان</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#E5E5E5]">
+                  <tr v-for="shift in shifts" :key="shift.id">
+                    <td class="px-3 py-2.5 text-xs font-bold">#{{ toPersianDigits(shift.id) }}</td>
+                    <td class="px-3 py-2.5 text-xs">
+                      <span
+                        class="rounded-full px-2.5 py-0.5 font-bold"
+                        :class="shift.status === 'OPEN' ? 'bg-[#EDF7ED] text-[#1E5E22]' : 'bg-[#F3F1ED] text-[#525252]'"
+                      >
+                        {{ shift.status === 'OPEN' ? 'باز' : 'بسته' }}
+                      </span>
+                    </td>
+                    <td class="px-3 py-2.5 text-xs">{{ shift.opened_by_name || '—' }}</td>
+                    <td class="px-3 py-2.5 text-xs text-[#525252]">{{ formatDateTime(shift.opened_at) }}</td>
+                    <td class="px-3 py-2.5 text-xs text-[#525252]">
+                      {{ shift.closed_at ? formatDateTime(shift.closed_at) : '—' }}
+                    </td>
+                    <td class="px-3 py-2.5 text-xs font-bold">{{ formatToman(shift.opening_float) }}</td>
+                    <td class="px-3 py-2.5 text-xs font-bold" :class="(shift.cash_discrepancy ?? 0) < 0 ? 'text-[#C81E1E]' : 'text-[#1E5E22]'">
+                      {{ shift.cash_discrepancy === null ? '—' : formatSignedToman(shift.cash_discrepancy) }}
+                    </td>
+                    <td class="px-3 py-2.5 text-xs font-bold" :class="(shift.card_pos_discrepancy ?? 0) < 0 ? 'text-[#C81E1E]' : 'text-[#1E5E22]'">
+                      {{ shift.card_pos_discrepancy === null ? '—' : formatSignedToman(shift.card_pos_discrepancy) }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </template>
       </div>
     </template>

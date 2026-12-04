@@ -11,6 +11,7 @@ import OtpInput from '~/components/ui/OtpInput.vue'
 
 const authStore = useAuthStore()
 const { toPersianDigits, toEnglishDigits, formatCountdown } = usePersian()
+const showSampleAccount = import.meta.dev
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const otpInputRef = ref<InstanceType<typeof OtpInput> | null>(null)
@@ -194,7 +195,10 @@ const handleVerifyOtp = async () => {
               />
             </div>
             <p id="auth-phone-hint" class="text-[11px] text-[var(--color-text-secondary)]">
-              مثال: ۰۹۱۲۰۰۰۰۰۰۰ (کاربر نمونه برای آزمایش: <bdi>09120000000</bdi>)
+              مثال: ۰۹۱۲۰۰۰۰۰۰۰
+              <template v-if="showSampleAccount">
+                (کاربر نمونه برای آزمایش: <bdi>09120000000</bdi>)
+              </template>
             </p>
             <p v-if="phoneError" id="auth-phone-error" role="alert" class="text-xs font-medium text-[var(--color-danger)]">
               {{ phoneError }}

@@ -22,6 +22,7 @@ import {
   PAYMENT_METHOD_LABELS,
 } from '~/utils/orderLabels'
 import type { LiveOrderBackoffice, OrderReceipt } from '~/types'
+import { useStaffRole } from '~/composables/useStaffRole'
 
 definePageMeta({
   backoffice: {
@@ -32,6 +33,7 @@ definePageMeta({
 
 
 const { formatTime, formatToman, toPersianDigits } = usePersian()
+const { canCashier } = useStaffRole()
 
 const liveOrders = ref<LiveOrderBackoffice[]>([])
 const loading = ref(true)
@@ -543,6 +545,7 @@ useHead({
                 </button>
 
                 <button
+                  v-if="canCashier"
                   type="button"
                   :disabled="busyOrderIds[order.id]"
                   class="touch-target inline-flex items-center gap-1.5 rounded-full bg-[#FEF2F2] px-4 py-2 text-xs font-bold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white"

@@ -14,6 +14,7 @@ const showPassword = ref(false)
 const submitting = ref(false)
 const errorMessage = ref('')
 const touched = ref({ phone: false, password: false })
+const showDemoCredentials = import.meta.dev
 
 const phoneError = computed(() => {
   if (!touched.value.phone) return ''
@@ -88,7 +89,7 @@ useHead({
         </NuxtLink>
       </div>
 
-      <div class="mb-5 rounded-2xl border border-[#E5E5E5] bg-[#FFFBEB] p-4 text-xs text-[#141414]">
+      <div v-if="showDemoCredentials" class="mb-5 rounded-2xl border border-[#E5E5E5] bg-[#FFFBEB] p-4 text-xs text-[#141414]">
         <p class="font-bold text-[#B45309]">اطلاعات آزمایشی مدیر در محیط تست:</p>
         <p class="mt-1">
           موبایل: <span dir="ltr" class="font-mono font-bold">09123456789</span> | رمز عبور:

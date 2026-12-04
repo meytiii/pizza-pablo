@@ -26,6 +26,7 @@ import type {
   ProductAdmin,
   RewardTemplateAdmin,
 } from '~/types'
+import { useStaffRole } from '~/composables/useStaffRole'
 
 definePageMeta({
   backoffice: {
@@ -36,6 +37,7 @@ definePageMeta({
 
 
 const { formatDateTime, formatToman, toPersianDigits } = usePersian()
+const { canManage } = useStaffRole()
 
 const customers = ref<CustomerListRow[]>([])
 const products = ref<ProductAdmin[]>([])
@@ -248,14 +250,13 @@ async function saveCustomerName() {
 async function toggleBlockCustomer() {
   if (!selectedCustomer.value) return
   savingCustomer.value = true
+  const willBlock = !selectedCustomer.value.is_blocked
   try {
     await backofficeApi.crm.updateCustomer(selectedCustomer.value.id, {
-      is_blocked: !selectedCustomer.value.is_blocked,
+      is_blocked: willBlock,
     })
     await Promise.all([selectCustomer(selectedCustomer.value.id), fetchCustomers()])
-    toast.success(
-      selectedCustomer.value.is_blocked ? 'محدودیت مشتری برداشته شد' : 'حساب مشتری مسدود شد'
-    )
+    toast.success(willBlock ? 'حساب مشتری مسدود شد' : 'محدودیت مشتری برداشته شد')
   } catch (err) {
     toast.error(err instanceof Error ? err.message : 'تغییر وضعیت مشتری ناموفق بود')
   } finally {
@@ -538,6 +539,7 @@ useHead({
                   <span>{{ issuingSub ? 'در حال صدور...' : 'صدور کد اشتراک VIP' }}</span>
                 </button>
                 <button
+                  v-if="canManage"
                   type="button"
                   :disabled="savingCustomer"
                   class="touch-target inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors"
@@ -585,7 +587,7 @@ useHead({
               </div>
             </div>
 
-            <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveCustomerName">
+            <form v-if="canManage" class="flex flex-wrap items-end gap-3" @submit.prevent="saveCustomerName">
               <div class="flex-1">
                 <label for="cust-edit-name" class="mb-1 block text-xs font-semibold text-[#525252]">
                   ویرایش نام و نام خانوادگی
@@ -640,7 +642,7 @@ useHead({
               </div>
 
               <form
-                v-if="rewardTemplates.length > 0"
+                v-if="canManage && rewardTemplates.length > 0"
                 class="grid gap-2.5 rounded-2xl border border-[#E5E5E5] bg-[#FAF8F5] p-3.5 text-xs sm:grid-cols-4"
                 @submit.prevent="handleQuickAssignReward"
               >
@@ -698,7 +700,7 @@ useHead({
                     </p>
                   </div>
                   <button
-                    v-if="rw.is_active"
+                    v-if="rw.is_active && canManage"
                     type="button"
                     :disabled="revokingRewardId === rw.id"
                     @click="handleRevokeReward(rw.id)"

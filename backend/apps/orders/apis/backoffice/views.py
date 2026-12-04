@@ -14,7 +14,7 @@ from rest_framework.views import APIView
 from common.views import BackofficeAPIView
 
 from apps.orders import csv_exports, selectors, services
-from apps.orders.models import Expense, Order
+from apps.orders.models import CashShift, Expense, Order
 from apps.orders.sse import POS_CHANNEL, make_sse_response
 from common.audit import get_client_ip
 from common.exceptions import ValidationError
@@ -46,7 +46,14 @@ from .serializers import (
     ExpenseListResponseSerializer,
     ExpenseSerializer,
     ProfitLossQuerySerializer,
+    ProfitLossSeriesQuerySerializer,
+    ProfitLossSeriesSerializer,
     ProfitLossSerializer,
+    CurrentShiftResponseSerializer,
+    ShiftCloseSerializer,
+    ShiftListResponseSerializer,
+    ShiftOpenSerializer,
+    ShiftSerializer,
 )
 
 
@@ -905,6 +912,223 @@ class ProfitLossView(BackofficeAPIView):
             date_to=params.get("date_to"),
         )
         return Response(ProfitLossSerializer(result).data)
+
+
+class ProfitLossSeriesView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
+
+    @extend_schema(
+        tags=["Backoffice — Reports"],
+        operation_id="backoffice_reports_profit_loss_series",
+        summary="Zero-filled monthly or daily P&L time series",
+        parameters=[
+            OpenApiParameter(
+                "granularity",
+                OpenApiTypes.STR,
+                enum=["monthly", "daily"],
+                description="Chart bucket size; defaults to monthly.",
+            ),
+            OpenApiParameter(
+                "months",
+                OpenApiTypes.INT,
+                description=(
+                    "For monthly granularity: 1..24 calendar months ending "
+                    "with the current Tehran month (default 6)."
+                ),
+            ),
+            OpenApiParameter(
+                "period",
+                OpenApiTypes.STR,
+                enum=["7d", "30d", "custom"],
+                description=(
+                    "For daily granularity: preset window or custom range "
+                    "(maximum 90 days)."
+                ),
+            ),
+            OpenApiParameter(
+                "date_from",
+                OpenApiTypes.DATE,
+                description="Required with date_to when period=custom.",
+            ),
+            OpenApiParameter(
+                "date_to",
+                OpenApiTypes.DATE,
+                description="Inclusive upper bound when period=custom.",
+            ),
+        ],
+        responses={
+            200: ProfitLossSeriesSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        query = ProfitLossSeriesQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        params = query.validated_data
+        result = selectors.get_profit_loss_series(
+            granularity=params.get("granularity", "monthly"),
+            months=params.get("months", 6),
+            period=params.get("period", "30d"),
+            date_from=params.get("date_from"),
+            date_to=params.get("date_to"),
+        )
+        return Response(ProfitLossSeriesSerializer(result).data)
+
+
+# ---------------------------------------------------------------------------
+# Cash drawer shifts
+# ---------------------------------------------------------------------------
+class ShiftOpenView(BackofficeAPIView):
+    permission_classes = [IsCashierOrAbove]
+
+    @extend_schema(
+        tags=["Backoffice — Shifts"],
+        operation_id="backoffice_shifts_open",
+        summary="Open the cash-drawer shift",
+        request=ShiftOpenSerializer,
+        responses={
+            201: ShiftSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            409: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = ShiftOpenSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        shift = services.open_cash_shift(
+            actor=request.user,
+            opening_float=serializer.validated_data.get("opening_float", 0),
+            ip_address=get_client_ip(request._request),
+        )
+        shift = selectors.get_cash_shift(shift.pk)
+        return Response(
+            ShiftSerializer(shift).data, status=status.HTTP_201_CREATED
+        )
+
+
+class ShiftCurrentView(BackofficeAPIView):
+    permission_classes = [IsCashierOrAbove]
+
+    @extend_schema(
+        tags=["Backoffice — Shifts"],
+        operation_id="backoffice_shifts_current",
+        summary="Live running totals for the open shift",
+        responses={
+            200: CurrentShiftResponseSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        return Response(
+            CurrentShiftResponseSerializer(
+                {"active_shift": selectors.get_current_shift_status()}
+            ).data
+        )
+
+
+class ShiftCloseView(BackofficeAPIView):
+    permission_classes = [IsCashierOrAbove]
+
+    @extend_schema(
+        tags=["Backoffice — Shifts"],
+        operation_id="backoffice_shifts_close",
+        summary="Close the open shift with counted cash and card totals",
+        request=ShiftCloseSerializer,
+        responses={
+            200: ShiftSerializer,
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            409: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = ShiftCloseSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        shift = services.close_cash_shift(
+            actor=request.user,
+            actual_cash_counted=data["actual_cash_counted"],
+            actual_card_pos_counted=data["actual_card_pos_counted"],
+            closing_notes=data.get("closing_notes", ""),
+            ip_address=get_client_ip(request._request),
+        )
+        shift = selectors.get_cash_shift(shift.pk)
+        return Response(ShiftSerializer(shift).data)
+
+
+class ShiftListView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
+
+    @extend_schema(
+        tags=["Backoffice — Shifts"],
+        operation_id="backoffice_shifts_list",
+        summary="List cash-drawer shifts",
+        parameters=[
+            OpenApiParameter(
+                "status",
+                OpenApiTypes.STR,
+                enum=[value for value, _ in CashShift.Status.choices],
+            ),
+            OpenApiParameter(
+                "date_from",
+                OpenApiTypes.DATE,
+                description="Inclusive lower bound on opened_at (Tehran).",
+            ),
+            OpenApiParameter(
+                "date_to",
+                OpenApiTypes.DATE,
+                description=(
+                    "Inclusive upper bound on opened_at (Tehran); the whole "
+                    "end date is included."
+                ),
+            ),
+            *pagination_parameters(),
+        ],
+        responses={
+            200: ShiftListResponseSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            422: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request) -> Response:
+        qs = selectors.list_cash_shifts(
+            status=request.query_params.get("status"),
+            date_from=request.query_params.get("date_from"),
+            date_to=request.query_params.get("date_to"),
+        )
+        paginator = LimitOffsetPagination()
+        page = paginator.paginate_queryset(qs, request)
+        return paginator.get_paginated_response(
+            ShiftSerializer(page, many=True).data
+        )
+
+
+class ShiftDetailView(BackofficeAPIView):
+    permission_classes = [IsManagerOnly]
+
+    @extend_schema(
+        tags=["Backoffice — Shifts"],
+        operation_id="backoffice_shifts_detail",
+        summary="Retrieve a shift Z-report",
+        responses={
+            200: ShiftSerializer,
+            401: ErrorEnvelopeSerializer,
+            403: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+        },
+    )
+    def get(self, request: Request, pk: int) -> Response:
+        shift = selectors.get_cash_shift(pk)
+        return Response(ShiftSerializer(shift).data)
 
 
 # ---------------------------------------------------------------------------

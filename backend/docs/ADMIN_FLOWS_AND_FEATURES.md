@@ -42,6 +42,8 @@
   - [۸.۵ مدیریت هزینه‌های روزانه](#۸۵-مدیریت-هزینههای-روزانه)
   - [۸.۶ گزارش سود و زیان دوره‌ای (P&L)](#۸۶-گزارش-سود-و-زیان-دورهای-pl)
   - [۸.۷ خروجی CSV سازگار با اکسل](#۸۷-خروجی-csv-سازگار-با-اکسل)
+  - [۸.۸ مدیریت شیفت صندوق و تسویه پایان شیفت](#۸۸-مدیریت-شیفت-صندوق-و-تسویه-پایان-شیفت)
+  - [۸.۹ روند زمانی سود و زیان (P&L Time Series)](#۸۹-روند-زمانی-سود-و-زیان-pl-time-series)
 - [۹. ردپای عملیات حساس (Audit Log)](#۹-ردپای-عملیات-حساس-audit-log)
 - [پیوست الف — نقشه کامل endpointها](#پیوست-الف--نقشه-کامل-endpointها)
 - [پیوست ب — مشاهدات کد و شکاف‌های مدیریتی](#پیوست-ب--مشاهدات-کد-و-شکافهای-مدیریتی)
@@ -1795,6 +1797,135 @@ GET /api/v1/backoffice/reports/export/expenses.csv
 
 فیلترهای `expenses.csv`: `category`، `date_from`، `date_to` (شامل) و `search`. ستون‌ها: شناسه، تاریخ هزینه، دسته‌بندی، عنوان، مبلغ (تومان)، توضیحات، ثبت‌کننده.
 
+### ۸.۸ مدیریت شیفت صندوق و تسویه پایان شیفت
+
+مدل `CashShift` در `apps/orders/models.py` شیفت صندوق نقدی را نگه می‌دارد. در هر لحظه حداکثر **یک شیفت باز** وجود دارد؛ این قاعده با یک `UniqueConstraint` جزئی (`status="OPEN"` و `deleted_at IS NULL`) در سطح دیتابیس تضمین می‌شود.
+
+```http
+POST /api/v1/backoffice/shifts/open/
+GET  /api/v1/backoffice/shifts/current/
+POST /api/v1/backoffice/shifts/close/
+GET  /api/v1/backoffice/shifts/
+GET  /api/v1/backoffice/shifts/<id>/
+```
+
+| متد | دسترسی | رفتار |
+| --- | --- | --- |
+| `POST /shifts/open/` | صندوق+ | باز کردن شیفت؛ بدنه `{"opening_float": 500000}` (اختیاری، پیش‌فرض `0`، حداقل `0`) |
+| `GET /shifts/current/` | صندوق+ | وضعیت زنده شیفت باز؛ اگر شیفتی باز نباشد `{"active_shift": null}` |
+| `POST /shifts/close/` | صندوق+ | بستن شیفت با شمارش نقد و کارت‌خوان |
+| `GET /shifts/` | فقط مدیر | فهرست صفحه‌بندی‌شده با فیلتر `status` و بازه `opened_at` |
+| `GET /shifts/<id>/` | فقط مدیر | Z-report کامل شیفت |
+
+فیلدهای مدل:
+
+| فیلد | نوع | توضیح |
+| --- | --- | --- |
+| `status` | `OPEN` / `CLOSED` | پیش‌فرض `OPEN` |
+| `opened_by` / `closed_by` | FK به `accounts.Customer` | `PROTECT`؛ `closed_by` تا پایان شیفت خالی است |
+| `opened_at` / `closed_at` | تاریخ‌وزمان | `opened_at` پیش‌فرض `now`؛ هر دو ایندکس‌شده |
+| `opening_float` | عدد صحیح مثبت | تنخواه اولیه صندوق |
+| `expected_cash` | عدد صحیح | `opening_float + مجموع سفارش‌های CASH در بازه شیفت` |
+| `expected_card_pos` | عدد صحیح مثبت | مجموع سفارش‌های `CARD_POS` در بازه شیفت |
+| `online_sales_total` | عدد صحیح مثبت | مجموع سفارش‌های `ONLINE` در بازه شیفت (برای Z-report کامل) |
+| `actual_cash_counted` / `actual_card_pos_counted` | عدد صحیح مثبت یا خالی | شمارش واقعی هنگام بستن |
+| `cash_discrepancy` | عدد صحیح علامت‌دار | `actual_cash_counted - expected_cash`؛ منفی = کسری، مثبت = اضافی |
+| `card_pos_discrepancy` | عدد صحیح علامت‌دار | `actual_card_pos_counted - expected_card_pos` |
+| `closing_notes` | متن | یادداشت تسویه |
+
+قواعد عملیاتی:
+
+- باز کردن شیفت داخل `@transaction.atomic` انجام می‌شود. اگر شیفت بازی وجود داشته باشد یا درخواست همزمان با قید یکتایی روبه‌رو شود → `409 SHIFT_ALREADY_OPEN` با پیام «در حال حاضر یک شیفت باز وجود دارد. ابتدا شیفت فعلی را ببندید.»
+- بستن شیفت ردیف باز را با `select_for_update()` قفل می‌کند؛ بدون شیفت باز → `409 NO_OPEN_SHIFT` با پیام «هیچ شیفت بازی برای بستن وجود ندارد.»
+- سفارش‌های محاسبه‌شده آن‌هایی هستند که `paid_at` در `[opened_at, closed_at]` دارند و `payment_status` آن‌ها `PAID`، `AWAITING_REFUND` یا `REFUNDED` است.
+- `GET /shifts/current/` اعداد زنده را بدون ذخیره در مدل برمی‌گرداند: `running_cash_sales`، `running_expected_cash` (`opening_float + running_cash_sales`)، `running_card_pos_sales`، `running_online_sales` و `paid_orders_count`.
+- بستن شیفت، `expected_*`، `online_sales_total` و اختلاف‌ها را روی ردیف ذخیره می‌کند و پاسخ کامل شیفت را برمی‌گرداند.
+- فهرست شیفت‌ها نزولی بر اساس `opened_at` است؛ `date_from` و `date_to` روی `opened_at` و **شامل کل روز** به وقت تهران هستند.
+- شیفت ناموجود در جزئیات → `404 SHIFT_NOT_FOUND`.
+- Audit: `SHIFT_OPENED` هنگام باز کردن و `SHIFT_CLOSED` هنگام بستن، با اختلاف‌ها در `changes`.
+
+نمونه پاسخ `GET /shifts/current/`:
+
+```json
+{
+  "active_shift": {
+    "id": 12,
+    "status": "OPEN",
+    "opened_by_phone": "09121234567",
+    "opened_by_name": "مریم احمدی",
+    "opened_at": "2026-12-04T09:00:00+03:30",
+    "opening_float": 500000,
+    "running_cash_sales": 1950000,
+    "running_expected_cash": 2450000,
+    "running_card_pos_sales": 4100000,
+    "running_online_sales": 800000,
+    "paid_orders_count": 23
+  }
+}
+```
+
+نمونه بدنه بستن شیفت:
+
+```json
+{
+  "actual_cash_counted": 2400000,
+  "actual_card_pos_counted": 4100000,
+  "closing_notes": "تسویه شیفت شب"
+}
+```
+
+در این مثال `expected_cash=2450000` و بنابراین `cash_discrepancy=-50000` (کسری) ثبت می‌شود.
+
+### ۸.۹ روند زمانی سود و زیان (P&L Time Series)
+
+```http
+GET /api/v1/backoffice/reports/profit-loss/series/?granularity=monthly&months=6
+GET /api/v1/backoffice/reports/profit-loss/series/?granularity=daily&period=30d
+GET /api/v1/backoffice/reports/profit-loss/series/?granularity=daily&period=custom&date_from=2026-11-01&date_to=2026-11-30
+```
+
+- فقط `MANAGER`. مسیر `GET /reports/profit-loss/` بدون تغییر و برای سازگاری عقب‌رو باقی مانده است.
+- `granularity`: `monthly` (پیش‌فرض) یا `daily`.
+- `monthly`: `months` عدد صحیح `1..24` (پیش‌فرض `6`)؛ `months` ماه تقویمی آخر شامل ماه جاری تهران. `date_from` ابتدای اولین ماه و `date_to` امروز است.
+- `daily`: `period` یکی از `7d` / `30d` / `custom` (پیش‌فرض `30d`). برای `custom` هر دو تاریخ الزامی است. حداکثر طول بازه **۹۰ روز** است؛ بیشتر از آن → `422 INVALID_DATE_RANGE`. تاریخ‌ها شامل کل روز به وقت تهران هستند.
+- همه باکت‌ها zero-fill می‌شوند؛ ماه/روز بدون داده با صفر برمی‌گردد تا نمودار فرانت‌اند نقطه گم‌شده نداشته باشد.
+- درآمد بر اساس `paid_at`، بازپرداخت بر اساس `refunded_at` و هزینه بر اساس `expense_date` در باکت مربوطه جمع می‌شود.
+- `net_revenue = gross_revenue - refunded_amount` و `net_profit = net_revenue - total_expenses`؛ هر دو عدد صحیح علامت‌دار هستند و مقدار منفی یعنی زیان.
+- `orders_count` تعداد سفارش‌های پرداخت‌شده در باکت است (سفارش بازپرداخت‌شده هم چون `paid_at` دارد شمرده می‌شود).
+
+ساختار پاسخ:
+
+```json
+{
+  "granularity": "monthly",
+  "date_from": "2026-07-01",
+  "date_to": "2026-12-04",
+  "summary": {
+    "gross_revenue": 85000000,
+    "refunded_amount": 1200000,
+    "net_revenue": 83800000,
+    "total_expenses": 41000000,
+    "net_profit": 42800000,
+    "orders_count": 412
+  },
+  "series": [
+    {
+      "label": "2026-07",
+      "date_from": "2026-07-01",
+      "date_to": "2026-07-31",
+      "gross_revenue": 12000000,
+      "refunded_amount": 0,
+      "net_revenue": 12000000,
+      "total_expenses": 6500000,
+      "net_profit": 5500000,
+      "orders_count": 60
+    }
+  ]
+}
+```
+
+در حالت `daily`، `label` و `date_from`/`date_to` هر باکت تاریخ `YYYY-MM-DD` هستند. `summary` مجموع همان باکت‌های نمایش‌داده‌شده است.
+
 ---
 
 ## ۹. ردپای عملیات حساس (Audit Log)
@@ -1821,6 +1952,7 @@ GET /api/v1/backoffice/reports/export/expenses.csv
 - تنظیمات: `SETTINGS_UPDATED` با diff فیلدهای تغییر‌یافته (زمان‌ها به رشته تبدیل می‌شوند تا JSON معتبر بماند).
 - کارکنان: `STAFF_CREATED`، `STAFF_UPDATED`، `STAFF_PASSWORD_RESET`، `STAFF_PASSWORD_CHANGED`.
 - هزینه‌ها: `EXPENSE_CREATED`، `EXPENSE_UPDATED` (با diff) و `EXPENSE_DELETED`.
+- شیفت صندوق: `SHIFT_OPENED` و `SHIFT_CLOSED` (با `expected_*`، مبالغ شمارش‌شده و اختلاف‌های نقد/کارت‌خوان).
 
 ```http
 GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&date_to=2026-12-02
@@ -1952,6 +2084,16 @@ GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&da
 | PATCH | `/expenses/<id>/` | فقط مدیر | ویرایش هزینه | — |
 | DELETE | `/expenses/<id>/` | فقط مدیر | حذف نرم هزینه | — |
 
+### شیفت‌های صندوق
+
+| متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
+| --- | --- | --- | --- | --- |
+| POST | `/shifts/open/` | صندوق+ | باز کردن شیفت با تنخواه اولیه | — |
+| GET | `/shifts/current/` | صندوق+ | وضعیت و جمع‌های زنده شیفت باز | — |
+| POST | `/shifts/close/` | صندوق+ | بستن شیفت و ثبت Z-report و اختلاف‌ها | — |
+| GET | `/shifts/` | فقط مدیر | فهرست شیفت‌ها + فیلتر وضعیت/تاریخ | بله |
+| GET | `/shifts/<id>/` | فقط مدیر | جزئیات کامل یک شیفت | — |
+
 ### گزارش‌ها و تحلیل
 
 | متد | مسیر | دسترسی | توضیح | صفحه‌بندی |
@@ -1959,6 +2101,7 @@ GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&da
 | GET | `/analytics/sales/` | فقط مدیر | KPIها، محصولات، ساعات و روند روزانه | — |
 | GET | `/reports/daily-reconciliation/` | فقط مدیر | وصول/بازپرداخت همان روز + تفکیک روش پرداخت + هزینه‌های روز | — |
 | GET | `/reports/profit-loss/` | فقط مدیر | درآمد، بازپرداخت، هزینه و سود/زیان دوره | — |
+| GET | `/reports/profit-loss/series/` | فقط مدیر | روند ماهانه/روزانه zero-fill شده سود و زیان | — |
 | GET | `/reports/export/orders.csv` | فقط مدیر | خروجی CSV سفارش‌ها (UTF-8 با BOM) | — |
 | GET | `/reports/export/expenses.csv` | فقط مدیر | خروجی CSV هزینه‌ها (UTF-8 با BOM) | — |
 
@@ -2057,11 +2200,11 @@ GET /api/v1/backoffice/audit-logs/?action=ORDER_REFUNDED&date_from=2026-12-01&da
 
 **پیشنهاد:** تصمیم صریح کسب‌وکار و در صورت نیاز آزادسازی سهمیه در لغو پرداخت‌شده.
 
-### ب.۱۳ — مدیریت شیفت، صندوق نقدی و تسویه پایان روز (گزارش تسویه اضافه شد؛ اولویت بالا)
+### ب.۱۳ — مدیریت شیفت، صندوق نقدی و تسویه پایان روز (رفع شد؛ اولویت بالا)
 
-**وضعیت فعلی (تا حد زیادی رفع شد):** `GET /reports/daily-reconciliation/` برای مدیر، وصول همان روز را بر اساس `paid_at`، بازپرداخت همان روز را بر اساس `refunded_at`، خالص روز، صف زنده `AWAITING_REFUND` و تعداد لغوهای پرداخت‌نشده همان روز برمی‌گرداند.
+**وضعیت فعلی:** `CashShift` با قید یکتایی جزئی «حداکثر یک شیفت باز»، باز/بستن شیفت، تنخواه اولیه، محاسبه `expected_cash`/`expected_card_pos`/`online_sales_total` و اختلاف‌های علامت‌دار نقد و کارت‌خوان اضافه شد. `GET /shifts/current/` جمع‌های زنده را نشان می‌دهد و `GET /shifts/` تاریخچه و Z-report را برای مدیر نگه می‌دارد. گزارش تسویه روزانه نیز تفکیک روش پرداخت و هزینه‌های همان روز را دارد.
 
-**باقیمانده:** هنوز مدل Shift، cash drawer، پرداخت نقدی، باز/بستن صندوق، تفکیک روش پرداخت و Z-report وجود ندارد. همه پرداخت‌ها آنلاین زرین‌پال‌اند؛ گزارش تسویه یک نمای فقط‌خواندنی است و وضعیت «بسته‌شده» یا تأیید دو نفره ندارد. برای رستوران چندصندوقه/نقدی کافی نیست.
+**باقیمانده:** انتقال نقدی/کارت بین صندوق و گاوصندوق، تأیید دو نفره بستن شیفت، شیفت همزمان چند صندوق در یک شعبه و اتصال مستقیم به دستگاه کارت‌خوان هنوز پیاده نشده است؛ مدل فعلی برای یک صندوق در هر لحظه طراحی شده است.
 
 ### ب.۱۴ — اختلاف schema با وضعیت‌های واقعی کاتالوگ و CMS (اولویت متوسط)
 

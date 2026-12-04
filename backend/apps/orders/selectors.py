@@ -5,7 +5,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from django.db.models import Avg, Count, Prefetch, Q, QuerySet, Sum, Value
-from django.db.models.functions import Coalesce, ExtractHour, TruncDate
+from django.db.models.functions import Coalesce, ExtractHour, TruncDate, TruncMonth
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 
@@ -17,8 +17,16 @@ from .exceptions import (
     ExpenseNotFoundError,
     OrderNotFoundError,
     PromoCodeNotFoundError,
+    ShiftNotFoundError,
 )
-from .models import Expense, Order, OrderItem, OrderItemAddOn, PromoCode
+from .models import (
+    CashShift,
+    Expense,
+    Order,
+    OrderItem,
+    OrderItemAddOn,
+    PromoCode,
+)
 
 TEHRAN_TZ = ZoneInfo("Asia/Tehran")
 
@@ -907,4 +915,354 @@ def get_profit_loss(
         "total_expenses": total_expenses,
         "expenses_by_category": expenses_by_category,
         "net_profit": net_revenue - total_expenses,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Cash drawer shifts
+# ---------------------------------------------------------------------------
+def get_active_cash_shift() -> CashShift | None:
+    """Return the single open shift, if any."""
+    return (
+        CashShift.objects.select_related("opened_by", "closed_by")
+        .filter(status=CashShift.Status.OPEN)
+        .first()
+    )
+
+
+def get_cash_shift(shift_id: int) -> CashShift:
+    try:
+        return CashShift.objects.select_related(
+            "opened_by", "closed_by"
+        ).get(pk=shift_id)
+    except CashShift.DoesNotExist:
+        raise ShiftNotFoundError()
+
+
+def list_cash_shifts(
+    *,
+    status: str | None = None,
+    date_from: Any = None,
+    date_to: Any = None,
+) -> QuerySet[CashShift]:
+    """List shifts newest first, filtered by status and opened_at date."""
+    qs = CashShift.objects.select_related(
+        "opened_by", "closed_by"
+    ).order_by("-opened_at", "-id")
+    if status:
+        qs = qs.filter(status=status)
+
+    start = _parse_tehran_bound(date_from, field="date_from", is_upper=False)
+    if start is not None:
+        start_at, exclusive = start
+        lookup = "opened_at__gt" if exclusive else "opened_at__gte"
+        qs = qs.filter(**{lookup: start_at})
+
+    end = _parse_tehran_bound(date_to, field="date_to", is_upper=True)
+    if end is not None:
+        end_at, exclusive = end
+        lookup = "opened_at__lt" if exclusive else "opened_at__lte"
+        qs = qs.filter(**{lookup: end_at})
+    return qs
+
+
+def get_shift_sales_totals(
+    *, opened_at: datetime, closed_at: datetime
+) -> dict[str, int]:
+    """Payment-method totals for orders captured inside a shift window."""
+    totals = {
+        Order.PaymentMethod.CASH: 0,
+        Order.PaymentMethod.CARD_POS: 0,
+        Order.PaymentMethod.ONLINE: 0,
+    }
+    shift_orders = Order.objects.filter(
+        paid_at__gte=opened_at,
+        paid_at__lte=closed_at,
+        payment_status__in=REPORTING_PAYMENT_STATUSES,
+        deleted_at__isnull=True,
+    )
+    rows = shift_orders.values("payment_method").annotate(
+        amount=Coalesce(Sum("total_amount"), Value(0)),
+    )
+    for row in rows:
+        method = row["payment_method"]
+        if method in totals:
+            totals[method] = int(row["amount"] or 0)
+
+    return {
+        "cash": totals[Order.PaymentMethod.CASH],
+        "card_pos": totals[Order.PaymentMethod.CARD_POS],
+        "online": totals[Order.PaymentMethod.ONLINE],
+        "paid_orders_count": shift_orders.count(),
+    }
+
+
+def get_current_shift_status() -> dict[str, Any] | None:
+    """Live Z-report preview for the open shift, or ``None`` if closed."""
+    shift = get_active_cash_shift()
+    if shift is None:
+        return None
+
+    totals = get_shift_sales_totals(
+        opened_at=shift.opened_at, closed_at=timezone.now()
+    )
+    return {
+        "id": shift.pk,
+        "status": shift.status,
+        "opened_by_phone": shift.opened_by.phone,
+        "opened_by_name": shift.opened_by.full_name,
+        "opened_at": shift.opened_at,
+        "opening_float": shift.opening_float,
+        "running_cash_sales": totals["cash"],
+        "running_expected_cash": shift.opening_float + totals["cash"],
+        "running_card_pos_sales": totals["card_pos"],
+        "running_online_sales": totals["online"],
+        "paid_orders_count": totals["paid_orders_count"],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Profit & loss time series
+# ---------------------------------------------------------------------------
+def _add_months(value: date, months: int) -> date:
+    """Shift a first-of-month date by a number of calendar months."""
+    month_index = (value.year * 12 + value.month - 1) + months
+    return date(month_index // 12, month_index % 12 + 1, 1)
+
+
+def _month_label(value: Any) -> str:
+    if isinstance(value, datetime):
+        if timezone.is_aware(value):
+            value = timezone.localtime(value, TEHRAN_TZ)
+        return value.strftime("%Y-%m")
+    return value.strftime("%Y-%m")
+
+
+def _resolve_series_daily_range(
+    period: str, date_from: date | None, date_to: date | None
+) -> tuple[date, date]:
+    start_date, end_date = _resolve_date_range(period, date_from, date_to)
+    if (end_date - start_date).days + 1 > 90:
+        raise ValidationError(
+            message=(
+                "بازه گزارش روزانه نمی‌تواند بیش از ۹۰ روز باشد."
+            ),
+            code="INVALID_DATE_RANGE",
+            details={
+                "date_from": start_date,
+                "date_to": end_date,
+                "max_days": 90,
+            },
+        )
+    return start_date, end_date
+
+
+def _bucket_range(
+    *, granularity: str, months: int, period: str,
+    date_from: date | None, date_to: date | None,
+) -> tuple[date, date, list[tuple[str, date, date]]]:
+    """Resolve the reported range and its zero-fillable buckets."""
+    today = timezone.localdate(timezone=TEHRAN_TZ)
+
+    if granularity == "monthly":
+        if months < 1 or months > 24:
+            raise ValidationError(
+                message="تعداد ماه‌ها باید بین ۱ تا ۲۴ باشد.",
+                code="INVALID_MONTHS",
+                details={"months": months},
+            )
+        first_month = _add_months(today.replace(day=1), -(months - 1))
+        buckets: list[tuple[str, date, date]] = []
+        for offset in range(months):
+            start = _add_months(first_month, offset)
+            end = _add_months(start, 1) - timedelta(days=1)
+            buckets.append((_month_label(start), start, end))
+        return first_month, today, buckets
+
+    if granularity == "daily":
+        start_date, end_date = _resolve_series_daily_range(
+            period, date_from, date_to
+        )
+        buckets = []
+        current = start_date
+        while current <= end_date:
+            buckets.append((current.isoformat(), current, current))
+            current += timedelta(days=1)
+        return start_date, end_date, buckets
+
+    raise ValidationError(
+        message="نوع بازه گزارش نامعتبر است.",
+        code="INVALID_GRANULARITY",
+        details={"granularity": granularity},
+    )
+
+
+def _series_gross_rows(
+    *, granularity: str, start_dt: datetime, end_dt: datetime
+) -> dict[str, tuple[int, int]]:
+    """Paid revenue and order count keyed by Tehran day or month."""
+    trunc = TruncMonth if granularity == "monthly" else TruncDate
+    rows = (
+        Order.objects.filter(
+            paid_at__gte=start_dt,
+            paid_at__lt=end_dt,
+            deleted_at__isnull=True,
+        )
+        .annotate(bucket=trunc("paid_at", tzinfo=TEHRAN_TZ))
+        .values("bucket")
+        .annotate(
+            gross=Coalesce(Sum("total_amount"), Value(0)),
+            count=Count("id"),
+        )
+    )
+    result: dict[str, tuple[int, int]] = {}
+    for row in rows:
+        if row["bucket"] is None:
+            continue
+        key = (
+            _month_label(row["bucket"])
+            if granularity == "monthly"
+            else row["bucket"].isoformat()
+        )
+        result[key] = (int(row["gross"] or 0), int(row["count"] or 0))
+    return result
+
+
+def _series_refund_rows(
+    *, granularity: str, start_dt: datetime, end_dt: datetime
+) -> dict[str, int]:
+    """Refunded amounts keyed by the Tehran day/month of ``refunded_at``."""
+    trunc = TruncMonth if granularity == "monthly" else TruncDate
+    rows = (
+        Order.objects.filter(
+            refunded_at__gte=start_dt,
+            refunded_at__lt=end_dt,
+            deleted_at__isnull=True,
+        )
+        .annotate(bucket=trunc("refunded_at", tzinfo=TEHRAN_TZ))
+        .values("bucket")
+        .annotate(
+            refunded=Coalesce(Sum("total_amount"), Value(0)),
+        )
+    )
+    result: dict[str, int] = {}
+    for row in rows:
+        if row["bucket"] is None:
+            continue
+        key = (
+            _month_label(row["bucket"])
+            if granularity == "monthly"
+            else row["bucket"].isoformat()
+        )
+        result[key] = int(row["refunded"] or 0)
+    return result
+
+
+def _series_expense_rows(
+    *, granularity: str, start_date: date, end_date: date
+) -> dict[str, int]:
+    """Expense amounts keyed by expense day or calendar month."""
+    qs = Expense.objects.filter(
+        expense_date__gte=start_date,
+        expense_date__lte=end_date,
+    )
+    if granularity == "monthly":
+        rows = (
+            qs.annotate(bucket=TruncMonth("expense_date"))
+            .values("bucket")
+            .annotate(total=Coalesce(Sum("amount"), Value(0)))
+        )
+        result: dict[str, int] = {}
+        for row in rows:
+            if row["bucket"] is None:
+                continue
+            result[_month_label(row["bucket"])] = int(row["total"] or 0)
+        return result
+
+    rows = (
+        qs.values("expense_date")
+        .annotate(total=Coalesce(Sum("amount"), Value(0)))
+    )
+    return {
+        row["expense_date"].isoformat(): int(row["total"] or 0)
+        for row in rows
+        if row["expense_date"] is not None
+    }
+
+
+def get_profit_loss_series(
+    *,
+    granularity: str = "monthly",
+    months: int = 6,
+    period: str = "30d",
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> dict[str, Any]:
+    """Zero-filled P&L buckets for monthly or daily chart series.
+
+    Revenue follows ``paid_at`` and refunds follow ``refunded_at``; expenses
+    use ``expense_date``. All monetary values are signed integer Toman.
+    """
+    start_date, end_date, buckets = _bucket_range(
+        granularity=granularity,
+        months=months,
+        period=period,
+        date_from=date_from,
+        date_to=date_to,
+    )
+    start_dt, end_dt = _range_bounds(start_date, end_date)
+    gross_by_bucket = _series_gross_rows(
+        granularity=granularity, start_dt=start_dt, end_dt=end_dt
+    )
+    refunds_by_bucket = _series_refund_rows(
+        granularity=granularity, start_dt=start_dt, end_dt=end_dt
+    )
+    expenses_by_bucket = _series_expense_rows(
+        granularity=granularity,
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+    series: list[dict[str, Any]] = []
+    total_gross = 0
+    total_refunded = 0
+    total_expenses = 0
+    total_orders = 0
+    for label, bucket_start, bucket_end in buckets:
+        gross, order_count = gross_by_bucket.get(label, (0, 0))
+        refunded = refunds_by_bucket.get(label, 0)
+        expenses = expenses_by_bucket.get(label, 0)
+        net_revenue = gross - refunded
+        series.append(
+            {
+                "label": label,
+                "date_from": bucket_start.isoformat(),
+                "date_to": bucket_end.isoformat(),
+                "gross_revenue": gross,
+                "refunded_amount": refunded,
+                "net_revenue": net_revenue,
+                "total_expenses": expenses,
+                "net_profit": net_revenue - expenses,
+                "orders_count": order_count,
+            }
+        )
+        total_gross += gross
+        total_refunded += refunded
+        total_expenses += expenses
+        total_orders += order_count
+
+    total_net_revenue = total_gross - total_refunded
+    return {
+        "granularity": granularity,
+        "date_from": start_date.isoformat(),
+        "date_to": end_date.isoformat(),
+        "summary": {
+            "gross_revenue": total_gross,
+            "refunded_amount": total_refunded,
+            "net_revenue": total_net_revenue,
+            "total_expenses": total_expenses,
+            "net_profit": total_net_revenue - total_expenses,
+            "orders_count": total_orders,
+        },
+        "series": series,
     }

@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from apps.accounts.models import CustomerNote
 from apps.orders.models import (
+    CashShift,
     Expense,
     Order,
     OrderItem,
@@ -669,3 +670,131 @@ class ProfitLossSerializer(serializers.Serializer):
     total_expenses = serializers.IntegerField()
     expenses_by_category = ExpensesByCategorySerializer()
     net_profit = serializers.IntegerField()
+
+
+# ---------------------------------------------------------------------------
+# Profit & loss time series
+# ---------------------------------------------------------------------------
+class ProfitLossSeriesQuerySerializer(serializers.Serializer):
+    granularity = serializers.ChoiceField(
+        choices=("monthly", "daily"), required=False, default="monthly"
+    )
+    months = serializers.IntegerField(
+        required=False, min_value=1, max_value=24, default=6
+    )
+    period = serializers.ChoiceField(
+        choices=("7d", "30d", "custom"), required=False, default="30d"
+    )
+    date_from = serializers.DateField(required=False, allow_null=True)
+    date_to = serializers.DateField(required=False, allow_null=True)
+
+
+class ProfitLossSeriesPointSerializer(serializers.Serializer):
+    label = serializers.CharField()
+    date_from = serializers.DateField()
+    date_to = serializers.DateField()
+    gross_revenue = serializers.IntegerField()
+    refunded_amount = serializers.IntegerField()
+    net_revenue = serializers.IntegerField()
+    total_expenses = serializers.IntegerField()
+    net_profit = serializers.IntegerField()
+    orders_count = serializers.IntegerField()
+
+
+class ProfitLossSeriesSummarySerializer(serializers.Serializer):
+    gross_revenue = serializers.IntegerField()
+    refunded_amount = serializers.IntegerField()
+    net_revenue = serializers.IntegerField()
+    total_expenses = serializers.IntegerField()
+    net_profit = serializers.IntegerField()
+    orders_count = serializers.IntegerField()
+
+
+class ProfitLossSeriesSerializer(serializers.Serializer):
+    granularity = serializers.CharField()
+    date_from = serializers.DateField()
+    date_to = serializers.DateField()
+    summary = ProfitLossSeriesSummarySerializer()
+    series = ProfitLossSeriesPointSerializer(many=True)
+
+
+# ---------------------------------------------------------------------------
+# Cash drawer shifts
+# ---------------------------------------------------------------------------
+class ShiftSerializer(serializers.ModelSerializer):
+    opened_by_phone = serializers.CharField(
+        source="opened_by.phone", read_only=True
+    )
+    opened_by_name = serializers.CharField(
+        source="opened_by.full_name", read_only=True, allow_blank=True
+    )
+    closed_by_phone = serializers.CharField(
+        source="closed_by.phone", read_only=True, default=None
+    )
+    closed_by_name = serializers.CharField(
+        source="closed_by.full_name", read_only=True, default=None
+    )
+
+    class Meta:
+        model = CashShift
+        fields = (
+            "id",
+            "status",
+            "opened_by_phone",
+            "opened_by_name",
+            "closed_by_phone",
+            "closed_by_name",
+            "opened_at",
+            "closed_at",
+            "opening_float",
+            "expected_cash",
+            "expected_card_pos",
+            "online_sales_total",
+            "actual_cash_counted",
+            "actual_card_pos_counted",
+            "cash_discrepancy",
+            "card_pos_discrepancy",
+            "closing_notes",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = fields
+
+
+class ShiftOpenSerializer(serializers.Serializer):
+    opening_float = serializers.IntegerField(
+        required=False, min_value=0, default=0
+    )
+
+
+class ShiftCloseSerializer(serializers.Serializer):
+    actual_cash_counted = serializers.IntegerField(min_value=0)
+    actual_card_pos_counted = serializers.IntegerField(min_value=0)
+    closing_notes = serializers.CharField(
+        required=False, allow_blank=True, default=""
+    )
+
+
+class ActiveShiftSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    status = serializers.CharField()
+    opened_by_phone = serializers.CharField()
+    opened_by_name = serializers.CharField(allow_blank=True)
+    opened_at = serializers.DateTimeField()
+    opening_float = serializers.IntegerField()
+    running_cash_sales = serializers.IntegerField()
+    running_expected_cash = serializers.IntegerField()
+    running_card_pos_sales = serializers.IntegerField()
+    running_online_sales = serializers.IntegerField()
+    paid_orders_count = serializers.IntegerField()
+
+
+class CurrentShiftResponseSerializer(serializers.Serializer):
+    active_shift = ActiveShiftSerializer(allow_null=True)
+
+
+class ShiftListResponseSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.CharField(allow_null=True)
+    previous = serializers.CharField(allow_null=True)
+    results = ShiftSerializer(many=True)

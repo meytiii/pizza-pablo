@@ -46,6 +46,12 @@ class RestaurantClosedError(BusinessException):
     status_code = 409
 
 
+class ConflictError(BusinessException):
+    default_code = "CONFLICT"
+    default_message = "عملیات با وضعیت فعلی سیستم سازگار نیست."
+    status_code = 409
+
+
 class OrderStateError(BusinessException):
     default_code = "INVALID_ORDER_STATE"
     default_message = "وضعیت سفارش برای این عملیات معتبر نیست."

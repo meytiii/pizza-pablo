@@ -26,11 +26,12 @@ from apps.accounts.services import (
 from apps.catalog.models import Product, ProductAddOn
 from apps.cms.selectors import get_restaurant_settings
 from common.audit import record_audit_log
-from common.exceptions import NotFoundError, ValidationError
+from common.exceptions import ConflictError, NotFoundError, ValidationError
 from common.redis_client import get_redis
 
 from .exceptions import OrderNotFoundError
 from .models import (
+    CashShift,
     Expense,
     Order,
     OrderItem,
@@ -39,6 +40,7 @@ from .models import (
     PromoCodeUsage,
     normalize_promo_code,
 )
+from .selectors import get_shift_sales_totals
 from .sse import publish_order_event
 from .tasks import (
     send_order_ready_sms,
@@ -2273,6 +2275,168 @@ def delete_expense(
         changes={"deleted": {"old": False, "new": True}},
         ip_address=ip_address,
     )
+
+
+# ---------------------------------------------------------------------------
+# Cash drawer shifts (Backoffice)
+# ---------------------------------------------------------------------------
+def _validate_shift_count(*, value: int, field: str) -> None:
+    if value < 0:
+        raise ValidationError(
+            message="مبلغ شمارش‌شده نمی‌تواند منفی باشد.",
+            code="VALIDATION_ERROR",
+            details={field: value},
+        )
+
+
+@transaction.atomic
+def open_cash_shift(
+    *,
+    actor: Customer,
+    opening_float: int = 0,
+    ip_address: str | None = None,
+) -> CashShift:
+    """Open the single active cash-drawer shift."""
+    _validate_shift_count(value=opening_float, field="opening_float")
+
+    already_open_message = (
+        "در حال حاضر یک شیفت باز وجود دارد. ابتدا شیفت فعلی را ببندید."
+    )
+    if CashShift.objects.filter(status=CashShift.Status.OPEN).exists():
+        raise ConflictError(
+            message=already_open_message,
+            code="SHIFT_ALREADY_OPEN",
+        )
+
+    try:
+        # A nested atomic block acts as a savepoint, so losing the race with
+        # another cashier leaves the outer transaction usable.
+        with transaction.atomic():
+            shift = CashShift.objects.create(
+                opened_by=actor,
+                opened_at=timezone.now(),
+                opening_float=opening_float,
+                status=CashShift.Status.OPEN,
+            )
+    except IntegrityError:
+        raise ConflictError(
+            message=already_open_message,
+            code="SHIFT_ALREADY_OPEN",
+        )
+
+    record_audit_log(
+        actor=actor,
+        action="SHIFT_OPENED",
+        target_type="CashShift",
+        target_id=shift.pk,
+        summary=f"باز کردن شیفت صندوق با تنخواه {opening_float} تومان",
+        changes={"opening_float": opening_float},
+        ip_address=ip_address,
+    )
+    logger.info(
+        "Cash shift %s opened by %s (opening_float=%s)",
+        shift.pk,
+        actor.pk,
+        opening_float,
+    )
+    return shift
+
+
+@transaction.atomic
+def close_cash_shift(
+    *,
+    actor: Customer,
+    actual_cash_counted: int,
+    actual_card_pos_counted: int,
+    closing_notes: str = "",
+    ip_address: str | None = None,
+) -> CashShift:
+    """Close the active shift and store its Z-report and discrepancies."""
+    _validate_shift_count(
+        value=actual_cash_counted, field="actual_cash_counted"
+    )
+    _validate_shift_count(
+        value=actual_card_pos_counted, field="actual_card_pos_counted"
+    )
+
+    shift = (
+        CashShift.objects.select_for_update()
+        .filter(status=CashShift.Status.OPEN)
+        .order_by("opened_at")
+        .first()
+    )
+    if shift is None:
+        raise ConflictError(
+            message="هیچ شیفت بازی برای بستن وجود ندارد.",
+            code="NO_OPEN_SHIFT",
+        )
+
+    closed_at = timezone.now()
+    totals = get_shift_sales_totals(
+        opened_at=shift.opened_at, closed_at=closed_at
+    )
+    expected_cash = shift.opening_float + totals["cash"]
+    expected_card_pos = totals["card_pos"]
+    cash_discrepancy = actual_cash_counted - expected_cash
+    card_pos_discrepancy = actual_card_pos_counted - expected_card_pos
+
+    shift.status = CashShift.Status.CLOSED
+    shift.closed_by = actor
+    shift.closed_at = closed_at
+    shift.expected_cash = expected_cash
+    shift.expected_card_pos = expected_card_pos
+    shift.online_sales_total = totals["online"]
+    shift.actual_cash_counted = actual_cash_counted
+    shift.actual_card_pos_counted = actual_card_pos_counted
+    shift.cash_discrepancy = cash_discrepancy
+    shift.card_pos_discrepancy = card_pos_discrepancy
+    shift.closing_notes = (closing_notes or "").strip()
+    shift.save(
+        update_fields=[
+            "status",
+            "closed_by",
+            "closed_at",
+            "expected_cash",
+            "expected_card_pos",
+            "online_sales_total",
+            "actual_cash_counted",
+            "actual_card_pos_counted",
+            "cash_discrepancy",
+            "card_pos_discrepancy",
+            "closing_notes",
+            "updated_at",
+        ]
+    )
+
+    record_audit_log(
+        actor=actor,
+        action="SHIFT_CLOSED",
+        target_type="CashShift",
+        target_id=shift.pk,
+        summary=(
+            f"بستن شیفت صندوق #{shift.pk} "
+            f"(کسری/اضافی نقد: {cash_discrepancy} تومان)"
+        ),
+        changes={
+            "expected_cash": expected_cash,
+            "expected_card_pos": expected_card_pos,
+            "online_sales_total": totals["online"],
+            "actual_cash_counted": actual_cash_counted,
+            "actual_card_pos_counted": actual_card_pos_counted,
+            "cash_discrepancy": cash_discrepancy,
+            "card_pos_discrepancy": card_pos_discrepancy,
+        },
+        ip_address=ip_address,
+    )
+    logger.info(
+        "Cash shift %s closed by %s (cash_discrepancy=%s "
+        "card_pos_discrepancy=%s)",
+        shift.pk,
+        actor.pk,
+        cash_discrepancy,
+        card_pos_discrepancy,
+    )
+    return shift
 
 
 # ---------------------------------------------------------------------------

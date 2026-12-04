@@ -6,6 +6,7 @@ from .views import (
     DailyReconciliationView,
     ExpensesCsvExportView,
     OrdersCsvExportView,
+    ProfitLossSeriesView,
     ProfitLossView,
 )
 
@@ -14,6 +15,11 @@ urlpatterns = [
         "daily-reconciliation/",
         DailyReconciliationView.as_view(),
         name="backoffice-reports-daily-reconciliation",
+    ),
+    path(
+        "profit-loss/series/",
+        ProfitLossSeriesView.as_view(),
+        name="backoffice-reports-profit-loss-series",
     ),
     path(
         "profit-loss/",

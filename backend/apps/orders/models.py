@@ -193,6 +193,61 @@ class Expense(BaseModel):
         return f"{self.title} ({self.amount} toman)"
 
 
+class CashShift(BaseModel):
+    """A cash-drawer shift with opening float and end-of-shift Z-report."""
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "باز"
+        CLOSED = "CLOSED", "بسته"
+
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.OPEN,
+        db_index=True,
+    )
+    opened_by = models.ForeignKey(
+        "accounts.Customer",
+        on_delete=models.PROTECT,
+        related_name="opened_shifts",
+    )
+    closed_by = models.ForeignKey(
+        "accounts.Customer",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="closed_shifts",
+    )
+    opened_at = models.DateTimeField(default=timezone.now, db_index=True)
+    closed_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    opening_float = models.PositiveIntegerField(default=0)
+    expected_cash = models.IntegerField(default=0)
+    expected_card_pos = models.PositiveIntegerField(default=0)
+    online_sales_total = models.PositiveIntegerField(default=0)
+    actual_cash_counted = models.PositiveIntegerField(null=True, blank=True)
+    actual_card_pos_counted = models.PositiveIntegerField(null=True, blank=True)
+    cash_discrepancy = models.IntegerField(default=0)
+    card_pos_discrepancy = models.IntegerField(default=0)
+    closing_notes = models.TextField(blank=True)
+
+    class Meta(BaseModel.Meta):
+        ordering = ("-opened_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=["status"],
+                condition=models.Q(
+                    status="OPEN", deleted_at__isnull=True
+                ),
+                name="unique_open_cash_shift",
+            ),
+        ]
+        verbose_name = "Cash Shift"
+        verbose_name_plural = "Cash Shifts"
+
+    def __str__(self) -> str:
+        return f"CashShift #{self.pk} ({self.status})"
+
+
 class PromoCode(BaseModel):
     class DiscountType(models.TextChoices):
         PERCENTAGE = "PERCENTAGE", "Percentage"

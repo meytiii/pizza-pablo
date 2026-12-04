@@ -16,3 +16,8 @@ class PromoCodeNotFoundError(NotFoundError):
 class ExpenseNotFoundError(NotFoundError):
     default_code = "EXPENSE_NOT_FOUND"
     default_message = "هزینه یافت نشد."
+
+
+class ShiftNotFoundError(NotFoundError):
+    default_code = "SHIFT_NOT_FOUND"
+    default_message = "شیفت یافت نشد."

@@ -504,7 +504,7 @@ useHead({
             </button>
           </div>
 
-          <div class="min-w-0 lg:col-span-5">
+          <div v-reveal class="min-w-0 lg:col-span-5">
             <div
               aria-live="polite"
               class="mx-auto w-full rounded-3xl border border-[#E5E5E5] bg-white shadow-sm"

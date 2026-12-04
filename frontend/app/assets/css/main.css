@@ -526,6 +526,31 @@ html[dir='ltr'] .dropdown-stagger > * {
   transform: translateY(18px);
 }
 
+[data-reveal],
+[data-revealed] {
+  transition:
+    opacity 240ms var(--ease-out) var(--reveal-delay, 0ms),
+    transform 300ms var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+[data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-distance, 18px), 0);
+}
+
+[data-revealed] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  [data-revealed] {
+    transform: none;
+    transition: opacity 180ms var(--ease-out);
+  }
+}
+
 .collapse-grid {
   display: grid;
   grid-template-rows: 1fr;

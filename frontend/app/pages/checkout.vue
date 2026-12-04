@@ -433,7 +433,7 @@ const submitOrderAndPay = async () => {
             </span>
           </div>
 
-          <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
+          <section v-reveal class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
             <div class="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-3">
               <div class="flex items-center gap-2.5">
                 <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-soft)] text-[var(--color-brand-red)] text-xs font-bold">
@@ -488,7 +488,7 @@ const submitOrderAndPay = async () => {
             </div>
           </section>
 
-          <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
+          <section v-reveal class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
             <div class="flex items-center gap-2.5 border-b border-[var(--color-border-subtle)] pb-3">
               <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-soft)] text-[var(--color-brand-red)] text-xs font-bold">
                 {{ toPersianDigits('2') }}
@@ -732,7 +732,7 @@ const submitOrderAndPay = async () => {
             </div>
           </section>
 
-          <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
+          <section v-reveal class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
             <div class="flex items-center gap-2.5 border-b border-[var(--color-border-subtle)] pb-3">
               <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-soft)] text-[var(--color-brand-red)] text-xs font-bold">
                 {{ toPersianDigits('3') }}
@@ -785,7 +785,7 @@ const submitOrderAndPay = async () => {
           </section>
         </div>
 
-        <aside class="sticky top-24 lg:col-span-4 space-y-4">
+        <aside v-reveal class="sticky top-24 lg:col-span-4 space-y-4">
           <div class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 shadow-xs space-y-4">
             <div class="border-b border-[var(--color-border-subtle)] pb-3 flex items-center justify-between">
               <h2 class="text-sm font-bold text-[var(--color-text-primary)]">

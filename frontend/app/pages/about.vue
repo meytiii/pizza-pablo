@@ -81,7 +81,7 @@ useHead({
           class="mb-6 text-2xl font-extrabold text-[#141414]"
           text="ساعات کاری، ارسال و اطلاعات تماس"
         />
-        <div class="grid gap-5 md:grid-cols-3">
+        <div v-reveal.stagger class="grid gap-5 md:grid-cols-3">
           <div class="rounded-2xl border border-[#E5E5E5] bg-white p-6 shadow-sm">
             <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[#FEF2F2] text-[#C81E1E]">
               <Clock class="h-5 w-5" />

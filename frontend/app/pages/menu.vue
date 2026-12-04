@@ -125,7 +125,7 @@ useHead({
 
         <CategoryNav />
 
-        <div class="rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-4 sm:p-5 space-y-4">
+        <div v-reveal class="rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-4 sm:p-5 space-y-4">
           <div role="search">
             <form @submit.prevent="menuStore.searchProducts()" class="flex flex-col md:flex-row gap-3">
               <div class="relative flex-1">

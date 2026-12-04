@@ -403,6 +403,27 @@ import BlurReveal from '~/components/ui/BlurReveal.vue'
 
 ---
 
+### 6.14. Shining Brand Text
+The single implementation is `app/components/ui/ShiningText.vue`. Every rendering of the Pizza Pablo wordmark — desktop header, mobile drawer header and the home hero `<h1>` — carries a light band that sweeps across the glyphs.
+
+```vue
+import ShiningText from '~/components/ui/ShiningText.vue'
+
+<ShiningText :text="brandName" class="text-base font-bold tracking-tight text-white" />
+```
+
+| Aspect | Specification |
+| :--- | :--- |
+| **Anatomy** | One element whose own text is the wordmark. `background-clip: text` paints the base colour (`currentColor` at 70% through `color-mix`) and a moving highlight through the glyphs. |
+| **Sweep** | A transparent → shine → transparent band (`32% → 68%` of a `200%`-wide background) crosses the word during the first 70% of the cycle, then rests off-canvas for the remaining 30%. Default cycle `4200ms`, `linear`, infinite. |
+| **Props** | `text` (required), `as` (tag, default `span`), `duration` (ms, default `4200`), `shineColor` (default `#FFFFFF`), `baseColor` (default `color-mix(in srgb, currentColor 70%, transparent)`). The hero and the mobile drawer lift the base to 84% so the larger wordmark stays crisp; the drawer shines in `var(--color-brand-red)` because its wordmark sits on white. |
+| **RTL** | `:dir(rtl)` mirrors both the gradient angle (`110deg` → `70deg`) and the travel direction, so the light moves with the reading direction. |
+| **Paint box** | `padding-block: 0.1em` with a matching negative `margin-block` expands the clipped paint box for Persian ascenders and descenders without shifting the line box. |
+| **Reduced motion** | The sweep is dropped and the wordmark renders in its inherited colour, per §7.3. |
+| **Motion note** | This is the only element that animates `background-position`; it is confined to one short wordmark, the same way §6.13 confines a `filter: blur()` reveal to section titles. |
+
+---
+
 ## 7. Interaction & Motion Design
 
 ### 7.1. Motion Principles (`emil-design-eng` & Emil Kowalski Philosophy)
@@ -465,6 +486,22 @@ Named `<Transition name="…">` classes, all defined in `main.css`:
 | `list` | Fade + `translateY` + move | `TransitionGroup` item add/remove/reorder |
 
 One-shot entrance utilities: `.enter-rise`, `.enter-fade`, `.enter-pop` (with `--i` for stagger, capped at 9 steps of `34ms`).
+
+### 7.5. Scroll Reveal (`v-reveal`)
+
+Content below the fold arrives through the `v-reveal` directive (`app/plugins/reveal.client.ts`), not through per-page hand-rolled observers. It reuses the `t-rise` motion exactly: `opacity 240ms` + `transform 300ms`, both `var(--ease-out)`, travel `18px`.
+
+| Usage | Effect |
+| :--- | :--- |
+| `v-reveal` | One block reveals as it enters the viewport |
+| `v-reveal.stagger` | Direct children reveal in sequence, `60ms` apart |
+| `v-reveal="{ delay, stagger, distance }"` | Explicit overrides; `stagger` may be any step, `distance` any travel |
+
+- Elements above the fold on first paint are never hidden — the directive only hides what the visitor has not reached yet.
+- Reveal fires once per element. It never re-animates on scroll-back.
+- Server-rendered markup carries no hidden state, so crawlers and no-JS visitors see the full page.
+- Reduced motion collapses the reveal to a `180ms` opacity fade with no travel and no stagger.
+- Storefront marketing and content surfaces use it. Operational backoffice screens do not — they visit their skeletons instead.
 
 
 ---
@@ -747,5 +784,6 @@ Before committing any frontend code or component modification, verify compliance
 - [ ] **Arrow Buttons:** Is every CTA that shows an arrow built with `ArrowFillButton` rather than an arrow icon inside `GooeyButton` or custom markup?
 - [ ] **Contrast:** Does text meet or exceed the 4.5:1 WCAG AA contrast threshold against its background?
 - [ ] **Motion & Feedback:** Are state changes accompanied by crisp, purposeful spring micro-interactions without violating `prefers-reduced-motion`?
+- [ ] **Shining Brand Text:** Is every rendering of the Pizza Pablo wordmark built with `ShiningText` rather than hand-rolled gradient text?
 - [ ] **Empty & Error States:** Are error messages, empty cart states, and loading skeletons accounted for?
 

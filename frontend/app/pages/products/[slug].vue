@@ -256,7 +256,11 @@ useHead(() => ({
               </span>
             </div>
 
-            <div v-if="product.addons.length > 0" class="space-y-3 pt-4 border-t border-[var(--color-border-subtle)]">
+            <div
+              v-if="product.addons.length > 0"
+              v-reveal
+              class="space-y-3 pt-4 border-t border-[var(--color-border-subtle)]"
+            >
               <h2 class="text-sm font-bold text-[var(--color-text-primary)]">
                 افزودنی‌های اختیاری این ردیف
               </h2>

@@ -259,7 +259,7 @@ useHead(() => ({
       </div>
 
       <template v-else>
-        <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 sm:p-8 shadow-[var(--shadow-sm)] space-y-6">
+        <section v-reveal class="rounded-3xl border border-[var(--color-border-subtle)] bg-white p-6 sm:p-8 shadow-[var(--shadow-sm)] space-y-6">
           <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border-subtle)] pb-5">
             <div class="space-y-1">
               <BlurReveal

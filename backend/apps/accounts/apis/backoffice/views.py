@@ -41,7 +41,7 @@ from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework.permissions import AllowAny
 
-from apps.accounts.throttles import StaffLoginThrottle
+from apps.accounts.throttles import StaffLoginIPThrottle, StaffLoginThrottle
 
 
 class CustomerListView(BackofficeAPIView):
@@ -281,7 +281,7 @@ backoffice_csrf_view = ensure_csrf_cookie(BackofficeCSRFView.as_view())
 class StaffLoginView(APIView):
     authentication_classes: list = []
     permission_classes = [AllowAny]
-    throttle_classes = [StaffLoginThrottle]
+    throttle_classes = [StaffLoginThrottle, StaffLoginIPThrottle]
 
     @extend_schema(
         tags=["Backoffice — Auth"],

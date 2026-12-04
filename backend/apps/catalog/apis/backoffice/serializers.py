@@ -5,6 +5,7 @@ from typing import Any
 from rest_framework import serializers
 
 from apps.catalog.models import AddOn, Category, Product, ProductAddOn
+from common.uploads import validate_image_upload
 
 
 # ---------------------------------------------------------------------------
@@ -216,10 +217,7 @@ class ImageUploadSerializer(serializers.Serializer):
     image = serializers.ImageField()
 
     def validate_image(self, value):
-        max_bytes = 10 * 1024 * 1024
-        if value.size > max_bytes:
-            raise serializers.ValidationError("حجم فایل نباید بیش از ۱۰ مگابایت باشد.")
-        return value
+        return validate_image_upload(value)
 
 
 class AddonLinksWriteSerializer(serializers.Serializer):

@@ -17,7 +17,12 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView as _SimpleJWTRefreshView
 
 from apps.accounts import services, selectors, tokens
-from apps.accounts.throttles import OTPRequestThrottle, OTPVerifyThrottle
+from apps.accounts.throttles import (
+    OTPRequestIPThrottle,
+    OTPRequestThrottle,
+    OTPVerifyIPThrottle,
+    OTPVerifyThrottle,
+)
 from common.openapi import pagination_parameters
 from common.serializers import ErrorEnvelopeSerializer
 from common.views import StorefrontAPIView
@@ -43,7 +48,7 @@ from .serializers import (
 
 class OTPRequestView(StorefrontAPIView):
     permission_classes = [AllowAny]
-    throttle_classes = [OTPRequestThrottle]
+    throttle_classes = [OTPRequestThrottle, OTPRequestIPThrottle]
 
     @extend_schema(
         tags=["Storefront — Auth"],
@@ -68,7 +73,7 @@ class OTPRequestView(StorefrontAPIView):
 
 class OTPVerifyView(StorefrontAPIView):
     permission_classes = [AllowAny]
-    throttle_classes = [OTPVerifyThrottle]
+    throttle_classes = [OTPVerifyThrottle, OTPVerifyIPThrottle]
 
     @extend_schema(
         tags=["Storefront — Auth"],

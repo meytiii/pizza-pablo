@@ -98,7 +98,7 @@ class Order(BaseModel):
 
     prep_time_minutes = models.PositiveSmallIntegerField(default=0)
     expected_ready_at = models.DateTimeField(null=True, blank=True, db_index=True)
-    paid_at = models.DateTimeField(null=True, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     notes_to_kitchen = models.TextField(blank=True)
 
@@ -127,7 +127,7 @@ class Order(BaseModel):
 
     refund_card_number = models.CharField(max_length=32, blank=True)
     refund_tracking_code = models.CharField(max_length=64, blank=True)
-    refunded_at = models.DateTimeField(null=True, blank=True)
+    refunded_at = models.DateTimeField(null=True, blank=True, db_index=True)
     refunded_by = models.ForeignKey(
         "accounts.Customer",
         on_delete=models.SET_NULL,
@@ -144,6 +144,10 @@ class Order(BaseModel):
                 condition=models.Q(daily_number__isnull=False),
                 name="unique_order_daily_number_per_date",
             ),
+        ]
+        indexes = [
+            # Order lists and date filters always sort by creation time.
+            models.Index(fields=["-created_at"], name="order_created_at_idx"),
         ]
         verbose_name = "Order"
         verbose_name_plural = "Orders"

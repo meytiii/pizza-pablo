@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from django.utils import timezone
 
 from apps.orders import services as order_services
 from apps.orders.models import Order
 from apps.payments import services as payment_services
 from apps.payments.exceptions import PaymentNotVerifiableError
 from apps.payments.models import Payment
+from apps.payments.selectors import list_payments_needing_reverify
 from common.exceptions import ValidationError
 
 
@@ -116,3 +119,29 @@ class TestStart:
         product.save()
         with pytest.raises(ValidationError):
             payment_services.start_payment_for_order(order=pending_order)
+
+
+class TestReverifyScope:
+    """The beat task must stop retrying payments of dead orders."""
+
+    def _age(self, payment: Payment) -> None:
+        Payment.objects.filter(pk=payment.pk).update(
+            created_at=timezone.now() - timedelta(minutes=10)
+        )
+
+    def test_old_pending_payment_of_live_order_is_reverified(
+        self, db, pending_payment
+    ):
+        self._age(pending_payment)
+
+        assert list(list_payments_needing_reverify()) == [pending_payment]
+
+    def test_canceled_order_payment_is_not_reverified(
+        self, db, pending_payment
+    ):
+        self._age(pending_payment)
+        Order.objects.filter(pk=pending_payment.order_id).update(
+            status=Order.Status.CANCELED
+        )
+
+        assert list(list_payments_needing_reverify()) == []

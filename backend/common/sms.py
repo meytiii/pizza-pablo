@@ -11,23 +11,44 @@ logger = logging.getLogger(__name__)
 
 SMS_IR_BULK_URL = "https://api.sms.ir/v1/send/bulk"
 
+#: Outbound socket timeout in seconds. A slow provider must never pin a worker.
+SMS_IR_TIMEOUT_SECONDS = 10
+
+#: Bounded retry policy shared by the Celery SMS tasks.
+SMS_MAX_RETRIES = 3
+SMS_RETRY_BASE_SECONDS = 5
+SMS_RETRY_MAX_SECONDS = 60
+
+
+class SmsTransientError(Exception):
+    """A delivery failure that is safe to retry (network / 5xx / 429)."""
+
+
+def sms_retry_countdown(retries: int) -> int:
+    """Exponential backoff (5s, 10s, 20s...) capped at the maximum."""
+    return min(SMS_RETRY_BASE_SECONDS * (2 ** max(retries, 0)), SMS_RETRY_MAX_SECONDS)
+
 
 def send_sms(*, phone: str, message: str) -> bool:
     """
     Send a single SMS via sms.ir bulk endpoint.
 
     Returns True if the SMS was accepted by the provider (or, in development
-    when credentials are absent, if the message was logged instead).
+    when credentials are absent, if the message was logged instead). Returns
+    False for permanent rejections (4xx payload errors, provider refusal),
+    which must NOT be retried. Raises ``SmsTransientError`` for network
+    failures, timeouts, HTTP 429 and 5xx responses, which are safe to retry.
     """
     api_key = getattr(settings, "SMS_IR_API_KEY", "") or ""
     sender = getattr(settings, "SMS_IR_SENDER", "") or ""
 
     if not api_key or not sender:
+        # Never log the body: OTP messages contain a live verification code.
         logger.warning(
             "SMS_IR credentials are missing; message logged instead. "
-            "phone=%s message=%r",
+            "phone=%s message_length=%s",
             phone,
-            message,
+            len(message),
         )
         return True
 
@@ -50,7 +71,9 @@ def send_sms(*, phone: str, message: str) -> bool:
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(
+            request, timeout=SMS_IR_TIMEOUT_SECONDS
+        ) as response:
             body = response.read().decode("utf-8")
             data = json.loads(body)
             if data.get("status") == 1:
@@ -58,13 +81,25 @@ def send_sms(*, phone: str, message: str) -> bool:
             logger.error("sms.ir rejected SMS: %s", body)
             return False
     except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="ignore")
         logger.error(
             "sms.ir returned HTTP %s for phone=%s: %s",
             exc.code,
             phone,
-            exc.read().decode("utf-8", errors="ignore"),
+            body,
         )
+        # 429 and 5xx are transient; other 4xx mean the payload is invalid.
+        if exc.code == 429 or 500 <= exc.code < 600:
+            raise SmsTransientError(
+                f"sms.ir transient HTTP error {exc.code}"
+            ) from exc
         return False
-    except Exception:  # noqa: BLE001
-        logger.exception("Failed to send SMS via sms.ir for phone=%s", phone)
-        return False
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        logger.warning(
+            "sms.ir network failure for phone=%s: %s", phone, exc
+        )
+        raise SmsTransientError("sms.ir network failure") from exc
+    except ValueError as exc:
+        # Non-JSON body: provider/proxy misbehaviour is worth another attempt.
+        logger.error("sms.ir returned a non-JSON response for phone=%s", phone)
+        raise SmsTransientError("sms.ir invalid response") from exc

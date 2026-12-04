@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from apps.cms.constants import ALLOWED_SITE_SECTION_KEYS
 from apps.cms.models import MediaAsset, RestaurantSettings, SiteSection
+from common.uploads import validate_image_upload
 
 
 class RestaurantSettingsSerializer(serializers.ModelSerializer):
@@ -81,10 +82,7 @@ class MediaAssetSerializer(serializers.ModelSerializer):
         read_only_fields = ("webp_file", "created_at")
 
     def validate_file(self, value: Any) -> Any:
-        max_bytes = 10 * 1024 * 1024
-        if value.size > max_bytes:
-            raise serializers.ValidationError("حجم فایل نباید بیش از ۱۰ مگابایت باشد.")
-        return value
+        return validate_image_upload(value)
 
     def validate_kind(self, value: str) -> str:
         if value not in dict(MediaAsset._meta.get_field("kind").choices):

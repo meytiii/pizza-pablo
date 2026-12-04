@@ -192,8 +192,11 @@ REST_FRAMEWORK = {
 
     "DEFAULT_THROTTLE_RATES": {
         "otp_request": "5/hour",
+        "otp_request_ip": "30/hour",
         "otp_verify": "10/hour",
+        "otp_verify_ip": "60/hour",
         "staff_login": "10/hour",
+        "staff_login_ip": "30/hour",
         "catalog_search": "120/min",
         "catalog_suggest": "120/min",
     },

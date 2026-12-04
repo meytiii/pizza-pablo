@@ -45,7 +45,12 @@ def list_order_payments_backoffice(order_id: int) -> QuerySet[Payment]:
 
 
 def list_payments_needing_reverify() -> QuerySet[Payment]:
-    """Payments that are old enough and still PENDING (network failure mid-verify)."""
+    """Payments that are old enough and still PENDING (network failure mid-verify).
+
+    Only payments of orders that can still be paid are returned. Without this
+    scope the beat task would keep re-verifying payments whose order was
+    already auto-canceled after the payment deadline, forever.
+    """
     from datetime import timedelta
 
     from django.utils import timezone
@@ -54,4 +59,5 @@ def list_payments_needing_reverify() -> QuerySet[Payment]:
     return Payment.objects.filter(
         status=Payment.Status.PENDING,
         created_at__lt=cutoff,
+        order__status=Order.Status.PENDING_PAYMENT,
     )

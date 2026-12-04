@@ -233,15 +233,33 @@ param (would need a backend change).
 `catalog.vue:234-250`). No visual change is required — the form keeps its file input — but the
 transport must become `FormData`, and product/category images need a **second call** after save.
 
-**C7. `PATCH /backoffice/staff/{id}/` returns `StaffProfile` without `is_active` / `is_blocked`.**
-`GET /staff/` returns `StaffList` which has both. `staff.vue:264-270` renders blocked/inactive pills
-from those fields. If the row is replaced with the PATCH response, the pills lose their data.
-Workaround without a backend change: re-fetch the list after a PATCH. **No UX change needed.**
+**C7. Media `file`/`webp_file` are relative URLs, not bare paths.**
+`MediaAsset.file` is an `ImageField`, so DRF serializes it as `MEDIA_URL + path` → `/media/cms/…`.
+The mock returns a base64 data URL in the same field, which the UI renders directly as `src`.
+Against the real API that `src` resolves against the Nuxt origin (`:3000`), not the API origin, and
+404s. The storefront's public endpoint (`MediaAssetPublic.url`) has the same shape.
+**Frontend-side adaptation** — resolve media URLs against the API origin in the adapter layer. No
+backend change, no UI change.
 
-**C8. Media `file`/`webp_file` are stored paths, not absolute URLs.**
-`MediaAsset` returns `file` and `webp_file`; `MediaAssetPublic` returns a single `url`. The
-storefront must use the public endpoint; the backoffice must prefix `MEDIA_URL` (or whatever the
-serializer returns — needs checking against a running instance).
+> Correction: an earlier draft of this file listed `PATCH /backoffice/staff/{id}/` as returning a
+> profile without `is_active`/`is_blocked`. That was wrong — the view returns `StaffListSerializer`
+> (`apps/accounts/apis/backoffice/staff_views.py:109`), and the schema agrees (`StaffList`). No
+> conflict exists there.
+
+### 4.4 Who fixes what
+
+| # | Conflict | Fixable on | Owner | Cost |
+|---|---|---|---|---|
+| C1 | payment status lacks `order_id` | Both. Backend: add `order_id` to `PaymentPublicSerializer` — `Payment.order` FK already exists. Frontend: the mock provider can carry `order_id` in the redirect, which works today but breaks at the real-gateway switch. | **Backend** for the durable fix | 1 field |
+| C2 | storefront profile lacks `is_staff` / `is_superuser` | Backend only. `Customer` inherits `PermissionsMixin` and defines `is_staff` (`apps/accounts/models.py:73`); the serializer just omits them. Frontend alternative is to delete the staff-panel shortcut. | **Backend** | 2 fields |
+| C3 | `OrderRead` lacks refund fields | Backend only. `refund_card_number`, `refund_tracking_code`, `refunded_at` all exist on `Order` (`apps/orders/models.py:128-130`). Frontend alternative is to delete two display lines. | **Backend** | 3 fields |
+| C4 | OTP `dev_code` | Frontend only — it is the OTP exception. The mock provider supplies the code; the UI must hide the hint when the flag is off. | **Frontend** | — |
+| C5 | SSE is JWT-authenticated, `EventSource` cannot send the header | Frontend (poll every 12 s — already implemented) or backend (accept a token query param). | **Frontend** now; backend only if push is wanted later | — |
+| C6 | uploads are multipart, UI builds base64 | Frontend only. The backend contract is correct. | **Frontend** | — |
+| C7 | media fields are relative `/media/…` URLs | Frontend only. Resolve against the API origin in the adapter layer. | **Frontend** | — |
+
+C1–C3 are all *additive read-serializer fields*. No model change, no migration, no behaviour change,
+and they cannot break an existing consumer — the safest category of backend change there is.
 
 ---
 

@@ -25,6 +25,12 @@ export function usePersian() {
     return `${formatNumber(amount)} تومان`
   }
 
+  const formatSignedToman = (amount: number | undefined | null): string => {
+    if (amount === undefined || amount === null) return formatToman(amount)
+    if (amount < 0) return `${formatToman(Math.abs(amount))} (زیان)`
+    return formatToman(amount)
+  }
+
   const formatTime = (isoOrTime: string | undefined | null): string => {
     if (!isoOrTime) return ''
     if (/^\d{2}:\d{2}(:\d{2})?$/.test(isoOrTime)) {
@@ -66,6 +72,7 @@ export function usePersian() {
     toEnglishDigits,
     formatNumber,
     formatToman,
+    formatSignedToman,
     formatTime,
     formatDateTime,
     formatCountdown,

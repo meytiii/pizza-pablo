@@ -7,10 +7,14 @@ import type {
   AuditLogListParams,
   CancellationStatusInfo,
   CancellationStatusState,
+  CashShiftAdmin,
+  CashShiftListParams,
   CategoryAdmin,
   CategoryPublic,
   CategoryWritePayload,
   ChangePasswordPayload,
+  CollectedBreakdown,
+  CurrentCashShiftResponse,
   Customer360Detail,
   CustomerAddress,
   CustomerAddressPayload,
@@ -26,8 +30,17 @@ import type {
   CustomerRewardStorefront,
   CustomerUpdatePayload,
   CustomerReceiptItem,
+  CsvExportFile,
+  DailyReconciliationResponse,
   DailyTrendStat,
   DeliveryType,
+  ExpenseAdmin,
+  ExpenseCategory,
+  ExpenseCategoryTotal,
+  ExpenseListParams,
+  ExpenseListResponse,
+  ExpenseWritePayload,
+  ExpensesByCategory,
   FavoriteProductResponse,
   KitchenTicketItem,
   LeastSellingProductStat,
@@ -59,6 +72,8 @@ import type {
   PaginatedResponse,
   PaymentBackoffice,
   PaymentMethod,
+  PaymentMethodBreakdown,
+  PaymentMethodTotal,
   PaymentPublic,
   PaymentStartResponse,
   PeakHourStat,
@@ -75,14 +90,21 @@ import type {
   ProductSummaryPublic,
   ProductWritePayload,
   PosOrderCreatePayload,
+  ProfitLossResponse,
+  ProfitLossSeriesParams,
+  ProfitLossSeriesPoint,
+  ProfitLossSeriesResponse,
+  ProfitLossSeriesSummary,
   PromoCodeAdmin,
   PromoCodeWritePayload,
+  ReconciliationOrderRow,
   RecordRefundPayload,
   ReorderAddOn,
   ReorderItem,
   ReorderResponse,
   RestaurantSettings,
   RestaurantStatus,
+  RevenueBreakdown,
   RewardAssignPayload,
   RewardAssignResponse,
   RewardState,
@@ -90,6 +112,8 @@ import type {
   RewardTemplateWritePayload,
   SalesAnalyticsParams,
   SalesAnalyticsResponse,
+  ShiftClosePayload,
+  ShiftOpenPayload,
   SiteSectionKey,
   SiteSectionsMap,
   StaffCreatePayload,
@@ -121,9 +145,11 @@ import {
 } from './mockDatabase'
 import {
   resolveProductAddons,
+  type MockCashShiftRow,
   type MockCustomerRecord,
   type MockCustomerRewardRow,
   type MockDatabaseState,
+  type MockExpenseRow,
   type MockNotificationRow,
   type MockOrderRecord,
   type MockRewardTemplateRow,
@@ -137,6 +163,13 @@ import {
   normalizeSearchQuery,
   suggestCorrectedTerm,
 } from './searchEngine'
+import {
+  DELIVERY_TYPE_LABELS,
+  ORDER_STATUS_LABELS,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
+} from '~/utils/orderLabels'
+import { EXPENSE_CATEGORY_LABELS } from '~/utils/financeLabels'
 
 const ORDER_STREAM_CHANNEL = 'pizza_pablo_order_events'
 const orderStreamListeners = new Set<(event: OrderStreamEvent) => void>()
@@ -1452,6 +1485,333 @@ function evaluatePromoCode(
   }
   const discountAmount = Math.max(0, Math.min(discount, subtotal))
   return { promo, discountAmount }
+}
+
+const PAYMENT_METHODS: PaymentMethod[] = ['ONLINE', 'CASH', 'CARD_POS']
+
+const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'INGREDIENTS',
+  'SALARIES',
+  'DELIVERY',
+  'RENT_UTILITIES',
+  'OTHER',
+]
+
+const REPORTING_PAYMENT_STATUSES: PaymentStatus[] = ['PAID', 'AWAITING_REFUND', 'REFUNDED']
+
+function todayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function shiftIsoDate(isoDate: string, deltaDays: number): string {
+  const dt = new Date(`${isoDate}T00:00:00Z`)
+  dt.setUTCDate(dt.getUTCDate() + deltaDays)
+  return dt.toISOString().slice(0, 10)
+}
+
+function monthStartOf(isoDate: string): string {
+  return `${isoDate.slice(0, 7)}-01`
+}
+
+function shiftMonthStart(monthStart: string, deltaMonths: number): string {
+  const index =
+    Number(monthStart.slice(0, 4)) * 12 + Number(monthStart.slice(5, 7)) - 1 + deltaMonths
+  const year = Math.floor(index / 12)
+  const month = (index % 12) + 1
+  return `${year}-${String(month).padStart(2, '0')}-01`
+}
+
+function monthEndOf(monthStart: string): string {
+  return shiftIsoDate(shiftMonthStart(monthStart, 1), -1)
+}
+
+function resolveReportRange(
+  period: AnalyticsPeriod,
+  rawFrom?: string,
+  rawTo?: string
+): { dateFrom: string; dateTo: string } {
+  const today = todayIsoDate()
+  if (period === 'custom' || rawFrom || rawTo) {
+    if (!rawFrom || !rawTo) {
+      throw new MockApiError(
+        422,
+        'INVALID_DATE_RANGE',
+        'برای بازه دلخواه، تاریخ شروع و پایان الزامی است.'
+      )
+    }
+    if (rawFrom > rawTo) {
+      throw new MockApiError(
+        422,
+        'INVALID_DATE_RANGE',
+        'تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.'
+      )
+    }
+    return { dateFrom: rawFrom, dateTo: rawTo }
+  }
+  if (period === '7d') {
+    return { dateFrom: shiftIsoDate(today, -6), dateTo: today }
+  }
+  if (period === '30d') {
+    return { dateFrom: shiftIsoDate(today, -29), dateTo: today }
+  }
+  return { dateFrom: today, dateTo: today }
+}
+
+function emptyPaymentMethodBreakdown(): PaymentMethodBreakdown {
+  const breakdown = {} as PaymentMethodBreakdown
+  for (const method of PAYMENT_METHODS) {
+    breakdown[method] = { count: 0, amount: 0 }
+  }
+  return breakdown
+}
+
+function emptyExpensesByCategory(): ExpensesByCategory {
+  const breakdown = {} as ExpensesByCategory
+  for (const category of EXPENSE_CATEGORIES) {
+    breakdown[category] = { count: 0, amount: 0 }
+  }
+  return breakdown
+}
+
+function emptyRevenueBreakdown(): RevenueBreakdown {
+  return {
+    subtotal: 0,
+    delivery_fees: 0,
+    packaging_fees: 0,
+    promo_discounts: 0,
+    reward_discounts: 0,
+  }
+}
+
+function paymentMethodBreakdownOf(orders: MockOrderRecord[]): PaymentMethodBreakdown {
+  const breakdown = emptyPaymentMethodBreakdown()
+  for (const order of orders) {
+    const bucket: PaymentMethodTotal | undefined = breakdown[order.payment_method]
+    if (!bucket) continue
+    bucket.count += 1
+    bucket.amount += order.total_amount
+  }
+  return breakdown
+}
+
+function liveExpenses(db: MockDatabaseState): MockExpenseRow[] {
+  return db.expenses.filter(row => row.deleted_at === null)
+}
+
+function toExpenseAdmin(db: MockDatabaseState, row: MockExpenseRow): ExpenseAdmin {
+  const recorder =
+    row.recorded_by_id === null
+      ? null
+      : db.customers.find(c => c.id === row.recorded_by_id) ?? null
+  return {
+    id: row.id,
+    title: row.title,
+    category: row.category,
+    amount: row.amount,
+    expense_date: row.expense_date,
+    notes: row.notes,
+    recorded_by_phone: recorder?.phone ?? null,
+    recorded_by_name: recorder?.full_name ?? null,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  }
+}
+
+function toReconciliationRow(order: MockOrderRecord): ReconciliationOrderRow {
+  return {
+    id: order.id,
+    daily_number: order.daily_number,
+    customer_phone: orderCustomerPhone(order),
+    total_amount: order.total_amount,
+    status: order.status,
+    payment_status: order.payment_status,
+    refund_card_number: order.refund_card_number,
+    refund_tracking_code: order.refund_tracking_code,
+    refunded_by_phone: order.refunded_by_phone,
+    refunded_at: order.refunded_at,
+    canceled_at: order.canceled_at,
+  }
+}
+
+function toCashShiftAdmin(db: MockDatabaseState, row: MockCashShiftRow): CashShiftAdmin {
+  const opener = db.customers.find(c => c.id === row.opened_by_id)
+  const closer =
+    row.closed_by_id === null
+      ? null
+      : db.customers.find(c => c.id === row.closed_by_id) ?? null
+  return {
+    id: row.id,
+    status: row.status,
+    opened_by_phone: opener?.phone ?? '',
+    opened_by_name: opener?.full_name ?? '',
+    closed_by_phone: closer?.phone ?? null,
+    closed_by_name: closer?.full_name ?? null,
+    opened_at: row.opened_at,
+    closed_at: row.closed_at,
+    opening_float: row.opening_float,
+    expected_cash: row.expected_cash,
+    expected_card_pos: row.expected_card_pos,
+    online_sales_total: row.online_sales_total,
+    actual_cash_counted: row.actual_cash_counted,
+    actual_card_pos_counted: row.actual_card_pos_counted,
+    cash_discrepancy: row.cash_discrepancy,
+    card_pos_discrepancy: row.card_pos_discrepancy,
+    closing_notes: row.closing_notes,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  }
+}
+
+function shiftSalesTotals(
+  db: MockDatabaseState,
+  openedAt: string,
+  closedAt: string
+): { cash: number; card_pos: number; online: number; paid_orders_count: number } {
+  const windowOrders = db.orders.filter(
+    order =>
+      order.paid_at !== null &&
+      order.paid_at >= openedAt &&
+      order.paid_at <= closedAt &&
+      REPORTING_PAYMENT_STATUSES.includes(order.payment_status)
+  )
+  let cash = 0
+  let cardPos = 0
+  let online = 0
+  for (const order of windowOrders) {
+    if (order.payment_method === 'CASH') cash += order.total_amount
+    else if (order.payment_method === 'CARD_POS') cardPos += order.total_amount
+    else online += order.total_amount
+  }
+  return {
+    cash,
+    card_pos: cardPos,
+    online,
+    paid_orders_count: windowOrders.length,
+  }
+}
+
+function csvCell(value: string | number | null | undefined): string {
+  const raw = value === null || value === undefined ? '' : String(value)
+  if (/[",\n\r]/.test(raw)) {
+    return `"${raw.replace(/"/g, '""')}"`
+  }
+  return raw
+}
+
+function renderCsv(headers: string[], rows: Array<Array<string | number | null | undefined>>): string {
+  const lines = [headers.map(csvCell).join(',')]
+  for (const row of rows) {
+    lines.push(row.map(csvCell).join(','))
+  }
+  return `\uFEFF${lines.join('\r\n')}\r\n`
+}
+
+function csvTimestamp(iso: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+interface RangeRevenueTotals {
+  gross: number
+  ordersCount: number
+  breakdown: RevenueBreakdown
+  byMethod: PaymentMethodBreakdown
+}
+
+function computeRangeRevenue(
+  db: MockDatabaseState,
+  dateFrom: string,
+  dateTo: string
+): RangeRevenueTotals {
+  const orders = db.orders.filter(order => {
+    if (!order.paid_at) return false
+    const day = order.paid_at.slice(0, 10)
+    return day >= dateFrom && day <= dateTo
+  })
+  const breakdown = emptyRevenueBreakdown()
+  let gross = 0
+  for (const order of orders) {
+    gross += order.total_amount
+    breakdown.subtotal += order.subtotal
+    breakdown.delivery_fees += order.delivery_fee
+    breakdown.packaging_fees += order.packaging_fee ?? 0
+    breakdown.promo_discounts += order.discount_amount ?? 0
+    breakdown.reward_discounts += order.reward_discount_amount ?? 0
+  }
+  return {
+    gross,
+    ordersCount: orders.length,
+    breakdown,
+    byMethod: paymentMethodBreakdownOf(orders),
+  }
+}
+
+function computeRangeRefunds(
+  db: MockDatabaseState,
+  dateFrom: string,
+  dateTo: string
+): { count: number; amount: number } {
+  const refunded = db.orders.filter(order => {
+    if (!order.refunded_at) return false
+    const day = order.refunded_at.slice(0, 10)
+    return day >= dateFrom && day <= dateTo
+  })
+  return {
+    count: refunded.length,
+    amount: refunded.reduce((sum, order) => sum + order.total_amount, 0),
+  }
+}
+
+interface RangeExpenseTotals {
+  total: number
+  count: number
+  byCategory: ExpensesByCategory
+}
+
+function computeRangeExpenses(
+  db: MockDatabaseState,
+  dateFrom: string,
+  dateTo: string
+): RangeExpenseTotals {
+  const rows = liveExpenses(db).filter(
+    row => row.expense_date >= dateFrom && row.expense_date <= dateTo
+  )
+  const byCategory = emptyExpensesByCategory()
+  let total = 0
+  for (const row of rows) {
+    total += row.amount
+    const bucket: ExpenseCategoryTotal | undefined = byCategory[row.category]
+    if (!bucket) continue
+    bucket.count += 1
+    bucket.amount += row.amount
+  }
+  return { total, count: rows.length, byCategory }
+}
+
+function summarizeSeriesBuckets(
+  points: ProfitLossSeriesPoint[]
+): ProfitLossSeriesSummary {
+  return points.reduce<ProfitLossSeriesSummary>(
+    (summary, point) => ({
+      gross_revenue: summary.gross_revenue + point.gross_revenue,
+      refunded_amount: summary.refunded_amount + point.refunded_amount,
+      net_revenue: summary.net_revenue + point.net_revenue,
+      total_expenses: summary.total_expenses + point.total_expenses,
+      net_profit: summary.net_profit + point.net_profit,
+      orders_count: summary.orders_count + point.orders_count,
+    }),
+    {
+      gross_revenue: 0,
+      refunded_amount: 0,
+      net_revenue: 0,
+      total_expenses: 0,
+      net_profit: 0,
+      orders_count: 0,
+    }
+  )
 }
 
 export const storefrontApi = {
@@ -3700,7 +4060,7 @@ export const backofficeApi = {
 
     async createCategory(payload: CategoryWritePayload): Promise<CategoryAdmin> {
       await delayMock(90)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession()
       if (db.categories.some(c => c.slug === payload.slug)) {
         throw new MockApiError(422, 'SLUG_ALREADY_EXISTS', 'این نامک (slug) قبلاً ثبت شده است.')
       }
@@ -3718,15 +4078,34 @@ export const backofficeApi = {
         updated_at: nowIso,
       }
       db.categories.push(created)
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'CATEGORY_CREATED',
+        targetType: 'Category',
+        targetId: created.id,
+        summary: `ایجاد دسته‌بندی «${created.name}»`,
+        changes: {
+          name: created.name,
+          slug: created.slug,
+          is_active: created.is_active,
+        },
+      })
       writeMockDb(db)
       return structuredClone(created)
     },
 
     async updateCategory(id: number, payload: Partial<CategoryWritePayload>): Promise<CategoryAdmin> {
       await delayMock(90)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession()
       const cat = db.categories.find(c => c.id === id)
       if (!cat) throw new MockApiError(404, 'CATEGORY_NOT_FOUND', 'دسته‌بندی یافت نشد.')
+      const before = {
+        name: cat.name,
+        slug: cat.slug,
+        description: cat.description,
+        display_order: cat.display_order,
+        is_active: cat.is_active,
+      }
       if (payload.name !== undefined) cat.name = payload.name.trim()
       if (payload.slug !== undefined) {
         if (db.categories.some(c => c.slug === payload.slug && c.id !== id)) {
@@ -3744,19 +4123,53 @@ export const backofficeApi = {
           p.category = structuredClone(cat)
         }
       }
+
+      const changes: Record<string, { old: unknown; new: unknown }> = {}
+      if (before.name !== cat.name) changes.name = { old: before.name, new: cat.name }
+      if (before.slug !== cat.slug) changes.slug = { old: before.slug, new: cat.slug }
+      if (before.description !== cat.description) {
+        changes.description = { old: before.description, new: cat.description }
+      }
+      if (before.display_order !== cat.display_order) {
+        changes.display_order = { old: before.display_order, new: cat.display_order }
+      }
+      if (before.is_active !== cat.is_active) {
+        changes.is_active = { old: before.is_active, new: cat.is_active }
+      }
+      if (Object.keys(changes).length > 0) {
+        recordMockAuditLog(db, {
+          actor: staff,
+          action: 'CATEGORY_UPDATED',
+          targetType: 'Category',
+          targetId: cat.id,
+          summary: `ویرایش دسته‌بندی «${cat.name}»`,
+          changes,
+        })
+      }
       writeMockDb(db)
       return structuredClone(cat)
     },
 
     async deleteCategory(id: number): Promise<void> {
       await delayMock(70)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession()
       if (db.products.some(p => p.category.id === id)) {
         throw new MockApiError(422, 'CATEGORY_HAS_PRODUCTS', 'این دسته‌بندی دارای محصول فعال است و قابل حذف نیست.')
       }
       const idx = db.categories.findIndex(c => c.id === id)
       if (idx === -1) throw new MockApiError(404, 'CATEGORY_NOT_FOUND', 'دسته‌بندی یافت نشد.')
+      const removed = db.categories[idx]
       db.categories.splice(idx, 1)
+      if (removed) {
+        recordMockAuditLog(db, {
+          actor: staff,
+          action: 'CATEGORY_DELETED',
+          targetType: 'Category',
+          targetId: removed.id,
+          summary: `حذف دسته‌بندی «${removed.name}»`,
+          changes: { deleted: { old: false, new: true } },
+        })
+      }
       writeMockDb(db)
     },
 
@@ -3771,7 +4184,7 @@ export const backofficeApi = {
 
     async createAddOn(payload: AddOnWritePayload): Promise<AddOnAdmin> {
       await delayMock(80)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession()
       const nowIso = new Date().toISOString()
       const created: AddOnAdmin = {
         id: db.nextIds.addon++,
@@ -3782,30 +4195,75 @@ export const backofficeApi = {
         updated_at: nowIso,
       }
       db.addons.push(created)
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'ADDON_CREATED',
+        targetType: 'AddOn',
+        targetId: created.id,
+        summary: `ایجاد افزودنی «${created.name}»`,
+        changes: {
+          name: created.name,
+          price: created.price,
+          is_available: created.is_available,
+        },
+      })
       writeMockDb(db)
       return structuredClone(created)
     },
 
     async updateAddOn(id: number, payload: Partial<AddOnWritePayload>): Promise<AddOnAdmin> {
       await delayMock(80)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession()
       const addon = db.addons.find(a => a.id === id)
       if (!addon) throw new MockApiError(404, 'ADDON_NOT_FOUND', 'افزودنی یافت نشد.')
+      const before = {
+        name: addon.name,
+        price: addon.price,
+        is_available: addon.is_available,
+      }
       if (payload.name !== undefined) addon.name = payload.name.trim()
       if (payload.price !== undefined) addon.price = Math.max(0, Math.round(payload.price))
       if (payload.is_available !== undefined) addon.is_available = payload.is_available
       addon.updated_at = new Date().toISOString()
+
+      const changes: Record<string, { old: unknown; new: unknown }> = {}
+      if (before.name !== addon.name) changes.name = { old: before.name, new: addon.name }
+      if (before.price !== addon.price) changes.price = { old: before.price, new: addon.price }
+      if (before.is_available !== addon.is_available) {
+        changes.is_available = { old: before.is_available, new: addon.is_available }
+      }
+      if (Object.keys(changes).length > 0) {
+        recordMockAuditLog(db, {
+          actor: staff,
+          action: 'ADDON_UPDATED',
+          targetType: 'AddOn',
+          targetId: addon.id,
+          summary: `ویرایش افزودنی «${addon.name}»`,
+          changes,
+        })
+      }
       writeMockDb(db)
       return structuredClone(addon)
     },
 
     async deleteAddOn(id: number): Promise<void> {
       await delayMock(70)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession()
       const idx = db.addons.findIndex(a => a.id === id)
       if (idx === -1) throw new MockApiError(404, 'ADDON_NOT_FOUND', 'افزودنی یافت نشد.')
+      const removed = db.addons[idx]
       db.addons.splice(idx, 1)
       db.productAddons = db.productAddons.filter(link => link.addon_id !== id)
+      if (removed) {
+        recordMockAuditLog(db, {
+          actor: staff,
+          action: 'ADDON_DELETED',
+          targetType: 'AddOn',
+          targetId: removed.id,
+          summary: `حذف افزودنی «${removed.name}»`,
+          changes: { deleted: { old: false, new: true } },
+        })
+      }
       writeMockDb(db)
     },
 
@@ -4036,7 +4494,7 @@ export const backofficeApi = {
       alt_text?: string
     }): Promise<MediaAssetAdmin> {
       await delayMock(100)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession()
       const created: MediaAssetAdmin = {
         id: db.nextIds.media++,
         kind: payload.kind,
@@ -4047,6 +4505,14 @@ export const backofficeApi = {
         created_at: new Date().toISOString(),
       }
       db.mediaAssets.unshift(created)
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'MEDIA_ASSET_CREATED',
+        targetType: 'MediaAsset',
+        targetId: created.id,
+        summary: `بارگذاری رسانه «${created.title || created.kind}»`,
+        changes: { kind: created.kind, title: created.title, alt_text: created.alt_text },
+      })
       writeMockDb(db)
       return structuredClone(created)
     },
@@ -4056,21 +4522,49 @@ export const backofficeApi = {
       payload: { title?: string; alt_text?: string }
     ): Promise<MediaAssetAdmin> {
       await delayMock(70)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession()
       const asset = db.mediaAssets.find(m => m.id === id)
       if (!asset) throw new MockApiError(404, 'MEDIA_NOT_FOUND', 'فایل رسانه‌ای یافت نشد.')
+      const before = { title: asset.title, alt_text: asset.alt_text }
       if (payload.title !== undefined) asset.title = payload.title.trim()
       if (payload.alt_text !== undefined) asset.alt_text = payload.alt_text.trim()
+
+      const changes: Record<string, { old: unknown; new: unknown }> = {}
+      if (before.title !== asset.title) changes.title = { old: before.title, new: asset.title }
+      if (before.alt_text !== asset.alt_text) {
+        changes.alt_text = { old: before.alt_text, new: asset.alt_text }
+      }
+      if (Object.keys(changes).length > 0) {
+        recordMockAuditLog(db, {
+          actor: staff,
+          action: 'MEDIA_ASSET_UPDATED',
+          targetType: 'MediaAsset',
+          targetId: asset.id,
+          summary: `ویرایش رسانه «${asset.title || asset.kind}»`,
+          changes,
+        })
+      }
       writeMockDb(db)
       return structuredClone(asset)
     },
 
     async deleteMediaAsset(id: number): Promise<void> {
       await delayMock(60)
-      const { db } = requireStaffSession()
+      const { db, staff } = requireStaffSession()
       const idx = db.mediaAssets.findIndex(m => m.id === id)
       if (idx === -1) return
+      const removed = db.mediaAssets[idx]
       db.mediaAssets.splice(idx, 1)
+      if (removed) {
+        recordMockAuditLog(db, {
+          actor: staff,
+          action: 'MEDIA_ASSET_DELETED',
+          targetType: 'MediaAsset',
+          targetId: removed.id,
+          summary: `حذف رسانه «${removed.title || removed.kind}»`,
+          changes: { deleted: { old: false, new: true } },
+        })
+      }
       writeMockDb(db)
     },
   },
@@ -4231,37 +4725,11 @@ export const backofficeApi = {
       await delayMock(80)
       const { db } = requireStaffSession('MANAGER')
       const period: AnalyticsPeriod = params.period ?? '7d'
-      const todayStr = new Date().toISOString().slice(0, 10)
-      const addDays = (isoDate: string, delta: number): string => {
-        const dt = new Date(`${isoDate}T00:00:00Z`)
-        dt.setUTCDate(dt.getUTCDate() + delta)
-        return dt.toISOString().slice(0, 10)
-      }
-
-      let dateFrom = todayStr
-      let dateTo = todayStr
-      if (period === 'custom' || params.date_from || params.date_to) {
-        if (!params.date_from || !params.date_to) {
-          throw new MockApiError(
-            422,
-            'INVALID_DATE_RANGE',
-            'برای بازه دلخواه، تاریخ شروع و پایان الزامی است.'
-          )
-        }
-        if (params.date_from > params.date_to) {
-          throw new MockApiError(
-            422,
-            'INVALID_DATE_RANGE',
-            'تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.'
-          )
-        }
-        dateFrom = params.date_from
-        dateTo = params.date_to
-      } else if (period === '7d') {
-        dateFrom = addDays(todayStr, -6)
-      } else if (period === '30d') {
-        dateFrom = addDays(todayStr, -29)
-      }
+      const { dateFrom, dateTo } = resolveReportRange(
+        period,
+        params.date_from,
+        params.date_to
+      )
 
       const reportingStatuses = new Set(['PAID', 'AWAITING_REFUND', 'REFUNDED'])
       const nonRefundedStatuses = new Set(['PAID', 'AWAITING_REFUND'])
@@ -4361,7 +4829,7 @@ export const backofficeApi = {
           order_count: row?.order_count ?? 0,
           revenue: row?.revenue ?? 0,
         })
-        cursor = addDays(cursor, 1)
+        cursor = shiftIsoDate(cursor, 1)
       }
 
       return {
@@ -4382,6 +4850,669 @@ export const backofficeApi = {
         peak_hours: peakHours,
         daily_trend: dailyTrend,
       }
+    },
+  },
+
+  expenses: {
+    async list(params: ExpenseListParams = {}): Promise<ExpenseListResponse> {
+      await delayMock(70)
+      const { db } = requireStaffSession('MANAGER')
+      if (params.category && !EXPENSE_CATEGORIES.includes(params.category)) {
+        throw new MockApiError(400, 'VALIDATION_ERROR', 'دسته‌بندی هزینه نامعتبر است.', {
+          category: params.category,
+        })
+      }
+      const search = (params.search ?? '').trim().toLowerCase()
+      const rows = liveExpenses(db)
+        .filter(row => {
+          if (params.category && row.category !== params.category) return false
+          if (params.date_from && row.expense_date < params.date_from) return false
+          if (params.date_to && row.expense_date > params.date_to) return false
+          if (search) {
+            const haystack = `${row.title} ${row.notes}`.toLowerCase()
+            if (!haystack.includes(search)) return false
+          }
+          return true
+        })
+        .sort(
+          (a, b) =>
+            b.expense_date.localeCompare(a.expense_date) ||
+            b.created_at.localeCompare(a.created_at) ||
+            b.id - a.id
+        )
+      const page = paginateSlice(rows, params.limit ?? 20, params.offset ?? 0)
+      return {
+        ...page,
+        results: page.results.map(row => toExpenseAdmin(db, row)),
+        total_filtered_amount: rows.reduce((sum, row) => sum + row.amount, 0),
+      }
+    },
+
+    async get(id: number): Promise<ExpenseAdmin> {
+      await delayMock(50)
+      const { db } = requireStaffSession('MANAGER')
+      const row = liveExpenses(db).find(item => item.id === id)
+      if (!row) {
+        throw new MockApiError(404, 'EXPENSE_NOT_FOUND', 'هزینه یافت نشد.')
+      }
+      return toExpenseAdmin(db, row)
+    },
+
+    async create(payload: ExpenseWritePayload): Promise<ExpenseAdmin> {
+      await delayMock(80)
+      const { db, staff } = requireStaffSession('MANAGER')
+      const title = payload.title.trim()
+      if (!title) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'عنوان هزینه الزامی است.', {
+          title: 'این فیلد الزامی است.',
+        })
+      }
+      if (!Number.isInteger(payload.amount) || payload.amount < 1) {
+        throw new MockApiError(
+          422,
+          'VALIDATION_ERROR',
+          'مبلغ هزینه باید عددی بزرگ‌تر از صفر باشد.',
+          { amount: 'حداقل مقدار ۱ است.' }
+        )
+      }
+      const nowIso = new Date().toISOString()
+      const row: MockExpenseRow = {
+        id: db.nextIds.expense++,
+        title,
+        category: payload.category ?? 'OTHER',
+        amount: payload.amount,
+        expense_date: payload.expense_date ?? todayIsoDate(),
+        notes: (payload.notes ?? '').trim(),
+        recorded_by_id: staff.id,
+        created_at: nowIso,
+        updated_at: nowIso,
+        deleted_at: null,
+      }
+      db.expenses.unshift(row)
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'EXPENSE_CREATED',
+        targetType: 'Expense',
+        targetId: row.id,
+        summary: `ثبت هزینه «${row.title}» به مبلغ ${row.amount} تومان`,
+        changes: {
+          title: row.title,
+          category: row.category,
+          amount: row.amount,
+          expense_date: row.expense_date,
+        },
+      })
+      writeMockDb(db)
+      return toExpenseAdmin(db, row)
+    },
+
+    async update(id: number, payload: Partial<ExpenseWritePayload>): Promise<ExpenseAdmin> {
+      await delayMock(70)
+      const { db, staff } = requireStaffSession('MANAGER')
+      const row = liveExpenses(db).find(item => item.id === id)
+      if (!row) {
+        throw new MockApiError(404, 'EXPENSE_NOT_FOUND', 'هزینه یافت نشد.')
+      }
+      const changes: Record<string, { old: unknown; new: unknown }> = {}
+      const track = (field: string, before: unknown, after: unknown): void => {
+        if (before !== after) changes[field] = { old: before, new: after }
+      }
+
+      if (payload.title !== undefined) {
+        const nextTitle = payload.title.trim()
+        if (!nextTitle) {
+          throw new MockApiError(422, 'VALIDATION_ERROR', 'عنوان هزینه الزامی است.', {
+            title: 'این فیلد الزامی است.',
+          })
+        }
+        track('title', row.title, nextTitle)
+        row.title = nextTitle
+      }
+      if (payload.category !== undefined) {
+        if (!EXPENSE_CATEGORIES.includes(payload.category)) {
+          throw new MockApiError(400, 'VALIDATION_ERROR', 'دسته‌بندی هزینه نامعتبر است.', {
+            category: payload.category,
+          })
+        }
+        track('category', row.category, payload.category)
+        row.category = payload.category
+      }
+      if (payload.amount !== undefined) {
+        if (!Number.isInteger(payload.amount) || payload.amount < 1) {
+          throw new MockApiError(
+            422,
+            'VALIDATION_ERROR',
+            'مبلغ هزینه باید عددی بزرگ‌تر از صفر باشد.',
+            { amount: 'حداقل مقدار ۱ است.' }
+          )
+        }
+        track('amount', row.amount, payload.amount)
+        row.amount = payload.amount
+      }
+      if (payload.expense_date !== undefined) {
+        track('expense_date', row.expense_date, payload.expense_date)
+        row.expense_date = payload.expense_date
+      }
+      if (payload.notes !== undefined) {
+        const nextNotes = payload.notes.trim()
+        track('notes', row.notes, nextNotes)
+        row.notes = nextNotes
+      }
+
+      if (Object.keys(changes).length > 0) {
+        row.updated_at = new Date().toISOString()
+        recordMockAuditLog(db, {
+          actor: staff,
+          action: 'EXPENSE_UPDATED',
+          targetType: 'Expense',
+          targetId: row.id,
+          summary: `ویرایش هزینه «${row.title}»`,
+          changes,
+        })
+        writeMockDb(db)
+      }
+      return toExpenseAdmin(db, row)
+    },
+
+    async delete(id: number): Promise<void> {
+      await delayMock(60)
+      const { db, staff } = requireStaffSession('MANAGER')
+      const row = liveExpenses(db).find(item => item.id === id)
+      if (!row) {
+        throw new MockApiError(404, 'EXPENSE_NOT_FOUND', 'هزینه یافت نشد.')
+      }
+      const nowIso = new Date().toISOString()
+      row.deleted_at = nowIso
+      row.updated_at = nowIso
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'EXPENSE_DELETED',
+        targetType: 'Expense',
+        targetId: row.id,
+        summary: `حذف هزینه «${row.title}»`,
+        changes: { deleted: { old: false, new: true } },
+      })
+      writeMockDb(db)
+    },
+  },
+
+  reports: {
+    async getDailyReconciliation(date?: string): Promise<DailyReconciliationResponse> {
+      await delayMock(80)
+      const { db } = requireStaffSession('MANAGER')
+      const day = date || todayIsoDate()
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'فرمت تاریخ نامعتبر است.', {
+          date: day,
+        })
+      }
+
+      const paidToday = db.orders.filter(order => {
+        if (!order.paid_at) return false
+        return order.paid_at.slice(0, 10) === day
+      })
+      const collectedBreakdown: CollectedBreakdown = {
+        subtotal: 0,
+        delivery_fee: 0,
+        packaging_fee: 0,
+        promo_discount: 0,
+        reward_discount: 0,
+      }
+      let collectedAmount = 0
+      for (const order of paidToday) {
+        collectedAmount += order.total_amount
+        collectedBreakdown.subtotal += order.subtotal
+        collectedBreakdown.delivery_fee += order.delivery_fee
+        collectedBreakdown.packaging_fee += order.packaging_fee ?? 0
+        collectedBreakdown.promo_discount += order.discount_amount ?? 0
+        collectedBreakdown.reward_discount += order.reward_discount_amount ?? 0
+      }
+
+      const refundedToday = db.orders
+        .filter(order => Boolean(order.refunded_at) && order.refunded_at?.slice(0, 10) === day)
+        .sort(
+          (a, b) =>
+            (b.refunded_at ?? '').localeCompare(a.refunded_at ?? '') || b.id - a.id
+        )
+      const refundedRows = refundedToday.map(toReconciliationRow)
+      const refundedAmount = refundedRows.reduce((sum, row) => sum + row.total_amount, 0)
+
+      const awaitingRows = db.orders
+        .filter(order => order.payment_status === 'AWAITING_REFUND')
+        .sort(
+          (a, b) => (a.canceled_at ?? '').localeCompare(b.canceled_at ?? '') || a.id - b.id
+        )
+        .map(toReconciliationRow)
+
+      const expensesToday = liveExpenses(db).filter(row => row.expense_date === day)
+      const expensesTodayAmount = expensesToday.reduce((sum, row) => sum + row.amount, 0)
+
+      return {
+        date: day,
+        collected_today_count: paidToday.length,
+        collected_today_amount: collectedAmount,
+        collected_breakdown: collectedBreakdown,
+        by_payment_method: paymentMethodBreakdownOf(paidToday),
+        refunded_today_count: refundedRows.length,
+        refunded_today_amount: refundedAmount,
+        refunded_orders: refundedRows,
+        net_today_amount: collectedAmount - refundedAmount,
+        expenses_today_count: expensesToday.length,
+        expenses_today_amount: expensesTodayAmount,
+        net_operating_balance: collectedAmount - refundedAmount - expensesTodayAmount,
+        awaiting_refund_count: awaitingRows.length,
+        awaiting_refund_total_amount: awaitingRows.reduce(
+          (sum, row) => sum + row.total_amount,
+          0
+        ),
+        awaiting_refund_orders: awaitingRows,
+        unpaid_canceled_today_count: db.orders.filter(
+          order =>
+            order.created_at.slice(0, 10) === day &&
+            order.status === 'CANCELED' &&
+            order.payment_status === 'UNPAID'
+        ).length,
+      }
+    },
+
+    async getProfitLoss(params: SalesAnalyticsParams = {}): Promise<ProfitLossResponse> {
+      await delayMock(90)
+      const { db } = requireStaffSession('MANAGER')
+      const period: AnalyticsPeriod = params.period ?? '7d'
+      const { dateFrom, dateTo } = resolveReportRange(
+        period,
+        params.date_from,
+        params.date_to
+      )
+
+      const revenue = computeRangeRevenue(db, dateFrom, dateTo)
+      const refunds = computeRangeRefunds(db, dateFrom, dateTo)
+      const expenses = computeRangeExpenses(db, dateFrom, dateTo)
+      const netRevenue = revenue.gross - refunds.amount
+
+      return {
+        period,
+        date_from: dateFrom,
+        date_to: dateTo,
+        gross_revenue: revenue.gross,
+        revenue_by_payment_method: revenue.byMethod,
+        refunded_count: refunds.count,
+        refunded_amount: refunds.amount,
+        net_revenue: netRevenue,
+        breakdown: revenue.breakdown,
+        total_expenses: expenses.total,
+        expenses_by_category: expenses.byCategory,
+        net_profit: netRevenue - expenses.total,
+      }
+    },
+
+    async getProfitLossSeries(
+      params: ProfitLossSeriesParams = {}
+    ): Promise<ProfitLossSeriesResponse> {
+      await delayMock(90)
+      const { db } = requireStaffSession('MANAGER')
+      const granularity = params.granularity ?? 'monthly'
+
+      if (granularity !== 'monthly' && granularity !== 'daily') {
+        throw new MockApiError(422, 'INVALID_GRANULARITY', 'نوع بازه گزارش نامعتبر است.', {
+          granularity,
+        })
+      }
+
+      const today = todayIsoDate()
+      const buckets: Array<{ label: string; dateFrom: string; dateTo: string }> = []
+
+      if (granularity === 'monthly') {
+        const months = params.months ?? 6
+        if (!Number.isInteger(months) || months < 1 || months > 24) {
+          throw new MockApiError(422, 'INVALID_MONTHS', 'تعداد ماه‌ها باید بین ۱ تا ۲۴ باشد.', {
+            months,
+          })
+        }
+        const firstMonth = shiftMonthStart(monthStartOf(today), -(months - 1))
+        for (let offset = 0; offset < months; offset += 1) {
+          const start = shiftMonthStart(firstMonth, offset)
+          buckets.push({
+            label: start.slice(0, 7),
+            dateFrom: start,
+            dateTo: monthEndOf(start),
+          })
+        }
+      } else {
+        const period = params.period ?? '30d'
+        const { dateFrom, dateTo } = resolveReportRange(
+          period,
+          params.date_from,
+          params.date_to
+        )
+        const dayCount =
+          Math.round(
+            (Date.parse(`${dateTo}T00:00:00Z`) - Date.parse(`${dateFrom}T00:00:00Z`)) /
+              86_400_000
+          ) + 1
+        if (dayCount > 90) {
+          throw new MockApiError(
+            422,
+            'INVALID_DATE_RANGE',
+            'بازه گزارش روزانه نمی‌تواند بیش از ۹۰ روز باشد.',
+            { date_from: dateFrom, date_to: dateTo, max_days: 90 }
+          )
+        }
+        let cursor = dateFrom
+        while (cursor <= dateTo) {
+          buckets.push({ label: cursor, dateFrom: cursor, dateTo: cursor })
+          cursor = shiftIsoDate(cursor, 1)
+        }
+      }
+
+      const series: ProfitLossSeriesPoint[] = buckets.map(bucket => {
+        const revenue = computeRangeRevenue(db, bucket.dateFrom, bucket.dateTo)
+        const refunds = computeRangeRefunds(db, bucket.dateFrom, bucket.dateTo)
+        const expenses = computeRangeExpenses(db, bucket.dateFrom, bucket.dateTo)
+        const netRevenue = revenue.gross - refunds.amount
+        return {
+          label: bucket.label,
+          date_from: bucket.dateFrom,
+          date_to: bucket.dateTo,
+          gross_revenue: revenue.gross,
+          refunded_amount: refunds.amount,
+          net_revenue: netRevenue,
+          total_expenses: expenses.total,
+          net_profit: netRevenue - expenses.total,
+          orders_count: revenue.ordersCount,
+        }
+      })
+
+      return {
+        granularity,
+        date_from: buckets[0]?.dateFrom ?? today,
+        date_to: granularity === 'monthly' ? today : buckets[buckets.length - 1]?.dateTo ?? today,
+        summary: summarizeSeriesBuckets(series),
+        series,
+      }
+    },
+
+    async exportOrdersCsv(params: OrderBackofficeListParams = {}): Promise<CsvExportFile> {
+      await delayMock(120)
+      const { db } = requireStaffSession('MANAGER')
+      const search = (params.search ?? '').trim().toLowerCase()
+      const rows = db.orders
+        .filter(order => {
+          if (params.status && order.status !== params.status) return false
+          if (params.payment_status && order.payment_status !== params.payment_status) return false
+          if (params.payment_method && order.payment_method !== params.payment_method) return false
+          if (params.delivery_type && order.delivery_type !== params.delivery_type) return false
+          if (params.customer_id && order.customer_id !== params.customer_id) return false
+          const createdDay = order.created_at.slice(0, 10)
+          if (params.date_from && createdDay < params.date_from) return false
+          if (params.date_to && createdDay > params.date_to) return false
+          if (search) {
+            const haystack = `${order.daily_number ?? ''} ${orderCustomerPhone(order)} ${orderCustomerName(order)}`.toLowerCase()
+            if (!haystack.includes(search)) return false
+          }
+          return true
+        })
+        .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+
+      const content = renderCsv(
+        [
+          'شناسه سفارش',
+          'شماره روزانه',
+          'تاریخ ثبت',
+          'تاریخ پرداخت',
+          'نوع تحویل',
+          'روش پرداخت',
+          'وضعیت سفارش',
+          'وضعیت پرداخت',
+          'نام مشتری',
+          'شماره تماس',
+          'کد اشتراک',
+          'مبلغ اقلام',
+          'هزینه ارسال',
+          'هزینه بسته‌بندی',
+          'کد تخفیف',
+          'مبلغ تخفیف',
+          'عنوان جایزه',
+          'تخفیف جایزه',
+          'مبلغ نهایی',
+        ],
+        rows.map(order => {
+          const customer =
+            order.customer_id === null
+              ? null
+              : db.customers.find(c => c.id === order.customer_id) ?? null
+          return [
+            order.id,
+            order.daily_number ?? '',
+            csvTimestamp(order.created_at),
+            csvTimestamp(order.paid_at),
+            DELIVERY_TYPE_LABELS[order.delivery_type],
+            PAYMENT_METHOD_LABELS[order.payment_method],
+            ORDER_STATUS_LABELS[order.status],
+            PAYMENT_STATUS_LABELS[order.payment_status],
+            orderCustomerName(order),
+            orderCustomerPhone(order),
+            customer?.subscription_code ?? '',
+            order.subtotal,
+            order.delivery_fee,
+            order.packaging_fee ?? 0,
+            order.promo_code_snapshot,
+            order.discount_amount ?? 0,
+            order.reward_title_snapshot,
+            order.reward_discount_amount ?? 0,
+            order.total_amount,
+          ]
+        })
+      )
+
+      return { filename: 'orders-export.csv', content }
+    },
+
+    async exportExpensesCsv(params: ExpenseListParams = {}): Promise<CsvExportFile> {
+      await delayMock(120)
+      const { db } = requireStaffSession('MANAGER')
+      if (params.category && !EXPENSE_CATEGORIES.includes(params.category)) {
+        throw new MockApiError(400, 'VALIDATION_ERROR', 'دسته‌بندی هزینه نامعتبر است.', {
+          category: params.category,
+        })
+      }
+      const search = (params.search ?? '').trim().toLowerCase()
+      const rows = liveExpenses(db)
+        .filter(row => {
+          if (params.category && row.category !== params.category) return false
+          if (params.date_from && row.expense_date < params.date_from) return false
+          if (params.date_to && row.expense_date > params.date_to) return false
+          if (search) {
+            const haystack = `${row.title} ${row.notes}`.toLowerCase()
+            if (!haystack.includes(search)) return false
+          }
+          return true
+        })
+        .sort(
+          (a, b) =>
+            b.expense_date.localeCompare(a.expense_date) ||
+            b.created_at.localeCompare(a.created_at) ||
+            b.id - a.id
+        )
+
+      const content = renderCsv(
+        ['شناسه', 'تاریخ هزینه', 'دسته‌بندی', 'عنوان', 'مبلغ (تومان)', 'توضیحات', 'ثبت‌کننده'],
+        rows.map(row => {
+          const recorder =
+            row.recorded_by_id === null
+              ? null
+              : db.customers.find(c => c.id === row.recorded_by_id) ?? null
+          return [
+            row.id,
+            row.expense_date,
+            EXPENSE_CATEGORY_LABELS[row.category],
+            row.title,
+            row.amount,
+            row.notes,
+            recorder?.full_name || recorder?.phone || '',
+          ]
+        })
+      )
+
+      return { filename: 'expenses-export.csv', content }
+    },
+  },
+
+  shifts: {
+    async open(payload: ShiftOpenPayload = {}): Promise<CashShiftAdmin> {
+      await delayMock(80)
+      const { db, staff } = requireStaffSession('CASHIER')
+      const openingFloat = payload.opening_float ?? 0
+      if (!Number.isInteger(openingFloat) || openingFloat < 0) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'تنخواه اولیه نمی‌تواند منفی باشد.', {
+          opening_float: 'حداقل مقدار ۰ است.',
+        })
+      }
+      if (db.cashShifts.some(shift => shift.status === 'OPEN')) {
+        throw new MockApiError(
+          409,
+          'SHIFT_ALREADY_OPEN',
+          'در حال حاضر یک شیفت باز وجود دارد. ابتدا شیفت فعلی را ببندید.'
+        )
+      }
+      const nowIso = new Date().toISOString()
+      const row: MockCashShiftRow = {
+        id: db.nextIds.cashShift++,
+        status: 'OPEN',
+        opened_by_id: staff.id,
+        closed_by_id: null,
+        opened_at: nowIso,
+        closed_at: null,
+        opening_float: openingFloat,
+        expected_cash: 0,
+        expected_card_pos: 0,
+        online_sales_total: 0,
+        actual_cash_counted: null,
+        actual_card_pos_counted: null,
+        cash_discrepancy: null,
+        card_pos_discrepancy: null,
+        closing_notes: '',
+        created_at: nowIso,
+        updated_at: nowIso,
+      }
+      db.cashShifts.unshift(row)
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'SHIFT_OPENED',
+        targetType: 'CashShift',
+        targetId: row.id,
+        summary: `باز کردن شیفت صندوق با تنخواه ${openingFloat} تومان`,
+        changes: { opening_float: openingFloat },
+      })
+      writeMockDb(db)
+      return toCashShiftAdmin(db, row)
+    },
+
+    async getCurrent(): Promise<CurrentCashShiftResponse> {
+      await delayMock(60)
+      const { db } = requireStaffSession('CASHIER')
+      const shift = db.cashShifts.find(row => row.status === 'OPEN')
+      if (!shift) return { active_shift: null }
+      const opener = db.customers.find(c => c.id === shift.opened_by_id)
+      const totals = shiftSalesTotals(db, shift.opened_at, new Date().toISOString())
+      return {
+        active_shift: {
+          id: shift.id,
+          status: shift.status,
+          opened_by_phone: opener?.phone ?? '',
+          opened_by_name: opener?.full_name ?? '',
+          opened_at: shift.opened_at,
+          opening_float: shift.opening_float,
+          running_cash_sales: totals.cash,
+          running_expected_cash: shift.opening_float + totals.cash,
+          running_card_pos_sales: totals.card_pos,
+          running_online_sales: totals.online,
+          paid_orders_count: totals.paid_orders_count,
+        },
+      }
+    },
+
+    async close(payload: ShiftClosePayload): Promise<CashShiftAdmin> {
+      await delayMock(80)
+      const { db, staff } = requireStaffSession('CASHIER')
+      if (
+        !Number.isInteger(payload.actual_cash_counted) ||
+        payload.actual_cash_counted < 0 ||
+        !Number.isInteger(payload.actual_card_pos_counted) ||
+        payload.actual_card_pos_counted < 0
+      ) {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'مبلغ شمارش‌شده نامعتبر است.', {
+          actual_cash_counted: 'باید عددی بزرگ‌تر یا مساوی صفر باشد.',
+          actual_card_pos_counted: 'باید عددی بزرگ‌تر یا مساوی صفر باشد.',
+        })
+      }
+      const shift = db.cashShifts.find(row => row.status === 'OPEN')
+      if (!shift) {
+        throw new MockApiError(409, 'NO_OPEN_SHIFT', 'هیچ شیفت بازی برای بستن وجود ندارد.')
+      }
+      const closedAt = new Date().toISOString()
+      const totals = shiftSalesTotals(db, shift.opened_at, closedAt)
+      const expectedCash = shift.opening_float + totals.cash
+      shift.status = 'CLOSED'
+      shift.closed_by_id = staff.id
+      shift.closed_at = closedAt
+      shift.expected_cash = expectedCash
+      shift.expected_card_pos = totals.card_pos
+      shift.online_sales_total = totals.online
+      shift.actual_cash_counted = payload.actual_cash_counted
+      shift.actual_card_pos_counted = payload.actual_card_pos_counted
+      shift.cash_discrepancy = payload.actual_cash_counted - expectedCash
+      shift.card_pos_discrepancy = payload.actual_card_pos_counted - totals.card_pos
+      shift.closing_notes = (payload.closing_notes ?? '').trim()
+      shift.updated_at = closedAt
+      recordMockAuditLog(db, {
+        actor: staff,
+        action: 'SHIFT_CLOSED',
+        targetType: 'CashShift',
+        targetId: shift.id,
+        summary: `بستن شیفت صندوق #${shift.id}`,
+        changes: {
+          expected_cash: expectedCash,
+          actual_cash_counted: payload.actual_cash_counted,
+          cash_discrepancy: shift.cash_discrepancy,
+          expected_card_pos: totals.card_pos,
+          actual_card_pos_counted: payload.actual_card_pos_counted,
+          card_pos_discrepancy: shift.card_pos_discrepancy,
+        },
+      })
+      writeMockDb(db)
+      return toCashShiftAdmin(db, shift)
+    },
+
+    async list(params: CashShiftListParams = {}): Promise<PaginatedResponse<CashShiftAdmin>> {
+      await delayMock(70)
+      const { db } = requireStaffSession('MANAGER')
+      if (params.status && params.status !== 'OPEN' && params.status !== 'CLOSED') {
+        throw new MockApiError(422, 'VALIDATION_ERROR', 'وضعیت شیفت نامعتبر است.', {
+          status: params.status,
+        })
+      }
+      const rows = db.cashShifts
+        .filter(row => {
+          if (params.status && row.status !== params.status) return false
+          const openedDay = row.opened_at.slice(0, 10)
+          if (params.date_from && openedDay < params.date_from) return false
+          if (params.date_to && openedDay > params.date_to) return false
+          return true
+        })
+        .sort((a, b) => b.opened_at.localeCompare(a.opened_at) || b.id - a.id)
+      const page = paginateSlice(rows, params.limit ?? 20, params.offset ?? 0)
+      return { ...page, results: page.results.map(row => toCashShiftAdmin(db, row)) }
+    },
+
+    async get(id: number): Promise<CashShiftAdmin> {
+      await delayMock(50)
+      const { db } = requireStaffSession('MANAGER')
+      const row = db.cashShifts.find(item => item.id === id)
+      if (!row) {
+        throw new MockApiError(404, 'SHIFT_NOT_FOUND', 'شیفت یافت نشد.')
+      }
+      return toCashShiftAdmin(db, row)
     },
   },
 

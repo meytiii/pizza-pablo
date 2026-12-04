@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { Minus, Plus, Printer, Search, Trash2 } from 'lucide-vue-next'
+import { Banknote, Minus, Plus, Printer, Search, Trash2, Wallet } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
@@ -12,6 +12,7 @@ import {
   PAYMENT_METHOD_LABELS,
 } from '~/utils/orderLabels'
 import type {
+  ActiveCashShift,
   DeliveryType,
   MenuCategoryPublic,
   MenuProductPublic,
@@ -30,9 +31,9 @@ definePageMeta({
   },
 })
 
-useBackofficeReload(loadCatalog)
+useBackofficeReload(loadPage)
 
-const { formatToman, toPersianDigits } = usePersian()
+const { formatToman, formatSignedToman, toPersianDigits } = usePersian()
 
 interface TicketLine {
   product: ProductDetailPublic
@@ -63,6 +64,20 @@ const submitting = ref(false)
 const createdOrder = ref<OrderDetailBackoffice | null>(null)
 const printableReceipt = ref<OrderReceipt | null>(null)
 const printing = ref(false)
+
+const activeShift = ref<ActiveCashShift | null>(null)
+const shiftLoading = ref(true)
+const shiftBusy = ref(false)
+const showCloseForm = ref(false)
+const openingFloat = ref(0)
+const cashCounted = ref(0)
+const cardPosCounted = ref(0)
+const closingNotes = ref('')
+
+const shiftDiscrepancyPreview = computed(() => {
+  if (!activeShift.value) return 0
+  return Math.round(Number(cashCounted.value) || 0) - activeShift.value.running_expected_cash
+})
 
 const deliveryTypeOptions: Array<{ value: DeliveryType; label: string }> = [
   { value: 'DINE_IN', label: DELIVERY_TYPE_LABELS.DINE_IN },
@@ -256,8 +271,79 @@ function startNewOrder() {
   printableReceipt.value = null
 }
 
+async function loadShift() {
+  shiftLoading.value = true
+  try {
+    const res = await backofficeApi.shifts.getCurrent()
+    activeShift.value = res.active_shift
+    if (!res.active_shift) {
+      showCloseForm.value = false
+    }
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'دریافت وضعیت شیفت ناموفق بود')
+  } finally {
+    shiftLoading.value = false
+  }
+}
+
+async function openShift() {
+  const openingFloatValue = Math.round(Number(openingFloat.value) || 0)
+  if (openingFloatValue < 0) {
+    toast.error('تنخواه اولیه نمی‌تواند منفی باشد')
+    return
+  }
+  shiftBusy.value = true
+  try {
+    await backofficeApi.shifts.open({ opening_float: openingFloatValue })
+    toast.success('شیفت صندوق باز شد')
+    openingFloat.value = 0
+    await loadShift()
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'باز کردن شیفت ناموفق بود')
+  } finally {
+    shiftBusy.value = false
+  }
+}
+
+function startClosingShift() {
+  cashCounted.value = activeShift.value?.running_expected_cash ?? 0
+  cardPosCounted.value = activeShift.value?.running_card_pos_sales ?? 0
+  closingNotes.value = ''
+  showCloseForm.value = true
+}
+
+async function closeShift() {
+  const cash = Math.round(Number(cashCounted.value) || 0)
+  const cardPos = Math.round(Number(cardPosCounted.value) || 0)
+  if (cash < 0 || cardPos < 0) {
+    toast.error('مبلغ شمارش‌شده نمی‌تواند منفی باشد')
+    return
+  }
+  shiftBusy.value = true
+  try {
+    const closed = await backofficeApi.shifts.close({
+      actual_cash_counted: cash,
+      actual_card_pos_counted: cardPos,
+      closing_notes: closingNotes.value.trim(),
+    })
+    toast.success(
+      `شیفت بسته شد — اختلاف نقد ${formatSignedToman(closed.cash_discrepancy ?? 0)}`
+    )
+    showCloseForm.value = false
+    await loadShift()
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'بستن شیفت ناموفق بود')
+  } finally {
+    shiftBusy.value = false
+  }
+}
+
+async function loadPage() {
+  await Promise.all([loadCatalog(), loadShift()])
+}
+
 onMounted(() => {
-  loadCatalog()
+  void loadPage()
 })
 
 useHead({
@@ -266,8 +352,165 @@ useHead({
 </script>
 
 <template>
-  <div class="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-    <section class="space-y-4 rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-white)] p-4 shadow-sm sm:p-6">
+  <div class="space-y-5">
+    <section class="rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-white)] p-4 shadow-sm sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-brand-red)]/10 text-[var(--color-brand-red)]">
+            <Wallet class="h-5 w-5" />
+          </div>
+          <div>
+            <h2 class="text-base font-extrabold text-[var(--color-text-primary)]">شیفت صندوق</h2>
+            <p class="text-xs text-[var(--color-text-secondary)]">
+              {{
+                shiftLoading
+                  ? 'در حال بررسی وضعیت شیفت...'
+                  : activeShift
+                    ? `باز شده توسط ${activeShift.opened_by_name || activeShift.opened_by_phone}`
+                    : 'شیفتی باز نیست؛ برای ثبت فروش نقدی شیفت را باز کنید.'
+              }}
+            </p>
+          </div>
+        </div>
+
+        <div v-if="!shiftLoading" class="flex flex-wrap items-center gap-2">
+          <template v-if="!activeShift">
+            <input
+              v-model.number="openingFloat"
+              type="number"
+              min="0"
+              step="10000"
+              dir="ltr"
+              aria-label="تنخواه اولیه صندوق"
+              placeholder="تنخواه اولیه"
+              class="w-40 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] px-3 py-2 text-sm"
+            />
+            <button
+              type="button"
+              :disabled="shiftBusy"
+              class="touch-target inline-flex items-center gap-2 rounded-full bg-[var(--color-brand-red)] px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-[var(--color-brand-red-deep)] disabled:opacity-60"
+              @click="openShift"
+            >
+              <Banknote class="h-4 w-4" />
+              <span>{{ shiftBusy ? 'در حال باز کردن...' : 'باز کردن شیفت' }}</span>
+            </button>
+          </template>
+
+          <button
+            v-else-if="!showCloseForm"
+            type="button"
+            class="touch-target inline-flex items-center gap-2 rounded-full border border-[var(--color-border-subtle)] bg-white px-5 py-2 text-xs font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-brand-red)] hover:text-[var(--color-brand-red)]"
+            @click="startClosingShift"
+          >
+            <span>بستن و تسویه شیفت</span>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="activeShift" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-3">
+          <p class="text-[11px] text-[var(--color-text-secondary)]">تنخواه اولیه</p>
+          <p class="mt-1 text-sm font-bold text-[var(--color-text-primary)]">
+            {{ formatToman(activeShift.opening_float) }}
+          </p>
+        </div>
+        <div class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-3">
+          <p class="text-[11px] text-[var(--color-text-secondary)]">فروش نقدی</p>
+          <p class="mt-1 text-sm font-bold text-[var(--color-text-primary)]">
+            {{ formatToman(activeShift.running_cash_sales) }}
+          </p>
+        </div>
+        <div class="rounded-2xl border border-[var(--color-brand-red)]/30 bg-[var(--color-brand-red-soft)] p-3">
+          <p class="text-[11px] text-[var(--color-text-secondary)]">نقد مورد انتظار</p>
+          <p class="mt-1 text-sm font-bold text-[var(--color-brand-red)]">
+            {{ formatToman(activeShift.running_expected_cash) }}
+          </p>
+        </div>
+        <div class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-3">
+          <p class="text-[11px] text-[var(--color-text-secondary)]">فروش کارت‌خوان</p>
+          <p class="mt-1 text-sm font-bold text-[var(--color-text-primary)]">
+            {{ formatToman(activeShift.running_card_pos_sales) }}
+          </p>
+        </div>
+        <div class="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-3">
+          <p class="text-[11px] text-[var(--color-text-secondary)]">سفارش پرداخت‌شده</p>
+          <p class="mt-1 text-sm font-bold text-[var(--color-text-primary)]">
+            {{ toPersianDigits(activeShift.paid_orders_count) }}
+          </p>
+        </div>
+      </div>
+
+      <form
+        v-if="activeShift && showCloseForm"
+        class="mt-4 grid gap-3 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)] p-4 sm:grid-cols-2 lg:grid-cols-4"
+        @submit.prevent="closeShift"
+      >
+        <div>
+          <label for="shift-cash" class="mb-1 block text-[11px] font-bold text-[var(--color-text-secondary)]">
+            نقد شمارش‌شده (تومان)
+          </label>
+          <input
+            id="shift-cash"
+            v-model.number="cashCounted"
+            type="number"
+            min="0"
+            step="1"
+            dir="ltr"
+            class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label for="shift-card" class="mb-1 block text-[11px] font-bold text-[var(--color-text-secondary)]">
+            کارت‌خوان شمارش‌شده (تومان)
+          </label>
+          <input
+            id="shift-card"
+            v-model.number="cardPosCounted"
+            type="number"
+            min="0"
+            step="1"
+            dir="ltr"
+            class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 py-2 text-sm"
+          />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-1">
+          <label for="shift-notes" class="mb-1 block text-[11px] font-bold text-[var(--color-text-secondary)]">
+            یادداشت تسویه
+          </label>
+          <input
+            id="shift-notes"
+            v-model="closingNotes"
+            type="text"
+            class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 py-2 text-sm"
+          />
+        </div>
+        <div class="flex items-end gap-2">
+          <p
+            class="flex-1 text-[11px] font-bold"
+            :class="shiftDiscrepancyPreview < 0 ? 'text-[var(--color-brand-red)]' : 'text-[#1E5E22]'"
+          >
+            اختلاف نقد: {{ formatSignedToman(shiftDiscrepancyPreview) }}
+          </p>
+          <button
+            type="button"
+            class="touch-target rounded-full border border-[var(--color-border-subtle)] bg-white px-4 py-2 text-xs font-bold text-[var(--color-text-secondary)]"
+            @click="showCloseForm = false"
+          >
+            انصراف
+          </button>
+          <button
+            type="submit"
+            :disabled="shiftBusy"
+            class="touch-target rounded-full bg-[var(--color-brand-red)] px-5 py-2 text-xs font-bold text-white disabled:opacity-60"
+          >
+            {{ shiftBusy ? 'در حال بستن...' : 'ثبت تسویه' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <div class="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+      <section class="space-y-4 rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-white)] p-4 shadow-sm sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-extrabold text-[var(--color-text-primary)]">منوی فروش</h2>
         <div class="relative w-full max-w-xs">
@@ -687,6 +930,7 @@ useHead({
       </form>
     </section>
 
-    <OrderReceiptPrint :receipt="printableReceipt" />
+      <OrderReceiptPrint :receipt="printableReceipt" />
+    </div>
   </div>
 </template>

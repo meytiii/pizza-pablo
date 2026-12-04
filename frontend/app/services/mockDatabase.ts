@@ -87,6 +87,12 @@ function normalizeMockDb(db: MockDatabaseState): MockDatabaseState {
   if (!Array.isArray(db.auditLogs)) {
     db.auditLogs = []
   }
+  if (!Array.isArray(db.expenses)) {
+    db.expenses = defaults.expenses
+  }
+  if (!Array.isArray(db.cashShifts)) {
+    db.cashShifts = defaults.cashShifts
+  }
   if (!db.nextIds) {
     db.nextIds = defaults.nextIds
   } else {
@@ -96,6 +102,8 @@ function normalizeMockDb(db: MockDatabaseState): MockDatabaseState {
     db.nextIds.rewardTemplate ??= defaults.nextIds.rewardTemplate
     db.nextIds.customerReward ??= defaults.nextIds.customerReward
     db.nextIds.customerRewardUsage ??= defaults.nextIds.customerRewardUsage
+    db.nextIds.expense ??= defaults.nextIds.expense
+    db.nextIds.cashShift ??= defaults.nextIds.cashShift
     db.nextIds.auditLog ??= defaults.nextIds.auditLog
   }
   if (Array.isArray(db.customers)) {

@@ -46,7 +46,22 @@ const actionLabels: Record<string, string> = {
   STAFF_PASSWORD_CHANGED: 'تغییر رمز عبور',
   ORDER_CANCELED: 'لغو سفارش',
   ORDER_REFUNDED: 'عودت وجه سفارش',
+  POS_ORDER_CREATED: 'ثبت سفارش صندوق',
   PROMO_CODE_CHANGED: 'تغییر کد تخفیف',
+  CATEGORY_CREATED: 'ایجاد دسته‌بندی',
+  CATEGORY_UPDATED: 'ویرایش دسته‌بندی',
+  CATEGORY_DELETED: 'حذف دسته‌بندی',
+  ADDON_CREATED: 'ایجاد افزودنی',
+  ADDON_UPDATED: 'ویرایش افزودنی',
+  ADDON_DELETED: 'حذف افزودنی',
+  MEDIA_ASSET_CREATED: 'بارگذاری رسانه',
+  MEDIA_ASSET_UPDATED: 'ویرایش رسانه',
+  MEDIA_ASSET_DELETED: 'حذف رسانه',
+  EXPENSE_CREATED: 'ثبت هزینه',
+  EXPENSE_UPDATED: 'ویرایش هزینه',
+  EXPENSE_DELETED: 'حذف هزینه',
+  SHIFT_OPENED: 'باز کردن شیفت صندوق',
+  SHIFT_CLOSED: 'بستن شیفت صندوق',
 }
 
 function actionLabel(action: string): string {
@@ -55,6 +70,8 @@ function actionLabel(action: string): string {
 
 function actionBadgeClass(action: string): string {
   if (action.startsWith('STAFF')) return 'bg-[#141414] text-white'
+  if (action.startsWith('SHIFT')) return 'bg-[#1E5E22]/10 text-[#1E5E22]'
+  if (action.startsWith('EXPENSE')) return 'bg-[#FEF2F2] text-[#C81E1E]'
   if (action.includes('CANCELLATION')) return 'bg-[#FFF7ED] text-[#C2410C]'
   return 'bg-[#F3F1ED] text-[#525252]'
 }

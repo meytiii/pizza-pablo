@@ -1,11 +1,13 @@
 import type {
   AddOnAdmin,
   AuditLogEntry,
+  CashShiftStatus,
   CategoryAdmin,
   CustomerAddress,
   CustomerNote,
   CustomerNotificationKind,
   CustomerProfile,
+  ExpenseCategory,
   MediaAssetAdmin,
   OrderDetailBackoffice,
   PaymentBackoffice,
@@ -34,6 +36,39 @@ export interface MockPromoUsageRow {
   order_id: number
   discount_amount: number
   deleted_at: string | null
+}
+
+export interface MockExpenseRow {
+  id: number
+  title: string
+  category: ExpenseCategory
+  amount: number
+  expense_date: string
+  notes: string
+  recorded_by_id: number | null
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+export interface MockCashShiftRow {
+  id: number
+  status: CashShiftStatus
+  opened_by_id: number
+  closed_by_id: number | null
+  opened_at: string
+  closed_at: string | null
+  opening_float: number
+  expected_cash: number
+  expected_card_pos: number
+  online_sales_total: number
+  actual_cash_counted: number | null
+  actual_card_pos_counted: number | null
+  cash_discrepancy: number | null
+  card_pos_discrepancy: number | null
+  closing_notes: string
+  created_at: string
+  updated_at: string
 }
 
 export interface MockNotificationRow {
@@ -139,6 +174,8 @@ export interface MockDatabaseState {
   payments: PaymentBackoffice[]
   promoCodes: PromoCodeAdmin[]
   promoUsages: MockPromoUsageRow[]
+  expenses: MockExpenseRow[]
+  cashShifts: MockCashShiftRow[]
   auditLogs: AuditLogEntry[]
   dailyCounter: Record<string, number>
   nextIds: {
@@ -160,6 +197,8 @@ export interface MockDatabaseState {
     media: number
     promoCode: number
     promoUsage: number
+    expense: number
+    cashShift: number
     auditLog: number
   }
 }
@@ -1134,6 +1173,97 @@ export function getInitialMockDatabase(): MockDatabaseState {
 
   const promoUsages: MockPromoUsageRow[] = []
 
+  const dayOffset = (delta: number): string => {
+    const dt = new Date(`${todayDate}T00:00:00Z`)
+    dt.setUTCDate(dt.getUTCDate() + delta)
+    return dt.toISOString().slice(0, 10)
+  }
+
+  const expenses: MockExpenseRow[] = [
+    {
+      id: 1,
+      title: 'خرید گوشت چرخ‌کرده گوساله',
+      category: 'INGREDIENTS',
+      amount: 1850000,
+      expense_date: dayOffset(-2),
+      notes: '۱۲ کیلوگرم از قصابی محله',
+      recorded_by_id: 1,
+      created_at: isoOffsetMinutes(-2880),
+      updated_at: isoOffsetMinutes(-2880),
+      deleted_at: null,
+    },
+    {
+      id: 2,
+      title: 'حقوق پرسنل هفتگی',
+      category: 'SALARIES',
+      amount: 2400000,
+      expense_date: dayOffset(-1),
+      notes: '',
+      recorded_by_id: 1,
+      created_at: isoOffsetMinutes(-1440),
+      updated_at: isoOffsetMinutes(-1440),
+      deleted_at: null,
+    },
+    {
+      id: 3,
+      title: 'هزینه برق و آب',
+      category: 'RENT_UTILITIES',
+      amount: 620000,
+      expense_date: dayOffset(-1),
+      notes: 'قبض دوره آبان',
+      recorded_by_id: 1,
+      created_at: isoOffsetMinutes(-1400),
+      updated_at: isoOffsetMinutes(-1400),
+      deleted_at: null,
+    },
+    {
+      id: 4,
+      title: 'پاکت و جعبه بسته‌بندی',
+      category: 'OTHER',
+      amount: 480000,
+      expense_date: todayDate,
+      notes: '',
+      recorded_by_id: 1,
+      created_at: isoOffsetMinutes(-120),
+      updated_at: isoOffsetMinutes(-120),
+      deleted_at: null,
+    },
+    {
+      id: 5,
+      title: 'بنزین موتور پیک',
+      category: 'DELIVERY',
+      amount: 150000,
+      expense_date: todayDate,
+      notes: '',
+      recorded_by_id: 1,
+      created_at: isoOffsetMinutes(-60),
+      updated_at: isoOffsetMinutes(-60),
+      deleted_at: null,
+    },
+  ]
+
+  const cashShifts: MockCashShiftRow[] = [
+    {
+      id: 1,
+      status: 'CLOSED',
+      opened_by_id: 1,
+      closed_by_id: 1,
+      opened_at: isoOffsetMinutes(-1500),
+      closed_at: isoOffsetMinutes(-930),
+      opening_float: 500000,
+      expected_cash: 1740000,
+      expected_card_pos: 980000,
+      online_sales_total: 550000,
+      actual_cash_counted: 1720000,
+      actual_card_pos_counted: 980000,
+      cash_discrepancy: -20000,
+      card_pos_discrepancy: 0,
+      closing_notes: 'کسری نقدی هنگام شمارش',
+      created_at: isoOffsetMinutes(-1500),
+      updated_at: isoOffsetMinutes(-930),
+    },
+  ]
+
   const siteSections: SiteSectionsMap = {
     hero: {
       title: 'پیتزا پابلو',
@@ -1356,6 +1486,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
     payments,
     promoCodes,
     promoUsages,
+    expenses,
+    cashShifts,
     auditLogs: [],
     dailyCounter: { [todayDate]: 5 },
     nextIds: {
@@ -1377,6 +1509,8 @@ export function getInitialMockDatabase(): MockDatabaseState {
       media: 4,
       promoCode: 3,
       promoUsage: 1,
+      expense: 6,
+      cashShift: 2,
       auditLog: 1,
     },
   }

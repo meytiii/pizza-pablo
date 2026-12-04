@@ -12,7 +12,9 @@ import { backofficeApi } from '~/services/api'
 import {
   DELIVERY_TYPE_LABELS,
   DELIVERY_TYPE_SHORT_LABELS,
+  ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
 } from '~/utils/orderLabels'
 import type {
   DeliveryType,
@@ -101,20 +103,9 @@ useDialogLightDismiss(detailDialogRef, () => {
   closeDetailDialog()
 })
 
-const statusLabels: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'در انتظار پرداخت',
-  PROCESSING: 'در حال آماده‌سازی',
-  READY: 'آماده تحویل',
-  COMPLETED: 'تکمیل شده',
-  CANCELED: 'لغو شده',
-}
+const statusLabels: Record<OrderStatus, string> = ORDER_STATUS_LABELS
 
-const paymentLabels: Record<PaymentStatus, string> = {
-  UNPAID: 'پرداخت‌نشده',
-  PAID: 'پرداخت‌شده',
-  AWAITING_REFUND: 'در انتظار عودت',
-  REFUNDED: 'عودت شده',
-}
+const paymentLabels: Record<PaymentStatus, string> = PAYMENT_STATUS_LABELS
 
 const awaitingRefundInPage = computed(
   () => orders.value.filter(o => o.payment_status === 'AWAITING_REFUND').length

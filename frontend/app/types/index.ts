@@ -1050,6 +1050,239 @@ export interface SalesAnalyticsResponse {
   daily_trend: DailyTrendStat[]
 }
 
+// ---------------------------------------------------------------------------
+// Finance — daily expenses
+// ---------------------------------------------------------------------------
+export type ExpenseCategory =
+  | 'INGREDIENTS'
+  | 'SALARIES'
+  | 'DELIVERY'
+  | 'RENT_UTILITIES'
+  | 'OTHER'
+
+export interface ExpenseAdmin {
+  id: number
+  title: string
+  category: ExpenseCategory
+  amount: number
+  expense_date: string
+  notes: string
+  recorded_by_phone: string | null
+  recorded_by_name: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ExpenseWritePayload {
+  title: string
+  category?: ExpenseCategory
+  amount: number
+  expense_date?: string
+  notes?: string
+}
+
+export interface ExpenseListParams {
+  category?: ExpenseCategory | ''
+  date_from?: string
+  date_to?: string
+  search?: string
+  limit?: number
+  offset?: number
+}
+
+export interface ExpenseListResponse extends PaginatedResponse<ExpenseAdmin> {
+  total_filtered_amount: number
+}
+
+// ---------------------------------------------------------------------------
+// Finance — reconciliation, profit & loss
+// ---------------------------------------------------------------------------
+export interface PaymentMethodTotal {
+  count: number
+  amount: number
+}
+
+export type PaymentMethodBreakdown = Record<PaymentMethod, PaymentMethodTotal>
+
+export interface ReconciliationOrderRow {
+  id: number
+  daily_number: number | null
+  customer_phone: string
+  total_amount: number
+  status: OrderStatus
+  payment_status: PaymentStatus
+  refund_card_number: string
+  refund_tracking_code: string
+  refunded_by_phone: string | null
+  refunded_at: string | null
+  canceled_at: string | null
+}
+
+export interface CollectedBreakdown {
+  subtotal: number
+  delivery_fee: number
+  packaging_fee: number
+  promo_discount: number
+  reward_discount: number
+}
+
+export interface DailyReconciliationResponse {
+  date: string
+  collected_today_count: number
+  collected_today_amount: number
+  collected_breakdown: CollectedBreakdown
+  by_payment_method: PaymentMethodBreakdown
+  refunded_today_count: number
+  refunded_today_amount: number
+  refunded_orders: ReconciliationOrderRow[]
+  net_today_amount: number
+  expenses_today_count: number
+  expenses_today_amount: number
+  net_operating_balance: number
+  awaiting_refund_count: number
+  awaiting_refund_total_amount: number
+  awaiting_refund_orders: ReconciliationOrderRow[]
+  unpaid_canceled_today_count: number
+}
+
+export interface RevenueBreakdown {
+  subtotal: number
+  delivery_fees: number
+  packaging_fees: number
+  promo_discounts: number
+  reward_discounts: number
+}
+
+export interface ExpenseCategoryTotal {
+  count: number
+  amount: number
+}
+
+export type ExpensesByCategory = Record<ExpenseCategory, ExpenseCategoryTotal>
+
+export interface ProfitLossResponse {
+  period: AnalyticsPeriod
+  date_from: string
+  date_to: string
+  gross_revenue: number
+  revenue_by_payment_method: PaymentMethodBreakdown
+  refunded_count: number
+  refunded_amount: number
+  net_revenue: number
+  breakdown: RevenueBreakdown
+  total_expenses: number
+  expenses_by_category: ExpensesByCategory
+  net_profit: number
+}
+
+export type ProfitLossSeriesGranularity = 'monthly' | 'daily'
+export type ProfitLossSeriesPeriod = '7d' | '30d' | 'custom'
+
+export interface ProfitLossSeriesParams {
+  granularity?: ProfitLossSeriesGranularity
+  months?: number
+  period?: ProfitLossSeriesPeriod
+  date_from?: string
+  date_to?: string
+}
+
+export interface ProfitLossSeriesPoint {
+  label: string
+  date_from: string
+  date_to: string
+  gross_revenue: number
+  refunded_amount: number
+  net_revenue: number
+  total_expenses: number
+  net_profit: number
+  orders_count: number
+}
+
+export interface ProfitLossSeriesSummary {
+  gross_revenue: number
+  refunded_amount: number
+  net_revenue: number
+  total_expenses: number
+  net_profit: number
+  orders_count: number
+}
+
+export interface ProfitLossSeriesResponse {
+  granularity: ProfitLossSeriesGranularity
+  date_from: string
+  date_to: string
+  summary: ProfitLossSeriesSummary
+  series: ProfitLossSeriesPoint[]
+}
+
+// ---------------------------------------------------------------------------
+// Cash drawer shifts
+// ---------------------------------------------------------------------------
+export type CashShiftStatus = 'OPEN' | 'CLOSED'
+
+export interface CashShiftAdmin {
+  id: number
+  status: CashShiftStatus
+  opened_by_phone: string
+  opened_by_name: string
+  closed_by_phone: string | null
+  closed_by_name: string | null
+  opened_at: string
+  closed_at: string | null
+  opening_float: number
+  expected_cash: number
+  expected_card_pos: number
+  online_sales_total: number
+  actual_cash_counted: number | null
+  actual_card_pos_counted: number | null
+  cash_discrepancy: number | null
+  card_pos_discrepancy: number | null
+  closing_notes: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ActiveCashShift {
+  id: number
+  status: CashShiftStatus
+  opened_by_phone: string
+  opened_by_name: string
+  opened_at: string
+  opening_float: number
+  running_cash_sales: number
+  running_expected_cash: number
+  running_card_pos_sales: number
+  running_online_sales: number
+  paid_orders_count: number
+}
+
+export interface CurrentCashShiftResponse {
+  active_shift: ActiveCashShift | null
+}
+
+export interface CashShiftListParams {
+  status?: CashShiftStatus | ''
+  date_from?: string
+  date_to?: string
+  limit?: number
+  offset?: number
+}
+
+export interface ShiftOpenPayload {
+  opening_float?: number
+}
+
+export interface ShiftClosePayload {
+  actual_cash_counted: number
+  actual_card_pos_counted: number
+  closing_notes?: string
+}
+
+export interface CsvExportFile {
+  filename: string
+  content: string
+}
+
 export interface OrderStreamEvent {
   event_type: string
   order_id: number

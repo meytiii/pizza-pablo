@@ -32,3 +32,23 @@ export function dataUrlToFile(dataUrl: string, filename: string): File {
   const blob = dataUrlToBlob(dataUrl)
   return new File([blob], filename, { type: blob.type })
 }
+
+const MEDIA_PREFIX = '/media/'
+
+export function resolveMediaIn<T>(value: T): T {
+  if (typeof value === 'string') {
+    return (value.startsWith(MEDIA_PREFIX) ? resolveMediaUrl(value) : value) as unknown as T
+  }
+  if (Array.isArray(value)) {
+    return value.map(item => resolveMediaIn(item)) as unknown as T
+  }
+  if (value && typeof value === 'object') {
+    const source = value as Record<string, unknown>
+    const result: Record<string, unknown> = {}
+    for (const key of Object.keys(source)) {
+      result[key] = resolveMediaIn(source[key])
+    }
+    return result as unknown as T
+  }
+  return value
+}

@@ -1,6 +1,7 @@
 import { $fetch } from 'ofetch'
 import { apiRuntimeConfig, type ApiArea } from './config'
 import { normalizeError } from './errors'
+import { resolveMediaIn } from './media'
 import { session } from './session'
 import type { TokenRefreshResponse } from '~/types'
 
@@ -102,7 +103,10 @@ export async function apiRequest<T>(
     }) as Promise<T>
 
   try {
-    return await send()
+    const result = await send()
+    return options.responseType === 'text' || options.responseType === 'blob'
+      ? result
+      : resolveMediaIn(result)
   } catch (error) {
     const normalized = normalizeError(error)
 
@@ -117,7 +121,10 @@ export async function apiRequest<T>(
       const refreshed = await refreshOnce(config.baseURL)
       if (refreshed) {
         try {
-          return await send()
+          const retried = await send()
+          return options.responseType === 'text' || options.responseType === 'blob'
+            ? retried
+            : resolveMediaIn(retried)
         } catch (retryError) {
           const retryNormalized = normalizeError(retryError)
           if (retryNormalized.status !== 401) throw retryNormalized

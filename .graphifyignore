@@ -1,0 +1,8 @@
+.agents/
+.claude/
+graphify-out/
+node_modules/
+dist/
+.output/
+.nuxt/
+backend/graphify-out/

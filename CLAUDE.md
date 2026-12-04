@@ -13,7 +13,7 @@ A pre-built knowledge graph of **both** applications is in `graphify-out/`. Use 
 
 | File | Use it for |
 |------|------------|
-| `graphify-out/graph.json` | 171 nodes, 381 edges, 15 communities. Machine-readable. |
+| `graphify-out/graph.json` | 4,610 nodes, 9,740 edges, 306 communities. Machine-readable. |
 | `graphify-out/GRAPH_REPORT.md` | God nodes, community breakdown, cross-app connections. Read this first. |
 | `graphify-out/graph.html` | Interactive visualization — open in a browser. |
 
@@ -22,7 +22,9 @@ A pre-built knowledge graph of **both** applications is in `graphify-out/`. Use 
 - Only open source files once the graph tells you which ones matter.
 - After structural changes, refresh with `graphify update .` or `/graphify . --update`.
 
-The graph was built 2026-12-02 by manual static extraction of every internal import. **It predates the frontend/backend integration**, so its frontend edges still describe `app/services/api.ts`, which no longer exists. Treat frontend entries as stale until it is rebuilt; backend entries are still accurate.
+`.graphifyignore` at the repo root keeps `.agents/`, `.claude/`, `node_modules/`, `dist/`, `.output/` and `.nuxt/` out of the graph. Without it the agent skill files under `.agents/skills/` supply two thirds of every node and swamp the community hubs. Keep that file.
+
+The graph is built by full AST extraction, not hand-curation, so it is only as fresh as the last run — check `Graph Freshness` in `GRAPH_REPORT.md` against `git rev-parse HEAD`. If it disagrees with the code, the code wins — rebuild it.
 
 ## The most important thing to understand
 

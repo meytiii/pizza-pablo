@@ -14,9 +14,9 @@ It is the Claude counterpart to `frontend/GEMINI.md` and `frontend/AGENT.md`. Vi
 ### 1.2. Technology Stack
 - **Framework:** Nuxt 4 (`app/` directory convention), Vue 3.5 Composition API with `<script setup lang="ts">`, TypeScript.
 - **Styling:** Tailwind CSS 4 through the `@tailwindcss/vite` plugin. Tokens live in `app/assets/css/main.css` inside the `@theme` block. There is no `tailwind.config.js` and no legacy JS config.
-- **State:** Pinia via `@pinia/nuxt` — `cart`, `auth`, `menu`, `cms`, `backoffice`, `favorites`, `notifications`, `ui`.
+- **State:** Pinia via `@pinia/nuxt` — `cart`, `auth`, `menu`, `cms`, `backoffice`, `favorites`, `notifications`, `receipt`, `ui`.
 - **Supporting packages:** `@nuxt/icon` plus Font Awesome, Hugeicons, Phosphor, Remix and Lucide sets, `three` for visual effects, `vue-sonner` for toasts, `vue-router`, `clsx` and `tailwind-merge`.
-- **Data access:** typed client in `app/services/api.ts`; domain types in `app/types/index.ts`.
+- **Data access:** one HTTP client in `app/api/client.ts`, one typed service module per domain in `app/api/services/`; domain types in `app/types/index.ts`. The contract is `openapi.json` at the repo root.
 - **Localization:** `dir="rtl"` and `lang="fa"` are set in `nuxt.config.ts` `app.head`; Persian formatting helpers live in `app/composables/usePersian.ts` (`toPersianDigits`, `formatToman`, `formatTime`); Jalali helpers live in `app/utils/jalali.ts`.
 
 ### 1.3. Directory Conventions
@@ -24,11 +24,11 @@ It is the Claude counterpart to `frontend/GEMINI.md` and `frontend/AGENT.md`. Vi
 - `app/pages/` — route-level views only.
 - `app/composables/` — reactive logic and headless behavior.
 - `app/stores/` — Pinia stores; all shared client state belongs here, not in page components.
-- `app/services/` — API client plus `mockDatabase.ts` / `mockSeed.ts`, which are local-development fixtures only.
-- `app/utils/` — pure helpers (`jalali`, `wheelPhysics`, `cn`).
+- `app/api/` — the entire data layer: `client.ts` (transport, auth, errors), `session.ts`, `media.ts`, `stream.ts`, `services/{storefront,backoffice}/`, and the `payment/` and `otp/` provider interfaces.
+- `app/utils/` — pure helpers (`jalali`, `wheelPhysics`, `cn`, `orderLabels`, `financeLabels`).
 - `app/assets/css/main.css` — `@font-face` declarations for IRANYekan (loaded from `public/fonts/`) and the `@theme` token block.
 
-Routes in use: storefront (`/`, `/menu`, `/products`, `/products/[slug]`, `/checkout`, `/orders`, `/orders/[id]`, `/lucky-wheel`, `/about`, `/account`, `/payment/gateway`, `/payment/result`) and backoffice (`/backoffice`, `login`, `orders`, `catalog`, `customers`, `cms`, `analytics`, `promo-codes`, `rewards`).
+Routes in use: storefront (`/`, `/menu`, `/products`, `/products/[slug]`, `/checkout`, `/orders`, `/orders/[id]`, `/lucky-wheel`, `/about`, `/account`, `/payment/gateway`, `/payment/result`) and backoffice (`/backoffice`, `login`, `orders`, `catalog`, `customers`, `cms`, `analytics`, `finance`, `expenses`, `pos`, `promo-codes`, `rewards`, `staff`, `audit-logs`).
 
 ### 1.4. Commands
 ```bash
@@ -82,10 +82,10 @@ If a request requires a pattern not covered by, or conflicting with, `frontend/D
 
 ### 3.1. Code Quality & Architecture
 - **Read before writing:** inspect existing components, composables and stores before creating anything. Never rebuild a button, modal, drawer or input that already exists.
-- **Layering:** pages orchestrate; components render; composables hold behavior; stores hold shared state; `app/services/api.ts` holds transport. Do not call `$fetch` directly from a page when a store or service already owns that endpoint.
+- **Layering:** pages orchestrate; components render; composables hold behavior; stores hold shared state; `app/api/` holds transport. Every request goes through `app/api/client.ts` — never call `$fetch`, `axios`, `useFetch` or `useAsyncData` from a page, store or component.
 - **No unnecessary dependencies:** the stack already covers styling, icons, motion, toasts and 3D. Do not add libraries for problems the stack solves.
 - **Strict typing:** no `any`; extend `app/types/index.ts` when the API contract grows.
-- **Mock fixtures stay in development:** `mockDatabase.ts` and `mockSeed.ts` exist for local work; production paths must go through `api.ts`.
+- **No mock data in shipped paths:** there are no fixtures. A failed request surfaces as an error state. The only simulated behaviour is the payment gateway and OTP delivery, each behind an interface in `app/api/{payment,otp}/` and each driven by a runtime-config flag guarded against production builds.
 
 ### 3.2. RTL & Persian Typography Standards
 - RTL is configured globally in `nuxt.config.ts`; never set `dir` per component. Use CSS logical properties (`margin-inline-start`, `padding-inline-end`, `inset-inline-start`). Hardcoded `left`, `right`, `margin-left`, `margin-right` are prohibited.

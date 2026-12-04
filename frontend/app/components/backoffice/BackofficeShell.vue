@@ -8,7 +8,6 @@ import {
   LogOut,
   PieChart,
   Receipt,
-  RotateCcw,
   ScrollText,
   Settings,
   ShoppingBag,
@@ -18,13 +17,9 @@ import {
   Wallet,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import { resetMockEnvironment } from '~/services/mockDatabase'
-import { backofficeApi, subscribeOrderStream } from '~/services/api'
-import { runBackofficeReload } from '~/composables/useBackofficeReload'
-import { useAuthStore } from '~/stores/auth'
+import { backofficeApi, openOrderStream } from '~/api'
 import { useBackofficeStore } from '~/stores/backoffice'
 import { useCmsStore } from '~/stores/cms'
-import { useMenuStore } from '~/stores/menu'
 import { useReceiptStore } from '~/stores/receipt'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import { DELIVERY_TYPE_LABELS } from '~/utils/orderLabels'
@@ -39,12 +34,9 @@ const route = useRoute()
 const router = useRouter()
 const backofficeStore = useBackofficeStore()
 const cmsStore = useCmsStore()
-const authStore = useAuthStore()
-const menuStore = useMenuStore()
 const receiptStore = useReceiptStore()
 const { toPersianDigits, formatToman } = usePersian()
 
-const resetting = ref(false)
 let unsubscribeOrders: (() => void) | null = null
 
 const navItems: Array<{
@@ -93,25 +85,6 @@ async function handleLogout() {
   await router.replace('/backoffice/login')
 }
 
-async function handleResetDemoData() {
-  resetting.value = true
-  try {
-    resetMockEnvironment()
-    backofficeStore.hydrated = false
-    authStore.hydrated = false
-    await backofficeStore.hydrateSession()
-    await Promise.all([cmsStore.fetchAll(true), menuStore.fetchMenu(true), authStore.hydrateSession()])
-    toast.success('داده‌های آزمایشی به وضعیت اولیه بازنشانی شد')
-    if (!backofficeStore.isAuthenticated) {
-      await router.replace('/backoffice/login')
-      return
-    }
-    await runBackofficeReload()
-  } finally {
-    resetting.value = false
-  }
-}
-
 watch(
   () => [backofficeStore.hydrated, backofficeStore.isAuthenticated],
   async ([hydrated, authenticated]) => {
@@ -150,11 +123,14 @@ onMounted(async () => {
     await router.replace('/backoffice/login')
     return
   }
-  unsubscribeOrders = subscribeOrderStream(event => {
-    if (!backofficeStore.isAuthenticated) return
-    if (event.event_type === 'order.payment_verified') {
-      void printNewOrderReceipt(event.order_id, event.daily_number)
-    }
+  unsubscribeOrders = openOrderStream('/api/v1/backoffice/orders/live/stream/', {
+    onEvent: (payload) => {
+      const event = payload as { event_type?: string; order_id?: number; daily_number?: number }
+      if (!backofficeStore.isAuthenticated) return
+      if (event.event_type === 'order.created_or_paid' && event.order_id) {
+        void printNewOrderReceipt(event.order_id, event.daily_number)
+      }
+    },
   })
 })
 
@@ -209,16 +185,6 @@ onUnmounted(() => {
             >
               {{ cmsStore.isOpen ? 'رستوران باز است' : 'رستوران بسته است' }}
             </span>
-
-            <button
-              type="button"
-              :disabled="resetting"
-              class="touch-target inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-60"
-              @click="handleResetDemoData"
-            >
-              <RotateCcw class="h-3.5 w-3.5" />
-              <span>بازنشانی داده‌های آزمایشی</span>
-            </button>
 
             <NuxtLink
               to="/"

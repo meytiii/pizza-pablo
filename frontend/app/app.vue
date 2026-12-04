@@ -45,7 +45,7 @@ onMounted(async () => {
   await Promise.all([
     cmsStore.fetchAll(),
     authStore.hydrateSession(),
-    backofficeStore.hydrateSession(),
+    isBackofficeRoute.value ? backofficeStore.hydrateSession() : Promise.resolve(),
     menuStore.fetchMenu(),
   ])
 })

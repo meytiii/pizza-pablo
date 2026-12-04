@@ -6,7 +6,7 @@ import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
-import { backofficeApi, storefrontApi } from '~/services/api'
+import { backofficeApi, storefrontApi } from '~/api'
 import {
   DELIVERY_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,

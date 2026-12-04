@@ -16,7 +16,7 @@ import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
-import { backofficeApi, subscribeOrderStream } from '~/services/api'
+import { backofficeApi, openOrderStream } from '~/api'
 import {
   DELIVERY_TYPE_LABELS,
   DELIVERY_TYPE_SHORT_LABELS,
@@ -221,15 +221,18 @@ async function confirmCancelOrder() {
 
 onMounted(() => {
   fetchLiveOrders()
-  unsubscribeStream = subscribeOrderStream((evt) => {
-    if (!autoRefresh.value) return
-    void fetchLiveOrders(true)
-    if (
-      evt.event_type === 'order.payment_verified' ||
-      evt.event_type === 'order.cancellation_requested'
-    ) {
-      playNotificationChime()
-    }
+  unsubscribeStream = openOrderStream('/api/v1/backoffice/orders/live/stream/', {
+    onEvent: (payload) => {
+      const evt = payload as { event_type?: string }
+      if (!autoRefresh.value) return
+      void fetchLiveOrders(true)
+      if (
+        evt.event_type === 'order.created_or_paid' ||
+        evt.event_type === 'order.cancellation_requested'
+      ) {
+        playNotificationChime()
+      }
+    },
   })
   pollTimer = window.setInterval(() => {
     if (autoRefresh.value) {

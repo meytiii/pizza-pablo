@@ -5,7 +5,7 @@ import { toast } from 'vue-sonner'
 import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import DatePicker from '~/components/ui/DatePicker.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
-import { backofficeApi } from '~/services/api'
+import { backofficeApi } from '~/api'
 import { useBackofficeStore } from '~/stores/backoffice'
 import type { AuditLogEntry } from '~/types'
 

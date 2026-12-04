@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
-import { backofficeApi } from '~/services/api'
-import { readMockAuthSession } from '~/services/mockDatabase'
+import { backofficeApi, session } from '~/api'
 import type { StaffProfile } from '~/types'
 
 export const useBackofficeStore = defineStore('backoffice', {
@@ -23,11 +22,8 @@ export const useBackofficeStore = defineStore('backoffice', {
     async hydrateSession() {
       if (this.hydrated) return
       try {
-        const session = readMockAuthSession()
-        if (session.staffId && session.csrfToken) {
-          this.csrfToken = session.csrfToken
-          this.staff = await backofficeApi.auth.me()
-        }
+        this.staff = await backofficeApi.auth.me()
+        this.csrfToken = session.read().csrfToken
       } catch {
         this.staff = null
         this.csrfToken = null

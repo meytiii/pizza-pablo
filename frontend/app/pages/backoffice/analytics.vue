@@ -6,7 +6,7 @@ import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import DatePicker from '~/components/ui/DatePicker.vue'
 import AdminStatsSkeleton from '~/components/skeletons/AdminStatsSkeleton.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
-import { backofficeApi } from '~/services/api'
+import { backofficeApi } from '~/api'
 import type { AnalyticsPeriod, SalesAnalyticsResponse } from '~/types'
 
 definePageMeta({

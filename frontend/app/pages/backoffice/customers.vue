@@ -18,7 +18,7 @@ import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
-import { backofficeApi } from '~/services/api'
+import { backofficeApi } from '~/api'
 import type {
   Customer360Detail,
   CustomerListParams,

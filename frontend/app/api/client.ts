@@ -44,6 +44,14 @@ async function refreshAccessToken(baseURL: string): Promise<boolean> {
   }
 }
 
+function clearArea(area: ApiArea): void {
+  if (area === 'backoffice') {
+    session.clearBackoffice()
+  } else {
+    session.clearCustomer()
+  }
+}
+
 function refreshOnce(baseURL: string): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = refreshAccessToken(baseURL).finally(() => {
@@ -113,14 +121,14 @@ export async function apiRequest<T>(
         } catch (retryError) {
           const retryNormalized = normalizeError(retryError)
           if (retryNormalized.status !== 401) throw retryNormalized
-          session.clear()
+          clearArea(area)
           notifyUnauthorized(area)
           throw retryNormalized
         }
       }
     }
 
-    session.clear()
+    clearArea(area)
     notifyUnauthorized(area)
     throw normalized
   }

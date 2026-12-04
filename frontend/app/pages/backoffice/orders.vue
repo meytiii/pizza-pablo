@@ -8,7 +8,7 @@ import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
-import { backofficeApi } from '~/services/api'
+import { backofficeApi } from '~/api'
 import {
   DELIVERY_TYPE_LABELS,
   DELIVERY_TYPE_SHORT_LABELS,

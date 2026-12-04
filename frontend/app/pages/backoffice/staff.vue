@@ -6,7 +6,7 @@ import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
-import { backofficeApi } from '~/services/api'
+import { backofficeApi } from '~/api'
 import { useBackofficeStore } from '~/stores/backoffice'
 import type { StaffCreatePayload, StaffListRow, StaffRole, StaffUpdatePayload } from '~/types'
 

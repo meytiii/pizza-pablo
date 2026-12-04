@@ -7,7 +7,7 @@ import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
-import { backofficeApi } from '~/services/api'
+import { backofficeApi } from '~/api'
 import { useMenuStore } from '~/stores/menu'
 import type {
   AddOnAdmin,

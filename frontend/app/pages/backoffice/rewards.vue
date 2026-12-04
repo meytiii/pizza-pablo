@@ -6,7 +6,7 @@ import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
-import { backofficeApi } from '~/services/api'
+import { backofficeApi } from '~/api'
 import type {
   CustomerListParams,
   CustomerListRow,

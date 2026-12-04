@@ -6,7 +6,7 @@ import { useBackofficeReload } from '~/composables/useBackofficeReload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminFormSkeleton from '~/components/skeletons/AdminFormSkeleton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
-import { backofficeApi } from '~/services/api'
+import { backofficeApi } from '~/api'
 import { useCmsStore } from '~/stores/cms'
 import type {
   MediaAssetAdmin,

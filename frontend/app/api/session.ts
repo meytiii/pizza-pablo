@@ -45,6 +45,14 @@ export const session = {
     write({ ...read(), csrfToken })
   },
 
+  clearCustomer(): void {
+    write({ ...read(), accessToken: null, refreshToken: null })
+  },
+
+  clearBackoffice(): void {
+    write({ ...read(), csrfToken: null })
+  },
+
   clear(): void {
     if (!import.meta.client) return
     localStorage.removeItem(STORAGE_KEY)

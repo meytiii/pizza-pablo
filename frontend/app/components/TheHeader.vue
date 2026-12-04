@@ -17,6 +17,7 @@ import { subscribeOrderStream } from '~/services/api'
 import type { CustomerNotification } from '~/types'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import ShiningText from '~/components/ui/ShiningText.vue'
 
 const cartStore = useCartStore()
 const uiStore = useUiStore()
@@ -217,9 +218,10 @@ onUnmounted(() => {
           />
         </div>
         <div class="flex flex-col">
-          <span class="text-base font-bold tracking-tight text-white">
-            {{ brandName }}
-          </span>
+          <ShiningText
+            :text="brandName"
+            class="text-base font-bold tracking-tight text-white"
+          />
           <span class="hidden text-xs font-medium text-[var(--color-accent-yellow)] lg:block">
             {{ brandTagline }}
           </span>
@@ -507,9 +509,7 @@ onUnmounted(() => {
           class="h-5 w-5 filter invert brightness-0 object-contain"
         />
       </div>
-      <span class="text-base font-bold text-white">
-        {{ brandName }}
-      </span>
+      <ShiningText :text="brandName" class="text-base font-bold text-white" />
     </a>
 
     <div class="flex items-center gap-1">

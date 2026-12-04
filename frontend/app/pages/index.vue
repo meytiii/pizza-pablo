@@ -7,6 +7,7 @@ import GooeyButton from '~/components/ui/GooeyButton.vue'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import TextRotate from '~/components/ui/TextRotate.vue'
 import NimbuMirchi from '~/components/ui/NimbuMirchi.vue'
+import ShiningText from '~/components/ui/ShiningText.vue'
 
 const cmsStore = useCmsStore()
 const { formatTime } = usePersian()
@@ -85,7 +86,11 @@ useHead({
           class="w-full max-w-md lg:max-w-[380px] xl:max-w-[450px] text-start"
         >
           <h1 class="hero-copy-enter-1 flex flex-col items-start gap-y-2 text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight">
-            <span>{{ heroTitle }}</span>
+            <ShiningText
+              :text="heroTitle"
+              base-color="color-mix(in srgb, currentColor 84%, transparent)"
+              class="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-[1.25] tracking-tight"
+            />
 
             <TextRotate
               :texts="heroPhrases"

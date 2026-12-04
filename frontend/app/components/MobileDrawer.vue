@@ -8,6 +8,7 @@ import { useBackofficeStore } from '~/stores/backoffice'
 import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import ShiningText from '~/components/ui/ShiningText.vue'
 
 const uiStore = useUiStore()
 const cmsStore = useCmsStore()
@@ -81,9 +82,12 @@ const handleLogout = async () => {
               class="h-5 w-5 filter invert brightness-0"
             />
           </div>
-          <span class="text-base font-bold text-[var(--color-brand-black)]">
-            {{ brandName }}
-          </span>
+          <ShiningText
+            :text="brandName"
+            shine-color="var(--color-brand-red)"
+            base-color="color-mix(in srgb, currentColor 84%, transparent)"
+            class="text-base font-bold text-[var(--color-brand-black)]"
+          />
         </a>
 
         <button

@@ -804,6 +804,11 @@ export interface ReorderResponse {
   warnings: string[]
 }
 
+export interface OrderStreamToken {
+  stream_token: string
+  expires_in: number
+}
+
 export interface CustomerNoteSnapshot {
   text: string
   author_phone: string | null
@@ -1481,6 +1486,7 @@ export interface PaymentStartResponse {
 
 export interface PaymentPublic {
   id: number
+  order_id: number
   amount: number
   status: PaymentGatewayStatus
   ref_id: string

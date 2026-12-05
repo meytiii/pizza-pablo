@@ -15,13 +15,13 @@ import {
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import OrderDetailSkeleton from '~/components/skeletons/OrderDetailSkeleton.vue'
-import { storefrontApi } from '~/api'
+import { storefrontApi, openOrderStream } from '~/api'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
 import { useCmsStore } from '~/stores/cms'
 import { useNotificationsStore } from '~/stores/notifications'
 import { usePersian } from '~/composables/usePersian'
-import type { OrderRead } from '~/types'
+import type { OrderRead, OrderStreamToken } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import BlurReveal from '~/components/ui/BlurReveal.vue'
 
@@ -43,9 +43,15 @@ const cancelReason = ref('')
 const requestingCancel = ref(false)
 const remainingSeconds = ref(0)
 const lastUpdatedText = ref('')
+const liveConnected = ref(false)
 
-let pollHandle: ReturnType<typeof setInterval> | null = null
+let unsubscribeStream: (() => void) | null = null
+let streamTokenTimer: ReturnType<typeof setTimeout> | null = null
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+let safetyPollHandle: ReturnType<typeof setInterval> | null = null
 let countdownHandle: ReturnType<typeof setInterval> | null = null
+let reconnectAttempts = 0
+let connectGeneration = 0
 
 const isLiveStatus = computed(() => {
   if (!order.value) return false
@@ -128,13 +134,15 @@ const updateExpiryCountdown = () => {
 
 const fetchOrder = async (silent = false) => {
   if (!silent) loading.value = true
-  error.value = ''
   try {
     order.value = await storefrontApi.orders.getOrder(orderId)
+    error.value = ''
     updateExpiryCountdown()
     lastUpdatedText.value = formatTime(new Date().toISOString())
   } catch (err: any) {
-    error.value = err?.message || 'سفارش یافت نشد.'
+    if (!silent || !order.value) {
+      error.value = err?.message || 'سفارش یافت نشد.'
+    }
   } finally {
     loading.value = false
   }
@@ -168,6 +176,91 @@ const activeStepIndex = computed(() => {
   }
 })
 
+const closeStream = () => {
+  if (unsubscribeStream) {
+    unsubscribeStream()
+    unsubscribeStream = null
+  }
+  if (streamTokenTimer) {
+    clearTimeout(streamTokenTimer)
+    streamTokenTimer = null
+  }
+  liveConnected.value = false
+}
+
+const stopLiveTracking = () => {
+  closeStream()
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer)
+    reconnectTimer = null
+  }
+  if (safetyPollHandle) {
+    clearInterval(safetyPollHandle)
+    safetyPollHandle = null
+  }
+  reconnectAttempts = 0
+  connectGeneration += 1
+}
+
+const handleStreamEvent = async (payload: unknown) => {
+  const event = payload as { event_type?: string }
+  if (event?.event_type === 'notification.created') {
+    void notificationsStore.fetchUnreadCount()
+    return
+  }
+  await fetchOrder(true)
+  if (!isLiveStatus.value) stopLiveTracking()
+}
+
+const scheduleReconnect = () => {
+  if (reconnectTimer) return
+  const delay = Math.min(60_000, 5_000 * 2 ** reconnectAttempts)
+  reconnectAttempts += 1
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null
+    void connectStream()
+  }, delay)
+}
+
+const connectStream = async () => {
+  if (!import.meta.client) return
+  const generation = ++connectGeneration
+  closeStream()
+  if (!authStore.isAuthenticated || !isLiveStatus.value) return
+
+  let token: OrderStreamToken
+  try {
+    token = await storefrontApi.orders.requestStreamToken(orderId)
+  } catch {
+    if (generation === connectGeneration) scheduleReconnect()
+    return
+  }
+  if (generation !== connectGeneration || !isLiveStatus.value) return
+
+  unsubscribeStream = openOrderStream(`/api/v1/storefront/orders/${orderId}/stream/`, {
+    query: { stream_token: token.stream_token },
+    onOpen: () => {
+      if (generation !== connectGeneration) return
+      reconnectAttempts = 0
+      liveConnected.value = true
+    },
+    onEvent: handleStreamEvent,
+    onError: () => {
+      if (generation !== connectGeneration) return
+      closeStream()
+      scheduleReconnect()
+    },
+  })
+
+  const leadSeconds = Math.min(60, Math.max(15, Math.round(token.expires_in / 5)))
+  streamTokenTimer = setTimeout(
+    () => {
+      void connectStream()
+    },
+    Math.max(10, token.expires_in - leadSeconds) * 1000
+  )
+}
+
 onMounted(async () => {
   await Promise.all([cmsStore.fetchAll(), authStore.hydrateSession()])
   if (!authStore.isAuthenticated) {
@@ -175,19 +268,23 @@ onMounted(async () => {
     return
   }
   await Promise.all([fetchOrder(false), notificationsStore.fetchUnreadCount()])
-  pollHandle = setInterval(() => {
-    if (isLiveStatus.value) {
-      void fetchOrder(true)
-      void notificationsStore.fetchUnreadCount()
-    }
-  }, 12_000)
+  if (isLiveStatus.value) {
+    void connectStream()
+    safetyPollHandle = setInterval(() => {
+      if (isLiveStatus.value) {
+        void fetchOrder(true)
+      } else {
+        stopLiveTracking()
+      }
+    }, 60_000)
+  }
   countdownHandle = setInterval(() => {
     updateExpiryCountdown()
   }, 1000)
 })
 
 onUnmounted(() => {
-  if (pollHandle) clearInterval(pollHandle)
+  stopLiveTracking()
   if (countdownHandle) clearInterval(countdownHandle)
 })
 
@@ -211,7 +308,15 @@ useHead(() => ({
         </NuxtLink>
 
         <div v-if="order && isLiveStatus" class="flex items-center gap-3 text-xs text-[var(--color-text-secondary)]">
-          <span>به‌روزرسانی خودکار هر ۱۲ ثانیه (آخرین: {{ lastUpdatedText }})</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span
+              class="h-2 w-2 rounded-full"
+              :class="liveConnected ? 'bg-[var(--color-brand-success)]' : 'bg-[var(--color-text-muted)]'"
+              aria-hidden="true"
+            />
+            <span>{{ liveConnected ? 'پیگیری زنده متصل است' : 'در حال اتصال به پیگیری زنده...' }}</span>
+            <span v-if="lastUpdatedText">(آخرین: {{ lastUpdatedText }})</span>
+          </span>
           <button
             type="button"
             @click="fetchOrder(false)"

@@ -45,6 +45,7 @@ function newAuthority(): string {
 function toPublic(authority: string, record: MockPaymentRecord): PaymentPublic {
   return {
     id: Number.parseInt(authority.slice(4, 12), 16) || 1,
+    order_id: record.orderId,
     amount: record.amount,
     status: record.status,
     ref_id: record.ref_id,

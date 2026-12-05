@@ -185,6 +185,7 @@ _SEARCH_PARAMETERS = [
 
 
 class MenuView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -198,6 +199,7 @@ class MenuView(StorefrontAPIView):
 
 
 class LuckyWheelView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -224,6 +226,7 @@ class LuckyWheelView(StorefrontAPIView):
 
 
 class UpsellView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -245,6 +248,7 @@ class ProductListView(StorefrontAPIView):
     parameter survives pagination.
     """
 
+    authentication_classes: list = []
     permission_classes = [AllowAny]
     throttle_classes = [ProductSearchThrottle]
 
@@ -346,6 +350,7 @@ class ProductSuggestionsView(StorefrontAPIView):
     ``did_you_mean`` (PostgreSQL trigram similarity).
     """
 
+    authentication_classes: list = []
     permission_classes = [AllowAny]
     throttle_classes = [ProductSuggestionThrottle]
 
@@ -423,6 +428,7 @@ class ProductSuggestionsView(StorefrontAPIView):
 
 
 class ProductDetailView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
 
     @extend_schema(

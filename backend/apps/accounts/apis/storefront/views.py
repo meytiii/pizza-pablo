@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.conf import settings
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
     OpenApiParameter,
@@ -25,6 +26,7 @@ from apps.accounts.throttles import (
 )
 from common.openapi import pagination_parameters
 from common.serializers import ErrorEnvelopeSerializer
+from common.sms import is_sms_sandboxed
 from common.views import StorefrontAPIView
 
 from .serializers import (
@@ -47,6 +49,7 @@ from .serializers import (
 
 
 class OTPRequestView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
     throttle_classes = [OTPRequestThrottle, OTPRequestIPThrottle]
 
@@ -65,13 +68,19 @@ class OTPRequestView(StorefrontAPIView):
     def post(self, request: Request) -> Response:
         serializer = OTPRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        expires_in = services.request_otp(phone=serializer.validated_data["phone"])
-        return Response(
-            {"message": "کد تایید ارسال شد.", "expires_in": expires_in}
-        )
+        phone = serializer.validated_data["phone"]
+        payload: dict[str, object] = {"message": "کد تایید ارسال شد."}
+        if settings.DEBUG and is_sms_sandboxed():
+            expires_in, dev_code = services.request_otp_with_code(phone=phone)
+            payload["expires_in"] = expires_in
+            payload["dev_code"] = dev_code
+        else:
+            payload["expires_in"] = services.request_otp(phone=phone)
+        return Response(payload)
 
 
 class OTPVerifyView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
     throttle_classes = [OTPVerifyThrottle, OTPVerifyIPThrottle]
 

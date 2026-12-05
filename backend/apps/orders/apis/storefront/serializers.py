@@ -90,6 +90,9 @@ class OrderReadSerializer(serializers.ModelSerializer):
             "cancellation_requested",
             "cancellation_request_reason",
             "cancellation_requested_at",
+            "refund_card_number",
+            "refund_tracking_code",
+            "refunded_at",
             "cancellation_status_info",
             "created_at",
             "items",
@@ -124,6 +127,11 @@ class OrderListResponseSerializer(serializers.Serializer):
 
 class CancellationRequestSerializer(serializers.Serializer):
     reason = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class StreamTokenResponseSerializer(serializers.Serializer):
+    stream_token = serializers.CharField()
+    expires_in = serializers.IntegerField()
 
 
 class OrderCreateSerializer(serializers.Serializer):

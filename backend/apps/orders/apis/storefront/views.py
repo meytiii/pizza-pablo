@@ -2,14 +2,22 @@ from __future__ import annotations
 
 from django.http import StreamingHttpResponse
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiResponse, extend_schema
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
+from rest_framework.exceptions import NotAuthenticated
 from rest_framework.pagination import LimitOffsetPagination
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.orders import selectors, services
 from apps.orders.sse import make_sse_response, order_channel
+from apps.orders.stream_tokens import (
+    STREAM_TOKEN_MAX_AGE_SECONDS,
+    make_stream_token,
+    read_stream_token,
+)
+from common.authentication import OptionalJWTAuthentication
 from common.openapi import pagination_parameters
 from common.serializers import ErrorEnvelopeSerializer
 from common.views import StorefrontAPIView
@@ -22,6 +30,7 @@ from .serializers import (
     PreviewRewardResponseSerializer,
     PreviewRewardSerializer,
     ReorderResponseSerializer,
+    StreamTokenResponseSerializer,
     ValidatePromoResponseSerializer,
     ValidatePromoSerializer,
 )
@@ -165,11 +174,62 @@ class OrderReorderView(StorefrontAPIView):
         return Response(payload)
 
 
+class OrderTrackingStreamTokenView(StorefrontAPIView):
+    @extend_schema(
+        tags=["Storefront — Orders"],
+        operation_id="storefront_orders_stream_token",
+        summary="Issue a short-lived token for browser SSE tracking",
+        description=(
+            "Native EventSource cannot send an Authorization header. The "
+            "frontend exchanges its JWT for this short-lived, order-bound "
+            "token and opens the stream with `?stream_token=...`."
+        ),
+        request=None,
+        responses={
+            200: StreamTokenResponseSerializer,
+            401: ErrorEnvelopeSerializer,
+            404: ErrorEnvelopeSerializer,
+        },
+    )
+    def post(self, request: Request, pk: int) -> Response:
+        order = selectors.get_order_for_customer(pk, request.user.pk)
+        return Response(
+            {
+                "stream_token": make_stream_token(
+                    customer_id=request.user.pk, order_id=order.pk
+                ),
+                "expires_in": STREAM_TOKEN_MAX_AGE_SECONDS,
+            }
+        )
+
+
 class OrderTrackingStreamView(StorefrontAPIView):
+    """
+    SSE stream for one order.
+
+    Accepts either a standard JWT (when the client can send headers) or the
+    short-lived `stream_token` query parameter issued for this order. The
+    ownership check is identical in both cases and mismatches return 404.
+    """
+
+    authentication_classes = [OptionalJWTAuthentication]
+    permission_classes = [AllowAny]
+
     @extend_schema(
         tags=["Storefront — Orders"],
         operation_id="storefront_orders_stream",
         summary="Stream live status updates for one order (SSE)",
+        parameters=[
+            OpenApiParameter(
+                "stream_token",
+                OpenApiTypes.STR,
+                description=(
+                    "Short-lived token from the `/stream-token/` endpoint; "
+                    "required for browser EventSource, which cannot send an "
+                    "Authorization header."
+                ),
+            )
+        ],
         responses={
             200: OpenApiResponse(
                 response=OpenApiTypes.STR,
@@ -180,7 +240,15 @@ class OrderTrackingStreamView(StorefrontAPIView):
         },
     )
     def get(self, request: Request, pk: int) -> StreamingHttpResponse:
-        order = selectors.get_order_for_customer(pk, request.user.pk)
+        if request.user and request.user.is_authenticated:
+            customer_id = request.user.pk
+        else:
+            customer_id = read_stream_token(
+                request.query_params.get("stream_token", ""), order_id=pk
+            )
+        if customer_id is None:
+            raise NotAuthenticated()
+        order = selectors.get_order_for_customer(pk, customer_id)
         return make_sse_response([order_channel(order.pk)])
 
 

@@ -74,8 +74,8 @@ def normalize_phone(phone: str) -> str:
 # ---------------------------------------------------------------------------
 # OTP flow
 # ---------------------------------------------------------------------------
-def request_otp(*, phone: str) -> int:
-    """Generate OTP, store in Redis, dispatch SMS task. Return TTL seconds."""
+def _dispatch_otp(*, phone: str) -> tuple[str, int]:
+    """Generate and store an OTP, then dispatch the SMS task."""
     normalized = normalize_phone(phone)
 
     code = otp_service.generate_code()
@@ -84,7 +84,24 @@ def request_otp(*, phone: str) -> int:
     send_otp_sms.delay(normalized, code)
 
     logger.info("OTP dispatched for %s", normalized)
+    return code, ttl
+
+
+def request_otp(*, phone: str) -> int:
+    """Generate OTP, store in Redis, dispatch SMS task. Return TTL seconds."""
+    _, ttl = _dispatch_otp(phone=phone)
     return ttl
+
+
+def request_otp_with_code(*, phone: str) -> tuple[int, str]:
+    """
+    Dispatch an OTP and also return its code.
+
+    Only for the storefront view's sandbox/debug response; production code
+    must use :func:`request_otp` so the code never leaves the SMS channel.
+    """
+    code, ttl = _dispatch_otp(phone=phone)
+    return ttl, code
 
 
 def verify_otp(*, phone: str, code: str) -> Customer:

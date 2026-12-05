@@ -139,7 +139,7 @@
 - `GET /catalog/lucky-wheel/`
 - `GET /catalog/upsell/`
 
-همه این‌ها `AllowAny` هستند و توکن لازم ندارند.
+همه این‌ها `AllowAny` هستند و توکن لازم ندارند. حتی اگر مرورگر یک هدر `Authorization: Bearer` منقضی یا نامعتبر بفرستد، این endpointهای عمومی `401` نمی‌دهند و پاسخ عادی `200` برمی‌گردانند.
 
 #### گام ۲ — درخواست کد
 
@@ -158,6 +158,8 @@ Content-Type: application/json
   "expires_in": 120
 }
 ```
+
+> فقط در محیط توسعه (`DEBUG=True`) و وقتی ارسال واقعی پیامک غیرفعال است (کلید/شماره فرستنده sms.ir خالی است)، پاسخ فیلد اختیاری `dev_code` را هم دارد تا فرانت بدون خواندن لاگ بتواند جریان را تست کند. در `DEBUG=False` یا وقتی پیامک واقعی تنظیم شده باشد، `dev_code` **هرگز** در پاسخ نیست.
 
 در همین لحظه:
 
@@ -517,6 +519,9 @@ GET /api/v1/storefront/catalog/menu/
           "slug": "margherita",
           "description": "...",
           "price": 180000,
+          "compare_at_price": 220000,
+          "discount_percent": 18,
+          "is_discounted": true,
           "status": "AVAILABLE",
           "is_main_dish": true,
           "prep_time_minutes": 15,
@@ -541,7 +546,7 @@ GET /api/v1/storefront/catalog/menu/
 | ترتیب محصولات | `display_order` سپس `name` |
 | کش | ۱ ساعت؛ هر نوشتن کاتالوگ آن را پاک می‌کند |
 
-> تفاوت مهم: پاسخ منو `compare_at_price` و درصد تخفیف را ندارد. برای نمایش نشان تخفیف باید از `GET /catalog/products/` یا `GET /catalog/products/<slug>/` استفاده کرد.
+> پاسخ منو همان فیلدهای تخفیف فهرست/جزئیات محصول را دارد: `compare_at_price`، `discount_percent` و `is_discounted`. تغییر قیمت، `compare_at_price` یا تخفیف محصول، کش منو را هم باطل می‌کند.
 
 #### ۱.۳ جزئیات محصول
 
@@ -956,6 +961,9 @@ Content-Type: application/json
   "cancellation_requested": false,
   "cancellation_request_reason": "",
   "cancellation_requested_at": null,
+  "refund_card_number": "",
+  "refund_tracking_code": "",
+  "refunded_at": null,
   "created_at": "2026-11-27T10:20:00+03:30",
   "items": [
     {
@@ -1054,15 +1062,15 @@ GET /api/v1/storefront/payments/callback/?Authority=S...&Status=OK
    - `paid_at` ثبت و `expected_ready_at = paid_at + prep_time_minutes` محاسبه می‌شود.
    - `daily_number` روزانه اختصاص می‌یابد.
    - پیامک «سفارش جدید» به مدیر (در صورت تنظیم `MANAGER_PHONE`) و رویداد SSE منتشر می‌شود.
-7. پاسخ مرورگر: `302` به `PAYMENT_FRONTEND_RESULT_URL` با یکی از این دو:
-   - `?status=success&authority=S...`
-   - `?status=failed&authority=S...`
+7. پاسخ مرورگر: `302` به `PAYMENT_FRONTEND_RESULT_URL` با یکی از این دو (اگر رکورد پرداخت پیدا شود، `order_id` هم اضافه می‌شود):
+   - `?status=success&authority=S...&order_id=501`
+   - `?status=failed&authority=S...&order_id=501`
 
 نکات:
 
 - پارامترها **حساس به حروف** هستند: `Authority` و `Status`.
 - اگر `?format=json` اضافه شود و پرداخت موفق باشد، به‌جای redirect، JSON پرداخت برمی‌گردد. در حالت شکست، این پارامتر مانع redirect نمی‌شود.
-- اگر `PAYMENT_FRONTEND_RESULT_URL` تنظیم نشده باشد: موفقیت JSON و شکست پاسخ `402` می‌دهد.
+- اگر `PAYMENT_FRONTEND_RESULT_URL` تنظیم نشده باشد: موفقیت JSON می‌دهد و شکست پاسخ `402` با پوشش استاندارد خطا (`code="PAYMENT_FAILED"`، پیام فارسی و `details: null`) است.
 - تأیید در یک تراکنش اتمیک با تغییر وضعیت سفارش انجام می‌شود؛ اگر تغییر سفارش شکست بخورد، رکورد پرداخت هم rollback می‌شود.
 
 #### ۴.۴ مشاهده وضعیت پرداخت
@@ -1160,13 +1168,27 @@ PENDING_PAYMENT ──(پرداخت موفق)──> PROCESSING ──(مدیر)
 
 #### ۵.۳ پیگیری زنده با SSE
 
+برای مرورگر، ابتدا یک توکن کوتاه‌عمر مخصوص استریم بگیرید (چون `EventSource` نمی‌تواند هدر `Authorization` بفرستد):
+
 ```
-GET /api/v1/storefront/orders/<id>/stream/
+POST /api/v1/storefront/orders/<id>/stream-token/
 Authorization: Bearer <access>
+```
+
+```json
+{ "stream_token": "<signed-token>", "expires_in": 300 }
+```
+
+سپس استریم را با توکن باز کنید:
+
+```
+GET /api/v1/storefront/orders/<id>/stream/?stream_token=<signed-token>
 Accept: text/event-stream
 ```
 
-- فقط سفارش خود کاربر؛ در غیر این صورت `404 ORDER_NOT_FOUND`.
+- همان endpoint با هدر `Authorization: Bearer <access>` هم کار می‌کند (برای کلاینت‌های غیرمرورگری).
+- توکن با `TimestampSigner` امضا شده، حداکثر **۳۰۰ ثانیه** اعتبار دارد و به `customer_id` و `order_id` گره خورده است؛ توکن دست‌کاری‌شده، منقضی یا متعلق به سفارش دیگر `401` می‌گیرد.
+- فقط سفارش خود کاربر؛ توکن معتبر برای سفارش کاربر دیگر → `404 ORDER_NOT_FOUND`.
 - پاسخ `StreamingHttpResponse` با `Content-Type: text/event-stream`، `Cache-Control: no-cache` و `X-Accel-Buffering: no`.
 - هر ۱۵ ثانیه یک فریم کامنت `: ping` برای زنده نگه‌داشتن اتصال فرستاده می‌شود.
 - در صورت خطای Redis، یک فریم `: error` و پایان استریم.
@@ -1191,7 +1213,7 @@ data: {"event_type":"order.status_changed","order_id":501,"daily_number":42,"sta
 
 - استریم **وضعیت فعلی را در ابتدا نمی‌فرستد** و رویدادهای گذشته را بازپخش نمی‌کند. ابتدا `GET /orders/<id>/` را بگیرید، بعد استریم را باز کنید.
 - هیچ فیلد `id:` یا `retry:` ارسال نمی‌شود؛ برای اتصال مجدد باید منطق دستی داشت.
-- چون `StorefrontAPIView` فقط `JWTAuthentication` دارد و `EventSource` مرورگر نمی‌تواند هدر `Authorization` بفرستد، کلاینت باید از `fetch` + `ReadableStream` (یا کتابخانه‌ای که هدر می‌فرستد) استفاده کند. `EventSource` ساده با این endpoint کار نمی‌کند.
+- `EventSource` مرورگر با `?stream_token=...` کار می‌کند؛ برای `fetch` + `ReadableStream` می‌توانید هدر `Authorization` را مستقیم بفرستید. توکن استریم را در URLهای طولانی‌عمر یا لاگ‌شده نگه ندارید و برای هر اتصال تازه، دوباره از `stream-token` بگیرید.
 - SSE وابسته به Redis Pub/Sub است؛ در صورت قطع Redis، به polling برگردید.
 
 #### ۵.۴ جایگزین Polling
@@ -1328,6 +1350,8 @@ Authorization: Bearer <access>
   "subscription_code": "VIP-1001",
   "subscription_issued_at": "2026-11-20T18:00:00+03:30",
   "is_blocked": false,
+  "is_staff": false,
+  "is_superuser": false,
   "date_joined": "2026-11-01T10:00:00+03:30",
   "created_at": "2026-11-01T10:00:00+03:30"
 }
@@ -1351,6 +1375,7 @@ Content-Type: application/json
 | `birth_date: null` یا حذف فیلد | مقدار فعلی **تغییر نمی‌کند**؛ پاک‌کردن تاریخ تولد از این endpoint پشتیبانی نمی‌شود |
 | `phone` | فقط خواندنی است؛ ارسال آن نادیده گرفته می‌شود و شماره تغییر نمی‌کند |
 | `subscription_code` / `subscription_issued_at` | فقط خواندنی؛ توسط سیستم یا مدیر صادر می‌شود (بخش ۳.۵) |
+| `is_staff` / `is_superuser` | فقط خواندنی؛ فرانت با آن‌ها تشخیص می‌دهد حساب کارکنان است |
 | بدنه خالی | `200` و بدون تغییر |
 | بدون JWT | `401` |
 
@@ -1714,11 +1739,12 @@ POST /api/v1/backoffice/customers/<customer_id>/issue-subscription/
 | --- | --- | --- | --- |
 | GET | `/orders/` | JWT | فهرست سفارش‌های خود کاربر (صفحه‌بندی) |
 | POST | `/orders/` | JWT | ثبت سفارش `PENDING_PAYMENT` (با `promo_code` و/یا `customer_reward_id` اختیاری) |
-| GET | `/orders/<id>/` | JWT | جزئیات سفارش + `cancellation_status_info` + مبالغ جایزه |
+| GET | `/orders/<id>/` | JWT | جزئیات سفارش + `cancellation_status_info` + مبالغ جایزه + `refund_card_number` / `refund_tracking_code` / `refunded_at` |
 | POST | `/orders/validate-promo/` | JWT | اعتبارسنجی کد تخفیف |
 | POST | `/orders/preview-reward/` | JWT | پیش‌نمایش جایزه روی سبد جاری |
 | POST | `/orders/<id>/reorder/` | JWT | بازسازی سبد از سفارش قبلی |
-| GET | `/orders/<id>/stream/` | JWT | استریم SSE وضعیت |
+| POST | `/orders/<id>/stream-token/` | JWT | صدور توکن کوتاه‌عمر برای `EventSource` |
+| GET | `/orders/<id>/stream/` | JWT یا `stream_token` | استریم SSE وضعیت |
 | POST | `/orders/<id>/request-cancellation/` | JWT | درخواست لغو سفارش پرداخت‌شده |
 
 ### پرداخت‌ها

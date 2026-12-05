@@ -23,3 +23,11 @@ class PaymentNotVerifiableError(PaymentError):
     default_code = "PAYMENT_NOT_VERIFIABLE"
     default_message = "این تراکنش در وضعیت قابل تأیید نیست."
     status_code = 409
+
+
+class PaymentFailedError(PaymentError):
+    """A callback that could not be verified and has no frontend to redirect to."""
+
+    default_code = "PAYMENT_FAILED"
+    default_message = "پرداخت ناموفق بود. در صورت کسر مبلغ، مبلغ تا ۷۲ ساعت آینده بازگردانده می‌شود."
+    status_code = 402

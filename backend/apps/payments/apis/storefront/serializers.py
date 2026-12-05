@@ -16,10 +16,13 @@ class PaymentStartResponseSerializer(serializers.Serializer):
 
 
 class PaymentPublicSerializer(serializers.ModelSerializer):
+    order_id = serializers.IntegerField(read_only=True)
+
     class Meta:
         model = Payment
         fields = (
             "id",
+            "order_id",
             "amount",
             "status",
             "ref_id",

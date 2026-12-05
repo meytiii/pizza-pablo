@@ -26,6 +26,7 @@ from .serializers import (
 
 
 class RestaurantStatusView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -40,6 +41,7 @@ class RestaurantStatusView(StorefrontAPIView):
 
 
 class SiteSectionListView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -53,6 +55,7 @@ class SiteSectionListView(StorefrontAPIView):
 
 
 class SiteSectionDetailView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -71,6 +74,7 @@ class SiteSectionDetailView(StorefrontAPIView):
 
 
 class MediaAssetListView(StorefrontAPIView):
+    authentication_classes: list = []
     permission_classes = [AllowAny]
 
     @extend_schema(

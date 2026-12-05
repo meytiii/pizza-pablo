@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.conf import settings
 from django.http import HttpResponseRedirect
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
@@ -10,7 +11,9 @@ from rest_framework.response import Response
 
 from apps.orders.selectors import get_order_for_customer
 from apps.payments import services
+from apps.payments.exceptions import PaymentFailedError
 from apps.payments.selectors import get_payment_by_authority
+from common.exceptions import NotFoundError
 from common.serializers import ErrorEnvelopeSerializer
 from common.views import StorefrontAPIView
 
@@ -75,6 +78,16 @@ class RetryPaymentView(StorefrontAPIView):
         return Response(payload, status=status.HTTP_201_CREATED)
 
 
+def _payment_order_id(authority: str) -> int | None:
+    """Return the order id of a known authority, or None when it is unknown."""
+    if not authority:
+        return None
+    try:
+        return get_payment_by_authority(authority).order_id
+    except NotFoundError:
+        return None
+
+
 class ZarinpalCallbackView(StorefrontAPIView):
     """
     Public endpoint Zarinpal redirects to.
@@ -83,6 +96,7 @@ class ZarinpalCallbackView(StorefrontAPIView):
     browser to a frontend URL (or returns JSON when `?format=json`).
     """
 
+    authentication_classes: list = []
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -120,35 +134,27 @@ class ZarinpalCallbackView(StorefrontAPIView):
         authority = request.query_params.get("Authority", "")
         status_param = request.query_params.get("Status", "")
 
+        frontend = getattr(settings, "PAYMENT_FRONTEND_RESULT_URL", "")
         try:
             payment = services.verify_payment(authority=authority, status=status_param)
         except Exception:
-            # Always redirect; the frontend can show the failure to the user.
-            frontend = getattr(
-                __import__("django.conf", fromlist=["settings"]).settings,
-                "PAYMENT_FRONTEND_RESULT_URL",
-                "",
-            )
+            # Always redirect when a frontend exists; it shows the failure.
             if frontend:
-                return HttpResponseRedirect(
-                    f"{frontend}?status=failed&authority={authority}"
-                )
-            return Response(
-                {"success": False, "error": {"code": "PAYMENT_FAILED"}},
-                status=status.HTTP_402_PAYMENT_REQUIRED,
-            )
+                redirect_url = f"{frontend}?status=failed&authority={authority}"
+                order_id = _payment_order_id(authority)
+                if order_id is not None:
+                    redirect_url += f"&order_id={order_id}"
+                return HttpResponseRedirect(redirect_url)
+            # No frontend to redirect to: use the standard error envelope.
+            raise PaymentFailedError() from None
 
         if request.query_params.get("format") == "json":
             return Response(PaymentPublicSerializer(payment).data)
 
-        frontend = getattr(
-            __import__("django.conf", fromlist=["settings"]).settings,
-            "PAYMENT_FRONTEND_RESULT_URL",
-            "",
-        )
         if frontend:
             return HttpResponseRedirect(
                 f"{frontend}?status=success&authority={payment.authority}"
+                f"&order_id={payment.order_id}"
             )
         return Response(PaymentPublicSerializer(payment).data)
 

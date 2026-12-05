@@ -8,6 +8,7 @@ from .views import (
     OrderReorderView,
     PreviewRewardView,
     OrderRequestCancellationView,
+    OrderTrackingStreamTokenView,
     OrderTrackingStreamView,
     ValidatePromoView,
 )
@@ -29,6 +30,11 @@ urlpatterns = [
         "<int:pk>/reorder/",
         OrderReorderView.as_view(),
         name="storefront-order-reorder",
+    ),
+    path(
+        "<int:pk>/stream-token/",
+        OrderTrackingStreamTokenView.as_view(),
+        name="storefront-order-stream-token",
     ),
     path(
         "<int:pk>/stream/",

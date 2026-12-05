@@ -20,6 +20,10 @@ class OTPRequestSerializer(serializers.Serializer):
 class OTPRequestResponseSerializer(serializers.Serializer):
     message = serializers.CharField()
     expires_in = serializers.IntegerField(help_text="OTP lifetime in seconds.")
+    #: Debug-only convenience when SMS delivery is sandboxed; never in production.
+    dev_code = serializers.CharField(
+        required=False, allow_null=True, read_only=True
+    )
 
 
 class OTPVerifySerializer(serializers.Serializer):
@@ -38,6 +42,8 @@ class CustomerProfileSerializer(serializers.ModelSerializer):
             "subscription_code",
             "subscription_issued_at",
             "is_blocked",
+            "is_staff",
+            "is_superuser",
             "date_joined",
             "created_at",
         )

@@ -24,6 +24,13 @@ class SmsTransientError(Exception):
     """A delivery failure that is safe to retry (network / 5xx / 429)."""
 
 
+def is_sms_sandboxed() -> bool:
+    """True when credentials are absent and SMS bodies are only logged."""
+    api_key = getattr(settings, "SMS_IR_API_KEY", "") or ""
+    sender = getattr(settings, "SMS_IR_SENDER", "") or ""
+    return not api_key or not sender
+
+
 def sms_retry_countdown(retries: int) -> int:
     """Exponential backoff (5s, 10s, 20s...) capped at the maximum."""
     return min(SMS_RETRY_BASE_SECONDS * (2 ** max(retries, 0)), SMS_RETRY_MAX_SECONDS)

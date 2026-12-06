@@ -217,20 +217,18 @@ before expiry, backs off exponentially on failure, and keeps a 60 s safety poll 
 Redis pub/sub drops an event. Both streams still require **Redis pub/sub**
 (`apps/orders/sse.py`), so Redis is required even though `CACHE_BACKEND=locmem` is the dev default.
 
-**C6. Image uploads are multipart on the backend, base64 in the UI.**
+**C6. Image uploads are multipart on the backend, base64 in the UI. — RESOLVED**
 `POST /backoffice/cms/media-assets/` takes `multipart/form-data` `{file, kind, title, alt_text}`;
 `POST /backoffice/catalog/products/{id}/image/` and `.../categories/{id}/image/` take multipart
-`image`. The UI currently hands `api.ts` a base64 data URL (`cms.vue:159-175`,
-`catalog.vue:234-250`). No visual change is required — the form keeps its file input — but the
-transport must become `FormData`, and product/category images need a **second call** after save.
+`image`. The forms keep their file input and hand the service a data URL, which `dataUrlToFile`
+(`app/api/media.ts:31`) turns into a `File` inside `FormData`. Product and category images are still
+a **second call** after the create/save succeeds, so a failed upload never leaves a half-saved
+product.
 
-**C7. Media `file`/`webp_file` are relative URLs, not bare paths.**
+**C7. Media `file`/`webp_file` are relative URLs, not bare paths. — RESOLVED**
 `MediaAsset.file` is an `ImageField`, so DRF serializes it as `MEDIA_URL + path` → `/media/cms/…`.
-The mock returns a base64 data URL in the same field, which the UI renders directly as `src`.
-Against the real API that `src` resolves against the Nuxt origin (`:3000`), not the API origin, and
-404s. The storefront's public endpoint (`MediaAssetPublic.url`) has the same shape.
-**Frontend-side adaptation** — resolve media URLs against the API origin in the adapter layer. No
-backend change, no UI change.
+Resolved in `9dd92f1` by `resolveMediaIn` (`app/api/media.ts`), applied inside `client.ts` so every
+response is rewritten before it reaches a store. No component handles the API origin itself.
 
 > Correction: an earlier draft of this file listed `PATCH /backoffice/staff/{id}/` as returning a
 > profile without `is_active`/`is_blocked`. That was wrong — the view returns `StaffListSerializer`
@@ -246,8 +244,8 @@ backend change, no UI change.
 | C3 | `OrderRead` lacks refund fields | Backend only. `refund_card_number`, `refund_tracking_code`, `refunded_at` all exist on `Order` (`apps/orders/models.py:128-130`). Frontend alternative is to delete two display lines. | **Resolved in `08ec9e4`** | 3 fields |
 | C4 | OTP `dev_code` | — | **Resolved in `08ec9e4`** (backend emits it only when SMS is sandboxed) | — |
 | C5 | SSE is JWT-authenticated, `EventSource` cannot send the header | — | **Resolved in `08ec9e4`**: `POST orders/{pk}/stream-token/` + `?stream_token=` | — |
-| C6 | uploads are multipart, UI builds base64 | Frontend only. The backend contract is correct. | **Frontend** | — |
-| C7 | media fields are relative `/media/…` URLs | Frontend only. Resolve against the API origin in the adapter layer. | **Frontend** | — |
+| C6 | uploads are multipart, UI builds base64 | Frontend only. The backend contract is correct. | **Resolved**: `dataUrlToFile` (`app/api/media.ts:31`) posts `FormData`; product/category images go in a second call after save | — |
+| C7 | media fields are relative `/media/…` URLs | Frontend only. Resolve against the API origin in the adapter layer. | **Resolved in `9dd92f1`**: `resolveMediaIn` (`app/api/media.ts`) rewrites in `client.ts` before any response reaches a store | — |
 
 C1–C3 are all *additive read-serializer fields*. No model change, no migration, no behaviour change,
 and they cannot break an existing consumer — the safest category of backend change there is.

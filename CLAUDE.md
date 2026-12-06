@@ -1,11 +1,12 @@
 # CLAUDE.md — fastfoody
 
-Two applications live in this repo:
+Two applications live in this repo, plus a browser test suite that drives both:
 
 | Path | What it is |
 |------|------------|
 | `frontend/` | Nuxt 4 + Vue 3 + Tailwind 4 storefront and admin console (Persian, RTL) |
 | `backend/`  | Django + DRF API server (PostgreSQL, Redis, Celery, Zarinpal) |
+| `e2e/`      | Playwright suite: 16 scenarios against a live Django + Nuxt, `01`–`11` |
 
 ## graphify
 
@@ -109,7 +110,8 @@ npm run generate  # nuxt generate
 npx vue-tsc --noEmit
 ```
 
-No test runner or linter is configured. Type check and build are the only gates.
+No unit-test runner or linter is configured. Type check and build are the static gates; the browser
+suite in `e2e/` is the behavioural one. See [E2E](#e2e) for how to run it.
 
 ```
 frontend/app/
@@ -151,6 +153,39 @@ Facts that surprise people:
 - **Media fields come back as `/media/...`**, relative to the API origin. `client.ts` rewrites them before any response reaches a store, so no component handles this.
 - **Two exceptions are simulated on purpose**: payment (mock provider, local gateway page) and OTP. Both sit behind an interface, and only the factory in `payment/index.ts` / `otp/index.ts` knows which is active. A screen must never branch on the flag.
 - **The OTP dev code works in DEBUG.** When SMS credentials are absent the backend returns `dev_code` on `POST /auth/otp/request/`, and `AuthModal` offers it as a one-tap fill. Production never sends it — do not add a frontend flag to gate it.
+
+## E2E
+
+`e2e/` is a Playwright suite that boots the real Django server and the real Nuxt dev server and drives
+them in Chromium. It is the only check that proves a screen works end to end — types and build cannot
+see a wrong selector or a broken request.
+
+```
+cd e2e
+npm install
+npx playwright install chromium
+npm test              # migrate + seed_e2e, then all 16 scenarios
+npx playwright test tests/08-sse-multitab.spec.ts
+```
+
+Requirements, all of which the suite assumes rather than creates:
+
+- `backend/venv/Scripts/python.exe` exists (`playwright.config.ts` and `global-setup.ts` hardcode it),
+  with `requirements.txt` installed.
+- PostgreSQL and Redis are reachable — the suite runs `migrate` and `seed_e2e` against the real
+  database, and SSE needs Redis.
+- Ports 8000 and 3000 are free. `reuseExistingServer` is `false`, so a stray dev server fails the run.
+
+`seed_e2e` (`backend/common/management/commands/seed_e2e.py`) is idempotent and defines every fixture
+the specs rely on: staff logins, the `E2E10` promo, the `جایزه ۲۰٪ E2E` reward, open round-the-clock
+hours, and no leftover open cash shift. `ZARINPAL_FAKE_GATEWAY=true` (DEBUG only) serves payment
+request/verify locally so no run touches Zarinpal.
+
+Specs are ordered `01`–`11` and share state — `05-pos-kitchen` opens the shift that `06-finance`
+closes, for example. Run the whole suite, not one spec, when changing anything they touch.
+
+When a spec fails, fix the frontend to match the contract rather than relaxing the assertion: each
+assertion encodes a behaviour the product needs.
 
 ## Where to look, by task
 

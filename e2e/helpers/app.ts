@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Browser, type Page } from '@playwright/test'
 
 export const API_BASE = 'http://127.0.0.1:8000'
 export const FRONTEND_BASE = 'http://127.0.0.1:3000'
@@ -7,7 +7,10 @@ export const MANAGER = { phone: '09120000001', password: 'TestPass123!' }
 export const CASHIER = { phone: '09120000002', password: 'TestPass123!' }
 export const CUSTOMER_PHONE = '09123456789'
 export const CHECKOUT_PHONE = '09121111111'
+export const CLOSED_STORE_PHONE = '09124444444'
+export const BLOCK_PHONE = '09123333333'
 export const PROMO_CODE = 'E2E10'
+export const REWARD_TITLE = 'جایزه ۲۰٪ E2E'
 
 const SESSION_KEY = 'pizza_pablo_session_v1'
 
@@ -263,4 +266,146 @@ export function toEnglishDigits(value: string): string {
     .replace(/[\u0660-\u0669]/g, (ch) =>
       String(ch.charCodeAt(0) - 0x0660)
     )
+}
+
+export interface BrowserPage {
+  context: Awaited<ReturnType<Browser['newContext']>>
+  page: Page
+}
+
+/** A dedicated browser context so two roles can act concurrently. */
+export async function newCustomerPage(
+  browser: Browser,
+  phone: string
+): Promise<BrowserPage> {
+  const context = await browser.newContext({
+    baseURL: FRONTEND_BASE,
+    viewport: { width: 1440, height: 960 },
+  })
+  const page = await context.newPage()
+  await loginCustomer(page, phone)
+  return { context, page }
+}
+
+export async function newStaffPage(
+  browser: Browser,
+  account: { phone: string; password: string }
+): Promise<BrowserPage> {
+  const context = await browser.newContext({
+    baseURL: FRONTEND_BASE,
+    viewport: { width: 1440, height: 960 },
+  })
+  const page = await context.newPage()
+  await loginStaff(page, account)
+  return { context, page }
+}
+
+export interface StorefrontProduct {
+  id: number
+  name: string
+  slug: string
+  price: number
+}
+
+/** Look up a seeded product through the public catalog API. */
+export async function storefrontProduct(
+  page: Page,
+  name: string
+): Promise<StorefrontProduct> {
+  const response = await backend(
+    page,
+    '/api/v1/storefront/catalog/products/?limit=100'
+  )
+  expect(response.status).toBe(200)
+  const product = (response.json?.results as StorefrontProduct[]).find(
+    (row) => row.name === name
+  )
+  expect(product, `seeded product ${name} must exist`).toBeTruthy()
+  return product as StorefrontProduct
+}
+
+/**
+ * Create and pay an online order as the signed-in customer, without leaving
+ * the browser context. Uses the DEBUG-only fake gateway through the real
+ * callback endpoint, exactly like the browser checkout flow does.
+ */
+export async function createPaidOnlineOrder(
+  page: Page,
+  productId: number,
+  quantity = 1
+): Promise<any> {
+  const created = await backend(page, '/api/v1/storefront/orders/', {
+    method: 'POST',
+    auth: 'customer',
+    body: {
+      delivery_type: 'PICKUP',
+      address_id: null,
+      items: [{ product_id: productId, quantity }],
+    },
+  })
+  expect(created.status).toBe(201)
+
+  const started = await backend(page, '/api/v1/storefront/payments/request/', {
+    method: 'POST',
+    auth: 'customer',
+    body: { order_id: created.json.id },
+  })
+  expect(started.status).toBe(201)
+  expect(String(started.json.authority)).toMatch(/^E2E[A-F0-9]+$/)
+
+  const callback = await backend(
+    page,
+    `/api/v1/storefront/payments/callback/?Authority=${encodeURIComponent(
+      started.json.authority
+    )}&Status=OK&format=json`
+  )
+  expect(callback.status).toBe(200)
+
+  const detail = await backend(
+    page,
+    `/api/v1/storefront/orders/${created.json.id}/`,
+    { auth: 'customer' }
+  )
+  expect(detail.status).toBe(200)
+  expect(detail.json.payment_status).toBe('PAID')
+  return detail.json
+}
+
+/** Open a shift when none is active so POS order creation is allowed. */
+export async function ensureOpenShift(page: Page): Promise<any> {
+  const current = await backend(
+    page,
+    '/api/v1/backoffice/shifts/current/',
+    { auth: 'backoffice' }
+  )
+  expect(current.status).toBe(200)
+  if (current.json?.active_shift) return current.json.active_shift
+
+  const opened = await backend(page, '/api/v1/backoffice/shifts/open/', {
+    method: 'POST',
+    auth: 'backoffice',
+    body: { opening_float: 500_000 },
+  })
+  expect(opened.status).toBe(201)
+  return opened.json
+}
+
+/** Create a paid in-store POS order through the Backoffice API. */
+export async function createPosOrder(
+  page: Page,
+  productId: number,
+  options: { delivery_type?: string; payment_method?: string } = {}
+): Promise<any> {
+  await ensureOpenShift(page)
+  const response = await backend(page, '/api/v1/backoffice/orders/pos/', {
+    method: 'POST',
+    auth: 'backoffice',
+    body: {
+      delivery_type: options.delivery_type ?? 'DINE_IN',
+      payment_method: options.payment_method ?? 'CASH',
+      items: [{ product_id: productId, quantity: 1 }],
+    },
+  })
+  expect(response.status).toBe(201)
+  return response.json
 }

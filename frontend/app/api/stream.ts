@@ -1,4 +1,4 @@
-import { apiBaseURL } from './config'
+import { apiBaseURL, apiRuntimeConfig } from './config'
 
 export const ORDER_STREAM_EVENTS = [
   'order.created_or_paid',
@@ -19,6 +19,20 @@ export interface StreamOptions {
 
 export function openOrderStream(path: string, options: StreamOptions): () => void {
   if (!import.meta.client) return () => {}
+
+  if (import.meta.dev && apiRuntimeConfig().mockApi) {
+    let closed = false
+    let cleanup: (() => void) | null = null
+    void import('./mock/stream').then(({ openMockOrderStream }) => {
+      if (!closed) {
+        cleanup = openMockOrderStream(path, options)
+      }
+    })
+    return () => {
+      closed = true
+      cleanup?.()
+    }
+  }
 
   const params = new URLSearchParams(options.query ?? {})
   const search = params.toString()

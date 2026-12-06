@@ -1,4 +1,18 @@
-const STORAGE_KEY = 'pizza_pablo_session_v1'
+import { apiRuntimeConfig } from './config'
+
+const REAL_STORAGE_KEY = 'pizza_pablo_session_v1'
+const MOCK_STORAGE_KEY = 'pizza_pablo_session_mock_v1'
+
+function storageKey(): string {
+  if (import.meta.dev) {
+    try {
+      if (apiRuntimeConfig().mockApi) return MOCK_STORAGE_KEY
+    } catch {
+      return REAL_STORAGE_KEY
+    }
+  }
+  return REAL_STORAGE_KEY
+}
 
 export interface StoredSession {
   accessToken: string | null
@@ -15,7 +29,7 @@ const EMPTY: StoredSession = {
 function read(): StoredSession {
   if (!import.meta.client) return { ...EMPTY }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(storageKey())
     if (!raw) return { ...EMPTY }
     const parsed = JSON.parse(raw) as Partial<StoredSession>
     return {
@@ -30,7 +44,7 @@ function read(): StoredSession {
 
 function write(next: StoredSession): void {
   if (!import.meta.client) return
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  localStorage.setItem(storageKey(), JSON.stringify(next))
 }
 
 export const session = {
@@ -55,7 +69,7 @@ export const session = {
 
   clear(): void {
     if (!import.meta.client) return
-    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(storageKey())
   },
 
   hasCustomerSession(): boolean {

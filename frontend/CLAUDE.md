@@ -46,6 +46,7 @@ The behavioural gate lives one directory up: `e2e/` is a Playwright suite that b
 
 ### 1.5. Core References
 - **`frontend/DESIGN_SYSTEM.md`:** authoritative source for color, typography, spacing, elevation, components, responsive behavior and motion.
+- **`frontend/DEPLOYMENT.md`:** how this app is built, served and configured in production, and what it requires from the backend.
 - **`initiation.md`:** business requirements, feature scope and brand constraints.
 - **`reference.png`:** visual benchmark for composition and section rhythm.
 - **`frontend/AGENT.md`:** universal engineering standards for all agents.

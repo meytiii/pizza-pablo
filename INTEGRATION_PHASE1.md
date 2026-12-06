@@ -177,7 +177,7 @@ All paths are under `/api/v1/`. **Every endpoint below exists in `openapi.json`.
 | Screen / component | What it needs | Status |
 |---|---|---|
 | `ReservationSection.vue:35-49` | A reservation/booking submit — currently `setTimeout(800)` then a success toast | **No endpoint exists.** Component is orphaned (not rendered), so nothing ships today |
-| `pages/lucky-wheel.vue:234-316` | Recording a spin/win. Spin is local `Math.random()`; only `GET catalog/lucky-wheel/` exists (returns wheel products) | **No endpoint exists.** Wins are never persisted |
+| `pages/lucky-wheel.vue:232-320` | Recording a spin/win | **Not needed.** The wheel picks a random dish from `GET catalog/lucky-wheel/` with `Math.random()` and opens that product's modal; the CMS copy is «انتخاب تصادفی با گردونه شانس» and no prize is promised, so there is nothing to persist |
 | `HeroSection.vue:79-95,122-127` | Stats and "dish of the day" product | **No endpoint.** Orphaned component |
 | `TestimonialsSection.vue:5-33` | Customer reviews | **No endpoint.** Orphaned component |
 | `backoffice/index.vue:61-68` | Live KPI tiles + overdue flag | Computed in-browser from `orders/live/` — no dedicated endpoint needed |

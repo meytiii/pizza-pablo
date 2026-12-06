@@ -113,6 +113,9 @@ npx vue-tsc --noEmit
 No unit-test runner or linter is configured. Type check and build are the static gates; the browser
 suite in `e2e/` is the behavioural one. See [E2E](#e2e) for how to run it.
 
+Production build, runtime config and what the app requires from the backend are in
+`frontend/DEPLOYMENT.md`; the backend's outstanding deploy work is in `backend/docs/DEPLOYMENT_GAPS.md`.
+
 ```
 frontend/app/
   app.vue             root; wires all stores, mounts shell chrome
@@ -215,7 +218,7 @@ assertion encodes a behaviour the product needs.
 - **`~/utils/cn` and `~/lib/utils` both export `cn`.** Prefer `~/utils/cn`.
 - **`/products` and `/menu` render the same page** — `pages/products/index.vue` re-exports `pages/menu.vue`.
 - **No mock data may reach a code path that ships.** A failed request surfaces as an error state, never as placeholder content. The only exceptions are the payment and OTP providers, both flagged and both guarded.
-- **`app/stores/cms.ts` still carries invented fee fallbacks** (`inZoneFee ?? 50000`, `outZoneFee ?? 100000`, `isOpen ?? true`). Checkout does not gate on `cmsStore.loaded`, so a failed CMS request can display a total that disagrees with what the backend charges. Removing them needs a checkout loading gate — an open decision, not a licence to add more.
+- **`app/stores/cms.ts` still carries invented fee fallbacks** (`inZoneFee ?? 50000`, `outZoneFee ?? 100000`, `isOpen ?? true`). Checkout refuses to submit until `cmsStore.loaded` (`pages/checkout.vue:323`), so a failed CMS request blocks the order instead of charging the wrong total — but the fee shown in the cart drawer and on the product pages before that point is still invented. Removing the fallbacks is an open decision, not a licence to add more.
 - **The customer order SSE endpoint authenticates by token, not header.** Browser `EventSource` cannot send an `Authorization` header, so `pages/orders/[id].vue` first POSTs `/orders/{pk}/stream-token/` and passes the short-lived, order-bound token as `?stream_token=`. Tokens live 300 s, so the page re-issues one and reopens the stream before expiry, with backoff on failure and a 60 s safety poll. The backoffice stream rides the session cookie and needs none of this.
 - **Backoffice SSE events are named** (`order.created_or_paid`, `order.status_changed`, `order.prep_time_updated`, `order.cancellation_requested`, `order.cancellation_rejected`). Named events never reach `onmessage`; `app/api/stream.ts` registers each one explicitly.
 - **three.js is only used by `components/ui/NimbuMirchi.vue`**, reached only from the home page.

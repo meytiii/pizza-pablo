@@ -3,12 +3,11 @@ import { computed } from 'vue'
 import { useMenuStore } from '~/stores/menu'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import BlurReveal from '~/components/ui/BlurReveal.vue'
-import ProductCard from '~/components/ProductCard.vue'
-import ProductCardSkeleton from '~/components/skeletons/ProductCardSkeleton.vue'
+import PizzaConveyor from '~/components/PizzaConveyor.vue'
 
 const menuStore = useMenuStore()
 
-const specials = computed(() => menuStore.specialOffers.slice(0, 4))
+const specials = computed(() => menuStore.specialOffers.slice(0, 10))
 const isInitialLoading = computed(() => menuStore.menuLoading && !menuStore.menuLoaded)
 </script>
 
@@ -50,22 +49,12 @@ const isInitialLoading = computed(() => menuStore.menuLoading && !menuStore.menu
 
       <div
         v-if="isInitialLoading"
-        class="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4"
+        class="skeleton-shimmer skeleton-shimmer--dark h-[22rem] w-full rounded-3xl"
         aria-busy="true"
         aria-label="در حال بارگذاری پیشنهادهای ویژه"
-      >
-        <ProductCardSkeleton v-for="n in 4" :key="n" dark />
-      </div>
+      />
 
-      <div v-else class="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
-        <ProductCard
-          v-for="(dish, index) in specials"
-          :key="dish.id"
-          :product="dish"
-          class="enter-rise"
-          :style="{ '--i': index }"
-        />
-      </div>
+      <PizzaConveyor v-else :items="specials" />
     </div>
   </section>
 </template>

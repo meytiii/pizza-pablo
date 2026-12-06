@@ -202,7 +202,7 @@ All margins, paddings, and component dimensions derive strictly from an incremen
 | **Navigation** | Floating centered island header with full link list, search, cart, and "سفارش آنلاین" CTA. | Condensed floating island header; navigation links collapse into drawer menu. | Fixed minimal top bar (logo + menu toggle) + Floating quick-cart pill (bottom-left in RTL). |
 | **Hero Section** | Split layout: Right side headline & CTAs, left side organic curved mound with cutout plate. | Vertical stack: Headline on top, centered dish plate underneath. | Compact stack: Tight headline, food plate centered with scaled dimensions (max `280px`). |
 | **Category Bar** | Horizontal carousel with next/prev arrows showing 6–8 visible category pills. | Touch-scrollable horizontal carousel with subtle fade indicators. | Native horizontal swipe carousel without visible scrollbars (`scrollbar-none`). |
-| **Special Dishes** | 4-item horizontal card row on obsidian black background with dot pagination. | 2-item row with pagination. | Horizontal swipe cards with partial peek of the next card (`w-[82vw]`). |
+| **Special Dishes** | Conveyor belt on obsidian black: the discounted products loop past on a kaiten-style stage, 8–10 plates at up to `150px` each (§6.15). | Same belt with the plate cap reduced to `96–150px`. | Belt keeps its loop and overhangs both viewport edges; controls, caption and legend stack beneath it. |
 | **Menu Grid** | 4 columns (`grid-cols-4`), spacious card layout. | 3 or 2 columns. | Strict 2-column balanced grid (`grid-cols-2 gap-3`). |
 | **Product Detail** | Centered modal dialog or dedicated page view with dual-column layout. | Centered modal with adjusted image ratio. | Bottom sheet drawer opening to `90vh` height with swipe-down dismissal. |
 | **Cart Experience**| Slide-out right-side (in RTL: left-side) drawer (`420px` width) with backdrop dim. | Slide-out drawer (`380px` width). | Full-screen or bottom sheet drawer (`100%` width). |
@@ -421,6 +421,23 @@ import ShiningText from '~/components/ui/ShiningText.vue'
 | **Paint box** | `padding-block: 0.1em` with a matching negative `margin-block` expands the clipped paint box for Persian ascenders and descenders without shifting the line box. |
 | **Reduced motion** | The sweep is dropped and the wordmark renders in its inherited colour, per §7.3. |
 | **Motion note** | This is the only element that animates `background-position`; it is confined to one short wordmark, the same way §6.13 confines a `filter: blur()` reveal to section titles. |
+
+### 6.15. Conveyor Belt (Special Dishes)
+The single implementation is `app/components/PizzaConveyor.vue`, mounted by `app/components/SpecialOffers.vue` in place of the old four-card row. It supersedes the §5.2 "Special Dishes" entry: the discounted products ride a continuously looping belt on the obsidian section.
+
+| Aspect | Specification |
+| :--- | :--- |
+| **Anatomy** | One `section` on `var(--color-brand-black)`. A stadium loop is drawn as an SVG band between two projected rails, and each plate is a `button` placed by a perspective projection where the back lane shrinks to `kb` and the depth axis is foreshortened by `TILT = 0.8`. |
+| **Geometry** | Plates sit `1.35 × d` apart on a loop of `n × 1.35 × d`. The plate diameter is capped at `150px` on desktop and clamped to `96–150px` below `1024px`. Products repeat until the loop holds at least eight plates, so three specials still fill the belt. |
+| **Motion** | Cruise `24px/s` through a damped velocity ramp. The belt eases to rest whenever a plate is lifted, the pointer is over the stage or the dialog is open, and resumes on release. Lift is a `stiffness 330 / damping 23` spring on `transform`. |
+| **Interaction** | Hover or focus lifts a plate and reveals its chip. A `6px` horizontal drag spins the belt and carries release inertia, scaled `1×` on the front lane and `1 / kb` on the back lane. On touch, the first tap lifts and the second opens. |
+| **Tiers** | Each plate is ringed by price tier — amber `#F59E0B`, flame `#EA580C`, crimson light `#DC2626`, crimson `#C81E1E`, deep crimson `#991B1B` — and the legend names the cheapest plate in each tier. |
+| **Surfaces** | Belt, rail, island and shadow colours are `color-mix()` derivations of `--color-brand-black`, `--color-surface-warm` and `--color-accent-yellow`, declared as `--pc-*` custom properties on the section. The tier rings are the only literal hex values. |
+| **Dialog** | A portal to `body`, not a native `<dialog>`: the plate is the shared element, so the figure animates from the plate rect into the dialog and back on dismiss. Focus moves to the close button, the page behind is scroll-locked, and Escape, backdrop click and the close button all dismiss. |
+| **Add to cart** | The dialog's primary action mirrors §6.4: a product with add-ons closes the belt and opens the product modal, otherwise the item is added straight to the cart with the receipt animation. |
+| **Accessibility** | The stage is a labelled `group` with `aria-roledescription="میز گردان"`. Plates are `button`s with roving `tabindex`, arrow keys step the belt, `Home`/`End` jump to the ends, and the caption is an `aria-live` region naming the lifted plate. |
+| **Reduced motion** | Cruise stops, lift snaps to its target, the dialog skips its shared-element animation and every transition collapses, per §7.3. |
+| **Performance** | A single `requestAnimationFrame` loop writes `transform` and `z-index` straight to the plate nodes. It is cancelled when the section leaves the viewport or the tab is hidden. |
 
 ---
 

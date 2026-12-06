@@ -11,14 +11,18 @@ export const ORDER_STREAM_EVENTS = [
 
 export interface StreamOptions {
   onEvent: (payload: unknown) => void
+  onOpen?: () => void
   onError?: (error: Event) => void
   events?: readonly string[]
+  query?: Record<string, string>
 }
 
 export function openOrderStream(path: string, options: StreamOptions): () => void {
   if (!import.meta.client) return () => {}
 
-  const url = `${apiBaseURL()}${path}`
+  const params = new URLSearchParams(options.query ?? {})
+  const search = params.toString()
+  const url = `${apiBaseURL()}${path}${search ? `?${search}` : ''}`
   const source = new EventSource(url, { withCredentials: true })
   const names = options.events ?? ORDER_STREAM_EVENTS
 
@@ -34,6 +38,7 @@ export function openOrderStream(path: string, options: StreamOptions): () => voi
   for (const name of names) source.addEventListener(name, handle as EventListener)
 
   source.onmessage = handle
+  if (options.onOpen) source.onopen = options.onOpen
   if (options.onError) source.onerror = options.onError
 
   return () => source.close()

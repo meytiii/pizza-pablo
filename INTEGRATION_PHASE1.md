@@ -167,7 +167,7 @@ All paths are under `/api/v1/`. **Every endpoint below exists in `openapi.json`.
 | `GET /backoffice/promo-codes/{id}/` | Mock has it; no page calls it |
 | `GET /backoffice/shifts/` · `GET /backoffice/shifts/{id}/` | Mock has them; POS uses `current` only |
 | `POST /backoffice/auth/change-password/` | Mock has it; no UI for it |
-| `GET /storefront/orders/{id}/stream/` | UI uses an in-memory `BroadcastChannel` instead (see 4.3) |
+| `GET /storefront/orders/{id}/stream/` | Used by `pages/orders/[id].vue` with a `?stream_token=` from `POST orders/{id}/stream-token/` |
 | `GET /backoffice/orders/live/stream/` | Same |
 | `POST /storefront/payments/callback/` | Real-gateway callback; currently simulated |
 | `GET /health/` | Infrastructure |
@@ -185,17 +185,11 @@ All paths are under `/api/v1/`. **Every endpoint below exists in `openapi.json`.
 
 ### 4.3 Contract conflicts — reported, not resolved
 
-**C1. `GET /storefront/payments/status/{authority}/` returns no `order_id`.**
-Schema `PaymentPublic` = `{id, amount, status, ref_id, verified_at, created_at}`.
-The UI (`pages/payment/result.vue:40-42`) expects `{ payment, order_id }` and calls
-`orders.getOrder(res.order_id)`.
-Affected: `/payment/result`.
-Impact: the real endpoint cannot resolve which order a payment belongs to.
-Inside the payment exception this is solvable — the provider controls the redirect URL and can carry
-`order_id` (the mock already does: `/payment/gateway?authority=…&order_id=…`). Switching to the real
-gateway would need either `order_id` added to `PaymentPublic`, or `order_id` appended to
-`PAYMENT_FRONTEND_RESULT_URL` (default `http://127.0.0.1:3000/payment/result`, callback appends
-`?status=success|failed&authority=…`). **Backend change required for a true switch.**
+**C1. `GET /storefront/payments/status/{authority}/` returns no `order_id`. — RESOLVED**
+Closed by backend `08ec9e4`: `PaymentPublicSerializer` now exposes `order_id`, and the Zarinpal
+callback appends `&order_id=` to `PAYMENT_FRONTEND_RESULT_URL` on both the success and failure paths.
+The frontend reads `payment.order_id` (`api/payment/real.ts`) and keeps the URL parameter only as a
+fallback for the case where the status call itself fails.
 
 **C2. Storefront `CustomerProfile` has no `is_staff` / `is_superuser`.**
 `GET /auth/me/` returns `{id, phone, full_name, birth_date, subscription_code, subscription_issued_at,
@@ -209,22 +203,19 @@ Affected: `/account`. **Backend change required** — or the staff-panel shortcu
 `OrderRead` lacks them. (Backoffice `OrderDetailBackoffice` and `ReconciliationOrder` *do* have them,
 so only the customer view is affected.) **Backend change required** — or those two lines are removed.
 
-**C4. Storefront `OTPRequestResponse` has no `dev_code`.**
-The real `POST /auth/otp/request/` returns `{message, expires_in}`; the mock adds `dev_code`.
-Two UI elements depend on it: `AuthModal.vue:231` (the «حالت آزمایشی» hint with the clickable code)
-and `stores/auth.ts:75` (`pendingDevOtp`). This falls under the **OTP exception** — the dev-code UI
-must be driven by the mock flag, and must disappear when the flag is off.
+**C4. Storefront `OTPRequestResponse` has no `dev_code`. — RESOLVED**
+Closed by backend `08ec9e4`: `POST /auth/otp/request/` returns `dev_code` whenever the SMS
+credentials are absent (`common/sms.py:is_sms_sandboxed`), and never otherwise. The frontend needs no
+flag of its own — `AuthModal.vue` shows the one-tap fill only for a code the server actually sent,
+so a production response cannot produce it.
 
-**C5. SSE is JWT-authenticated, so browser `EventSource` cannot open it.**
-`GET /storefront/orders/{id}/stream/` uses `StorefrontAPIView` → `JWTAuthentication` only
-(`apps/orders/apis/storefront/views.py:168-184`), which needs an `Authorization` header that
-`EventSource` cannot set. The backoffice stream is session-cookie based, so it works.
-Also both streams need **Redis pub/sub** (`apps/orders/sse.py`), so Redis is required even though
-`CACHE_BACKEND=locmem` is the dev default.
-Affected: `pages/orders/[id].vue:179`, `TheHeader.vue:176`, `BackofficeShell.vue:153`.
-The order detail page already polls every 12 s (`orders/[id].vue:187-192`), so polling can replace
-the stream without a UX change. **Decision needed:** poll, or fetch the stream with a token query
-param (would need a backend change).
+**C5. SSE is JWT-authenticated, so browser `EventSource` cannot open it. — RESOLVED**
+Closed by backend `08ec9e4`: `POST /storefront/orders/{pk}/stream-token/` exchanges the customer's
+JWT for a 300-second, customer-and-order-bound token, and `GET /storefront/orders/{pk}/stream/`
+accepts it as `?stream_token=`. `pages/orders/[id].vue` re-issues a token and reopens the stream
+before expiry, backs off exponentially on failure, and keeps a 60 s safety poll for the case where
+Redis pub/sub drops an event. Both streams still require **Redis pub/sub**
+(`apps/orders/sse.py`), so Redis is required even though `CACHE_BACKEND=locmem` is the dev default.
 
 **C6. Image uploads are multipart on the backend, base64 in the UI.**
 `POST /backoffice/cms/media-assets/` takes `multipart/form-data` `{file, kind, title, alt_text}`;
@@ -250,11 +241,11 @@ backend change, no UI change.
 
 | # | Conflict | Fixable on | Owner | Cost |
 |---|---|---|---|---|
-| C1 | payment status lacks `order_id` | Both. Backend: add `order_id` to `PaymentPublicSerializer` — `Payment.order` FK already exists. Frontend: the mock provider can carry `order_id` in the redirect, which works today but breaks at the real-gateway switch. | **Backend** for the durable fix | 1 field |
-| C2 | storefront profile lacks `is_staff` / `is_superuser` | Backend only. `Customer` inherits `PermissionsMixin` and defines `is_staff` (`apps/accounts/models.py:73`); the serializer just omits them. Frontend alternative is to delete the staff-panel shortcut. | **Backend** | 2 fields |
-| C3 | `OrderRead` lacks refund fields | Backend only. `refund_card_number`, `refund_tracking_code`, `refunded_at` all exist on `Order` (`apps/orders/models.py:128-130`). Frontend alternative is to delete two display lines. | **Backend** | 3 fields |
-| C4 | OTP `dev_code` | Frontend only — it is the OTP exception. The mock provider supplies the code; the UI must hide the hint when the flag is off. | **Frontend** | — |
-| C5 | SSE is JWT-authenticated, `EventSource` cannot send the header | Frontend (poll every 12 s — already implemented) or backend (accept a token query param). | **Frontend** now; backend only if push is wanted later | — |
+| C1 | payment status lacks `order_id` | — | **Resolved in `08ec9e4`** (backend + frontend) | 1 field |
+| C2 | storefront profile lacks `is_staff` / `is_superuser` | Backend only. `Customer` inherits `PermissionsMixin` and defines `is_staff` (`apps/accounts/models.py:73`); the serializer just omits them. Frontend alternative is to delete the staff-panel shortcut. | **Resolved in `08ec9e4`** | 2 fields |
+| C3 | `OrderRead` lacks refund fields | Backend only. `refund_card_number`, `refund_tracking_code`, `refunded_at` all exist on `Order` (`apps/orders/models.py:128-130`). Frontend alternative is to delete two display lines. | **Resolved in `08ec9e4`** | 3 fields |
+| C4 | OTP `dev_code` | — | **Resolved in `08ec9e4`** (backend emits it only when SMS is sandboxed) | — |
+| C5 | SSE is JWT-authenticated, `EventSource` cannot send the header | — | **Resolved in `08ec9e4`**: `POST orders/{pk}/stream-token/` + `?stream_token=` | — |
 | C6 | uploads are multipart, UI builds base64 | Frontend only. The backend contract is correct. | **Frontend** | — |
 | C7 | media fields are relative `/media/…` URLs | Frontend only. Resolve against the API origin in the adapter layer. | **Frontend** | — |
 

@@ -804,6 +804,11 @@ export interface ReorderResponse {
   warnings: string[]
 }
 
+export interface OrderStreamToken {
+  stream_token: string
+  expires_in: number
+}
+
 export interface CustomerNoteSnapshot {
   text: string
   author_phone: string | null

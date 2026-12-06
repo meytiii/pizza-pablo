@@ -39,7 +39,7 @@ onMounted(async () => {
   try {
     const res = await storefrontApi.payments.getPaymentStatus(authority)
     payment.value = res.payment
-    const orderId = res.orderId ?? Number(route.query.order_id || 0)
+    const orderId = res.payment.order_id || Number(route.query.order_id || 0)
     if (orderId) order.value = await storefrontApi.orders.getOrder(orderId)
     if (res.payment.status === 'SUCCEEDED' && authStore.isAuthenticated) {
       await Promise.all([

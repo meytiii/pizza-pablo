@@ -150,7 +150,7 @@ Facts that surprise people:
 - **Backend and frontend both use `snake_case`.** No case adapter exists and none is needed.
 - **Media fields come back as `/media/...`**, relative to the API origin. `client.ts` rewrites them before any response reaches a store, so no component handles this.
 - **Two exceptions are simulated on purpose**: payment (mock provider, local gateway page) and OTP. Both sit behind an interface, and only the factory in `payment/index.ts` / `otp/index.ts` knows which is active. A screen must never branch on the flag.
-- **The OTP dev code does not work yet.** The backend stores the code in Redis and never logs it, so `otp/mock.ts` can only pass through a `dev_code` the backend does not send. Login cannot be completed against the real API until the backend echoes it in DEBUG.
+- **The OTP dev code works in DEBUG.** When SMS credentials are absent the backend returns `dev_code` on `POST /auth/otp/request/`, and `AuthModal` offers it as a one-tap fill. Production never sends it — do not add a frontend flag to gate it.
 
 ## Where to look, by task
 
@@ -181,7 +181,7 @@ Facts that surprise people:
 - **`/products` and `/menu` render the same page** — `pages/products/index.vue` re-exports `pages/menu.vue`.
 - **No mock data may reach a code path that ships.** A failed request surfaces as an error state, never as placeholder content. The only exceptions are the payment and OTP providers, both flagged and both guarded.
 - **`app/stores/cms.ts` still carries invented fee fallbacks** (`inZoneFee ?? 50000`, `outZoneFee ?? 100000`, `isOpen ?? true`). Checkout does not gate on `cmsStore.loaded`, so a failed CMS request can display a total that disagrees with what the backend charges. Removing them needs a checkout loading gate — an open decision, not a licence to add more.
-- **The customer order SSE endpoint is JWT-authenticated**, and browser `EventSource` cannot send an `Authorization` header. The order page polls every 12 s instead; the backoffice stream works because it rides the session cookie. Do not switch the customer page to `EventSource` without a backend change.
+- **The customer order SSE endpoint authenticates by token, not header.** Browser `EventSource` cannot send an `Authorization` header, so `pages/orders/[id].vue` first POSTs `/orders/{pk}/stream-token/` and passes the short-lived, order-bound token as `?stream_token=`. Tokens live 300 s, so the page re-issues one and reopens the stream before expiry, with backoff on failure and a 60 s safety poll. The backoffice stream rides the session cookie and needs none of this.
 - **Backoffice SSE events are named** (`order.created_or_paid`, `order.status_changed`, `order.prep_time_updated`, `order.cancellation_requested`, `order.cancellation_rejected`). Named events never reach `onmessage`; `app/api/stream.ts` registers each one explicitly.
 - **three.js is only used by `components/ui/NimbuMirchi.vue`**, reached only from the home page.
 - Frontend styling is governed by `frontend/DESIGN_SYSTEM.md`; check it before inventing visual patterns.

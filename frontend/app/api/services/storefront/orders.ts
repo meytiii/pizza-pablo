@@ -2,6 +2,7 @@ import { apiRequest, compactQuery } from '~/api/client'
 import type {
   OrderCreatePayload,
   OrderRead,
+  OrderStreamToken,
   PaginatedResponse,
   PreviewRewardPayload,
   PreviewRewardResponse,
@@ -21,6 +22,12 @@ export const ordersService = {
 
   getOrder(orderId: number): Promise<OrderRead> {
     return apiRequest<OrderRead>(`${BASE}/${orderId}/`)
+  },
+
+  requestStreamToken(orderId: number): Promise<OrderStreamToken> {
+    return apiRequest<OrderStreamToken>(`${BASE}/${orderId}/stream-token/`, {
+      method: 'POST',
+    })
   },
 
   validatePromo(payload: ValidatePromoPayload): Promise<ValidatePromoResponse> {

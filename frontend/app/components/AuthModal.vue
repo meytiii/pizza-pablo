@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { X, Phone, RefreshCw } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { useAuthStore } from '~/stores/auth'
@@ -22,6 +22,7 @@ const devCodeHint = ref<string | null>(null)
 const phoneError = ref('')
 const codeError = ref('')
 const isSubmitting = ref(false)
+const isCelebrating = ref(false)
 const countdownSeconds = ref(0)
 let timerHandle: ReturnType<typeof setInterval> | null = null
 
@@ -62,11 +63,12 @@ watch(
       codeError.value = ''
       devCodeHint.value = null
       dialogRef.value?.showModal()
-    } else {
-      stopTimer()
-      if (dialogRef.value?.open) {
-        dialogRef.value.close()
-      }
+      return
+    }
+    if (isCelebrating.value) return
+    stopTimer()
+    if (dialogRef.value?.open) {
+      dialogRef.value.close()
     }
   }
 )
@@ -91,6 +93,7 @@ const handleRequestOtp = async () => {
     devCodeHint.value = res.dev_code ?? null
     step.value = 'otp'
     code.value = ''
+    otpInputRef.value?.reset(true)
     startTimer(res.expires_in || 120)
     toast.success('کد تایید ارسال شد')
   } catch (err: any) {
@@ -106,7 +109,7 @@ const handleCodeInput = (value: string) => {
 }
 
 const handleVerifyOtp = async () => {
-  if (isSubmitting.value) return
+  if (isSubmitting.value || isCelebrating.value) return
   codeError.value = ''
   const cleanedCode = toEnglishDigits(code.value).replace(/\D/g, '')
   if (cleanedCode.length !== 6) {
@@ -115,22 +118,27 @@ const handleVerifyOtp = async () => {
   }
 
   isSubmitting.value = true
+  isCelebrating.value = true
   let failed = false
   try {
     await authStore.verifyOtp(toEnglishDigits(phone.value), cleanedCode)
-    stopTimer()
+    await otpInputRef.value?.celebrate()
     toast.success('ورود با موفقیت انجام شد')
   } catch (err: any) {
     codeError.value = err?.message || 'کد تایید نامعتبر است.'
     failed = true
   } finally {
     isSubmitting.value = false
+    isCelebrating.value = false
   }
 
   if (failed) {
-    await nextTick()
     otpInputRef.value?.focusFirst()
+    return
   }
+
+  stopTimer()
+  await closeDialogSmoothly(dialogRef.value)
 }
 </script>
 
@@ -251,6 +259,7 @@ const handleVerifyOtp = async () => {
               :model-value="code"
               :length="6"
               :invalid="Boolean(codeError)"
+              :checking="isSubmitting"
               :disabled="isSubmitting"
               aria-label="کد تایید ۶ رقمی"
               aria-labelledby="auth-otp-label"

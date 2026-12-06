@@ -2,6 +2,7 @@ export type ApiArea = 'storefront' | 'backoffice'
 
 export interface ApiRuntimeConfig {
   baseURL: string
+  mockApi: boolean
   mockPayment: boolean
   mockOtp: boolean
   isProduction: boolean
@@ -20,22 +21,25 @@ export function apiRuntimeConfig(): ApiRuntimeConfig {
   const rawBase = String(config.public.apiBase || '').trim()
   const baseURL = rawBase.replace(/\/+$/, '')
   const isProduction = import.meta.env.PROD
+  const mockApiFlag = toBool(config.public.mockApi)
   const mockPayment = toBool(config.public.mockPayment)
   const mockOtp = toBool(config.public.mockOtp)
 
-  if (!baseURL) {
+  if (isProduction && (mockApiFlag || mockPayment || mockOtp)) {
+    throw new Error(
+      'Refusing to start: a mock API, payment, or OTP flag is enabled in a production build.'
+    )
+  }
+
+  const mockApi = import.meta.dev ? mockApiFlag : false
+
+  if (!baseURL && !mockApi) {
     throw new Error(
       'API base URL is not configured. Set NUXT_PUBLIC_API_BASE.'
     )
   }
 
-  if (isProduction && (mockPayment || mockOtp)) {
-    throw new Error(
-      'Refusing to start: a mock payment or OTP flag is enabled in a production build.'
-    )
-  }
-
-  return { baseURL, mockPayment, mockOtp, isProduction }
+  return { baseURL, mockApi, mockPayment, mockOtp, isProduction }
 }
 
 export function apiBaseURL(): string {

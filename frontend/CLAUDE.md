@@ -42,8 +42,11 @@ npx vue-tsc --noEmit
 
 The backend is a Django REST API served at `/api/v1/storefront/` and `/api/v1/backoffice/`; consult `backend/PROJECT_CONTEXT.md` for the contract rather than guessing endpoint shapes.
 
+The behavioural gate lives one directory up: `e2e/` is a Playwright suite that boots this app against a live Django. See `../CLAUDE.md` § E2E.
+
 ### 1.5. Core References
 - **`frontend/DESIGN_SYSTEM.md`:** authoritative source for color, typography, spacing, elevation, components, responsive behavior and motion.
+- **`frontend/DEPLOYMENT.md`:** how this app is built, served and configured in production, and what it requires from the backend.
 - **`initiation.md`:** business requirements, feature scope and brand constraints.
 - **`reference.png`:** visual benchmark for composition and section rhythm.
 - **`frontend/AGENT.md`:** universal engineering standards for all agents.
@@ -184,6 +187,7 @@ import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 
 ### 4.4. Verification Before Reporting Done
 - After a change, run `npm run build` or `npx vue-tsc --noEmit` when the edit touches types or component contracts, and say what was actually executed.
+- A change to a screen the `e2e/` suite covers needs that suite run too, or an explicit statement that it was not.
 - Never report a green build or a passing check that was not run. If verification was skipped, state it plainly.
 - Check RTL rendering, mobile breakpoints and focus states for any visual change before calling it finished.
 

@@ -9,12 +9,13 @@ const truthy = (value: unknown): boolean =>
     ? ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase())
     : Boolean(value)
 
+const mockApi = truthy(env.NUXT_PUBLIC_MOCK_API)
 const mockPayment = truthy(env.NUXT_PUBLIC_MOCK_PAYMENT)
 const mockOtp = truthy(env.NUXT_PUBLIC_MOCK_OTP)
 
-if (env.NODE_ENV === 'production' && (mockPayment || mockOtp)) {
+if (env.NODE_ENV === 'production' && (mockApi || mockPayment || mockOtp)) {
   throw new Error(
-    'Refusing to build: NUXT_PUBLIC_MOCK_PAYMENT or NUXT_PUBLIC_MOCK_OTP is enabled in a production build.'
+    'Refusing to build: NUXT_PUBLIC_MOCK_API, NUXT_PUBLIC_MOCK_PAYMENT, or NUXT_PUBLIC_MOCK_OTP is enabled in a production build.'
   )
 }
 
@@ -26,6 +27,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBase: 'http://127.0.0.1:8000',
+      mockApi: false,
       mockPayment: false,
       mockOtp: false,
     },

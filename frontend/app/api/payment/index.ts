@@ -7,9 +7,11 @@ let provider: PaymentProvider | null = null
 
 export function paymentProvider(): PaymentProvider {
   if (!provider) {
-    provider = apiRuntimeConfig().mockPayment
-      ? createMockPaymentProvider()
-      : createRealPaymentProvider()
+    const config = apiRuntimeConfig()
+    provider =
+      config.mockPayment && !(import.meta.dev && config.mockApi)
+        ? createMockPaymentProvider()
+        : createRealPaymentProvider()
   }
   return provider
 }

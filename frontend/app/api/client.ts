@@ -92,6 +92,21 @@ export async function apiRequest<T>(
   const area = options.area ?? 'storefront'
   const method = options.method ?? 'GET'
   const authenticated = options.auth !== false
+
+  if (import.meta.dev && config.mockApi) {
+    try {
+      const { handleMockRequest } = await import('./mock')
+      return await handleMockRequest<T>(path, options)
+    } catch (error) {
+      const normalized = normalizeError(error)
+      if (normalized.status === 401) {
+        clearArea(area)
+        notifyUnauthorized(area)
+      }
+      throw normalized
+    }
+  }
+
   const url = `${config.baseURL}${path.startsWith('/') ? path : `/${path}`}`
 
   const send = (): Promise<T> =>

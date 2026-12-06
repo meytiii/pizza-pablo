@@ -115,7 +115,7 @@ const containerStyle = computed(() =>
 
 const readWidth = (): number => {
   const element = measureRef.value
-  return element ? Math.ceil(element.getBoundingClientRect().width) : 0
+  return element ? element.offsetWidth : 0
 }
 
 const measure = () => {
@@ -225,11 +225,22 @@ onMounted(() => {
   reducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   measure()
 
-  const remeasure = () => measure()
+  const remeasure = () => {
+    if (!rotating.value) measure()
+  }
   window.addEventListener('resize', remeasure)
   document.fonts?.ready.then(remeasure).catch(() => undefined)
 
-  measureCleanup = () => window.removeEventListener('resize', remeasure)
+  const resizeObserver =
+    typeof ResizeObserver !== 'undefined' && measureRef.value
+      ? new ResizeObserver(remeasure)
+      : null
+  if (resizeObserver && measureRef.value) resizeObserver.observe(measureRef.value)
+
+  measureCleanup = () => {
+    window.removeEventListener('resize', remeasure)
+    resizeObserver?.disconnect()
+  }
   scheduleRotation()
 })
 
@@ -255,6 +266,7 @@ defineExpose({
       class="pointer-events-none absolute start-0 top-0 inline-flex items-center whitespace-pre opacity-0"
       style="width: max-content"
       :class="mainClass"
+      aria-hidden="true"
     >
       {{ texts[measureIndex] }}
     </span>
@@ -265,7 +277,7 @@ defineExpose({
       :style="containerStyle"
       aria-hidden="true"
     >
-      <span class="relative flex flex-wrap items-center" :class="splitLevelClass">
+      <span class="relative flex flex-nowrap items-center whitespace-nowrap" :class="splitLevelClass">
         <template v-for="(word, wordIndex) in words" :key="`${activeIndex}-${wordIndex}`">
           <span class="inline-flex overflow-hidden" :class="splitLevelClass">
             <span

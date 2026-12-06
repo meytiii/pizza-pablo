@@ -5,6 +5,7 @@ import { toast } from 'vue-sonner'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
+import DepotOrderButton from '~/components/ui/DepotOrderButton.vue'
 import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/api'
@@ -202,19 +203,24 @@ async function refreshDetail(orderId: number) {
   await fetchOrders(false)
 }
 
+const completeButtonRef = ref<{ reset: () => void; settle: () => Promise<void> } | null>(null)
+
 async function handleStatusAction(action: 'ready' | 'complete') {
   if (!detailOrder.value) return
+  const orderId = detailOrder.value.id
   actionBusy.value = true
   try {
     if (action === 'ready') {
-      await backofficeApi.orders.markReady(detailOrder.value.id)
+      await backofficeApi.orders.markReady(orderId)
       toast.success('وضعیت سفارش به آماده تحویل تغییر یافت')
     } else {
-      await backofficeApi.orders.markCompleted(detailOrder.value.id)
+      await backofficeApi.orders.markCompleted(orderId)
+      await completeButtonRef.value?.settle()
       toast.success('سفارش تکمیل شد')
     }
-    await refreshDetail(detailOrder.value.id)
+    await refreshDetail(orderId)
   } catch (err) {
+    if (action === 'complete') completeButtonRef.value?.reset()
     toast.error(err instanceof Error ? err.message : 'تغییر وضعیت ناموفق بود')
   } finally {
     actionBusy.value = false
@@ -778,14 +784,18 @@ useHead({
               >
                 علامت‌گذاری به عنوان آماده تحویل
               </button>
-              <button
-                type="button"
-                :disabled="actionBusy"
-                class="touch-target rounded-full bg-[#EDF7ED] px-5 py-2 text-xs font-bold text-[#1E5E22]"
-                @click="handleStatusAction('complete')"
-              >
-                تکمیل سفارش
-              </button>
+              <div class="w-full sm:w-60">
+                <DepotOrderButton
+                  ref="completeButtonRef"
+                  size="sm"
+                  label="تکمیل سفارش"
+                  done-label="سفارش تکمیل شد"
+                  done-message="سفارش تکمیل و تحویل شد."
+                  running-message="در حال تکمیل سفارش…"
+                  :disabled="actionBusy"
+                  @press="handleStatusAction('complete')"
+                />
+              </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <label for="detail-cancel-reason" class="visually-hidden">دلیل لغو سفارش</label>

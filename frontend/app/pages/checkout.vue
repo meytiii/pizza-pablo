@@ -5,7 +5,6 @@ import {
   Store,
   Plus,
   CreditCard,
-  ShieldCheck,
   ArrowRight,
   Clock,
   AlertTriangle,
@@ -27,6 +26,7 @@ import type {
   ValidatePromoResponse,
 } from '~/types'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
+import DepotOrderButton from '~/components/ui/DepotOrderButton.vue'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import BlurReveal from '~/components/ui/BlurReveal.vue'
@@ -315,10 +315,10 @@ const handleCreateAddress = async () => {
   }
 }
 
-const submitOrderAndPay = async () => {
+const submitOrderAndPay = async (): Promise<boolean> => {
   if (cartStore.isEmpty) {
     toast.error('سبد خرید شما خالی است')
-    return
+    return false
   }
   if (!cmsStore.loaded) {
     toast.error(
@@ -326,17 +326,17 @@ const submitOrderAndPay = async () => {
         ? 'اطلاعات رستوران دریافت نشد. صفحه را دوباره بارگذاری کنید.'
         : 'اطلاعات رستوران هنوز در حال بارگذاری است. چند لحظه بعد دوباره تلاش کنید.'
     )
-    return
+    return false
   }
   if (!cmsStore.isOpen) {
     toast.error('رستوران در حال حاضر خارج از ساعت کاری است')
-    return
+    return false
   }
   if (belowMinDeliveryAmount.value) {
     toast.error(
       `حداقل مبلغ سفارش برای ارسال با پیک ${formatToman(cmsStore.minDeliveryAmount)} است.`
     )
-    return
+    return false
   }
   if (!authStore.isAuthenticated) {
     authStore.openAuthModal(() => {
@@ -344,16 +344,16 @@ const submitOrderAndPay = async () => {
         showNewAddressForm.value = true
       }
     })
-    return
+    return false
   }
   if (deliveryType.value === 'DELIVERY' && !selectedAddressId.value) {
     toast.error('لطفاً یک آدرس ارسال انتخاب یا ثبت کنید')
     showNewAddressForm.value = true
-    return
+    return false
   }
   if (selectedRewardId.value && rewardError.value) {
     toast.error(rewardError.value)
-    return
+    return false
   }
 
   isSubmitting.value = true
@@ -371,11 +371,26 @@ const submitOrderAndPay = async () => {
     await navigateTo(payment.payment_url, {
       external: payment.payment_url.startsWith('http'),
     })
+    return true
   } catch (err: any) {
     toast.error(err?.message || 'خطا در ثبت سفارش یا اتصال به درگاه')
+    return false
   } finally {
     isSubmitting.value = false
   }
+}
+
+const orderButtonRef = ref<{ reset: () => void } | null>(null)
+
+const checkoutButtonLabel = computed(() =>
+  authStore.isAuthenticated
+    ? `ثبت سفارش و پرداخت (${formatToman(grandTotal.value)})`
+    : `ورود و ادامه پرداخت (${formatToman(grandTotal.value)})`
+)
+
+const handleOrderPress = async () => {
+  const placed = await submitOrderAndPay()
+  if (!placed) orderButtonRef.value?.reset()
 }
 </script>
 
@@ -779,19 +794,15 @@ const submitOrderAndPay = async () => {
               </div>
             </div>
 
-            <GooeyButton
-              type="button"
-              variant="primary"
-              size="lg"
-              :disabled="isSubmitting || !cmsStore.isOpen || belowMinDeliveryAmount"
-              class="w-full !py-4"
-              @click="submitOrderAndPay"
-            >
-              <ShieldCheck :size="18" aria-hidden="true" />
-              <span v-if="isSubmitting">در حال ثبت سفارش و انتقال به درگاه...</span>
-              <span v-else-if="!authStore.isAuthenticated">ورود و ادامه پرداخت ({{ formatToman(grandTotal) }})</span>
-              <span v-else>ثبت سفارش و پرداخت ({{ formatToman(grandTotal) }})</span>
-            </GooeyButton>
+            <DepotOrderButton
+              ref="orderButtonRef"
+              :label="checkoutButtonLabel"
+              done-label="سفارش ثبت شد"
+              done-message="سفارش شما ثبت شد. در حال انتقال به درگاه پرداخت…"
+              running-message="در حال ثبت سفارش…"
+              :disabled="!cmsStore.isOpen || belowMinDeliveryAmount"
+              @press="handleOrderPress"
+            />
           </section>
         </div>
 

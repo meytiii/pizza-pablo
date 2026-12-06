@@ -43,6 +43,16 @@ CSRF_TRUSTED_ORIGINS = [
     if origin.strip()
 ]
 
+# ---------------------------------------------------------------------------
+# Session / CSRF cookie policy
+# ---------------------------------------------------------------------------
+# Default "Lax" is correct when the storefront and API share a registrable
+# domain (example.com + api.example.com). If they are on unrelated domains,
+# set both to "None" and also enable SESSION_COOKIE_SECURE and
+# CSRF_COOKIE_SECURE (browsers reject SameSite=None without Secure).
+SESSION_COOKIE_SAMESITE = config("SESSION_COOKIE_SAMESITE", default="Lax")
+CSRF_COOKIE_SAMESITE = config("CSRF_COOKIE_SAMESITE", default="Lax")
+
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -63,6 +73,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "corsheaders.middleware.CorsMiddleware",

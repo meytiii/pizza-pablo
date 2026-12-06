@@ -5081,7 +5081,7 @@
                 "responses": {
                     "200": {
                         "content": {
-                            "application/json": {
+                            "text/event-stream": {
                                 "schema": {
                                     "type": "string"
                                 }
@@ -5091,7 +5091,7 @@
                     },
                     "401": {
                         "content": {
-                            "application/json": {
+                            "text/event-stream": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ErrorEnvelope"
                                 }
@@ -5101,7 +5101,7 @@
                     },
                     "403": {
                         "content": {
-                            "application/json": {
+                            "text/event-stream": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ErrorEnvelope"
                                 }

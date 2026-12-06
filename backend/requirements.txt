@@ -1,4 +1,6 @@
-Django>=5.0,<5.1
+# Django 5.x only. Django 6 removes CheckConstraint(check=...), which the
+# catalog migrations still use for Django 5.0 compatibility.
+Django>=5.0,<6.0
 djangorestframework>=3.15,<3.16
 drf-spectacular>=0.27,<0.28
 django-cors-headers>=4.3,<5.0
@@ -9,6 +11,7 @@ kombu>=5.3,<5.5
 Pillow>=10.0,<11.0
 python-decouple>=3.8,<4.0
 gunicorn>=22.0,<23.0
+whitenoise>=6.6,<7.0
 pytest>=8.0,<9.0
 pytest-django>=4.8,<5.0
 factory-boy>=3.3,<4.0

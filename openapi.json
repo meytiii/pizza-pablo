@@ -5081,7 +5081,7 @@
                 "responses": {
                     "200": {
                         "content": {
-                            "application/json": {
+                            "text/event-stream": {
                                 "schema": {
                                     "type": "string"
                                 }
@@ -5091,7 +5091,7 @@
                     },
                     "401": {
                         "content": {
-                            "application/json": {
+                            "text/event-stream": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ErrorEnvelope"
                                 }
@@ -5101,7 +5101,7 @@
                     },
                     "403": {
                         "content": {
-                            "application/json": {
+                            "text/event-stream": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ErrorEnvelope"
                                 }
@@ -7895,9 +7895,6 @@
                     "required": true
                 },
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -7940,6 +7937,16 @@
                             }
                         },
                         "description": ""
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -7973,9 +7980,6 @@
                     "required": true
                 },
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8204,9 +8208,6 @@
                     "Storefront — Catalog"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8242,9 +8243,6 @@
                     "Storefront — Catalog"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8369,9 +8367,6 @@
                     "Storefront — Catalog"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8532,9 +8527,6 @@
                     "Storefront — Catalog"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8588,9 +8580,6 @@
                     "Storefront — Catalog"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8636,9 +8625,6 @@
                     "Storefront — Catalog"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8679,9 +8665,6 @@
                     "Storefront — CMS"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8710,9 +8693,6 @@
                     "Storefront — CMS"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8738,9 +8718,6 @@
                     "Storefront — CMS"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -8776,9 +8753,6 @@
                     "Storefront — CMS"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -9372,8 +9346,74 @@
         "/api/v1/storefront/orders/{id}/stream/": {
             "get": {
                 "operationId": "storefront_orders_stream",
-                "description": "Base class for every Storefront endpoint.\n\nUses JWTAuthentication only, so a staff session cookie is never accepted\nhere and DRF does not enforce CSRF on these endpoints. Public views\noverride ``permission_classes`` with ``AllowAny`` but keep JWT-only auth.",
+                "description": "SSE stream for one order.\n\nAccepts either a standard JWT (when the client can send headers) or the\nshort-lived `stream_token` query parameter issued for this order. The\nownership check is identical in both cases and mismatches return 404.",
                 "summary": "Stream live status updates for one order (SSE)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "stream_token",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Short-lived token from the `/stream-token/` endpoint; required for browser EventSource, which cannot send an Authorization header."
+                    }
+                ],
+                "tags": [
+                    "Storefront — Orders"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "text/event-stream": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "text/event-stream"
+                    },
+                    "401": {
+                        "content": {
+                            "text/event-stream": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "text/event-stream": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/storefront/orders/{id}/stream-token/": {
+            "post": {
+                "operationId": "storefront_orders_stream_token",
+                "description": "Native EventSource cannot send an Authorization header. The frontend exchanges its JWT for this short-lived, order-bound token and opens the stream with `?stream_token=...`.",
+                "summary": "Issue a short-lived token for browser SSE tracking",
                 "parameters": [
                     {
                         "in": "path",
@@ -9397,11 +9437,11 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "string"
+                                    "$ref": "#/components/schemas/StreamTokenResponse"
                                 }
                             }
                         },
-                        "description": "text/event-stream"
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -9622,9 +9662,6 @@
                     "Storefront — Payments"
                 ],
                 "security": [
-                    {
-                        "jwtAuth": []
-                    },
                     {}
                 ],
                 "responses": {
@@ -11142,6 +11179,16 @@
                         "type": "boolean",
                         "readOnly": true
                     },
+                    "is_staff": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "is_superuser": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "title": "ابرکاربر",
+                        "description": "نشان می‌دهد که این کاربر همهٔ اجازه‌ها را دارد بدون آنکه به صراحت به او اختصاص داده شده باشد."
+                    },
                     "date_joined": {
                         "type": "string",
                         "format": "date-time",
@@ -11160,6 +11207,8 @@
                     "full_name",
                     "id",
                     "is_blocked",
+                    "is_staff",
+                    "is_superuser",
                     "phone",
                     "subscription_code",
                     "subscription_issued_at"
@@ -12275,6 +12324,16 @@
                     "price": {
                         "type": "integer"
                     },
+                    "compare_at_price": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "discount_percent": {
+                        "type": "integer"
+                    },
+                    "is_discounted": {
+                        "type": "boolean"
+                    },
                     "status": {
                         "$ref": "#/components/schemas/ProductStatusEnum"
                     },
@@ -12290,9 +12349,12 @@
                     }
                 },
                 "required": [
+                    "compare_at_price",
                     "description",
+                    "discount_percent",
                     "id",
                     "image_url",
+                    "is_discounted",
                     "is_main_dish",
                     "name",
                     "prep_time_minutes",
@@ -12387,9 +12449,15 @@
                     "expires_in": {
                         "type": "integer",
                         "description": "OTP lifetime in seconds."
+                    },
+                    "dev_code": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
                     }
                 },
                 "required": [
+                    "dev_code",
                     "expires_in",
                     "message"
                 ]
@@ -13250,6 +13318,20 @@
                         "readOnly": true,
                         "nullable": true
                     },
+                    "refund_card_number": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "refund_tracking_code": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "refunded_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    },
                     "cancellation_status_info": {
                         "allOf": [
                             {
@@ -13295,6 +13377,9 @@
                     "payment_status",
                     "prep_time_minutes",
                     "promo_code_snapshot",
+                    "refund_card_number",
+                    "refund_tracking_code",
+                    "refunded_at",
                     "reward_discount_amount",
                     "reward_title_snapshot",
                     "status",
@@ -13902,6 +13987,10 @@
                         "type": "integer",
                         "readOnly": true
                     },
+                    "order_id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
                     "amount": {
                         "type": "integer",
                         "readOnly": true
@@ -13934,6 +14023,7 @@
                     "amount",
                     "created_at",
                     "id",
+                    "order_id",
                     "ref_id",
                     "status",
                     "verified_at"
@@ -16273,6 +16363,21 @@
                 ],
                 "type": "string",
                 "description": "* `NONE` - NONE\n* `REQUESTED_PENDING_REVIEW` - REQUESTED_PENDING_REVIEW\n* `APPROVED_AWAITING_REFUND` - APPROVED_AWAITING_REFUND\n* `APPROVED_REFUNDED` - APPROVED_REFUNDED\n* `REJECTED_OR_COMPLETED` - REJECTED_OR_COMPLETED\n* `REJECTED` - REJECTED"
+            },
+            "StreamTokenResponse": {
+                "type": "object",
+                "properties": {
+                    "stream_token": {
+                        "type": "string"
+                    },
+                    "expires_in": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "expires_in",
+                    "stream_token"
+                ]
             },
             "TokenLogoutRequest": {
                 "type": "object",

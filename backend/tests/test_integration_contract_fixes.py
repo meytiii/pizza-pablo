@@ -237,7 +237,7 @@ class TestOTPDevCode:
         assert body["dev_code"]
         assert len(body["dev_code"]) == 6
 
-    def test_dev_code_absent_when_debug_disabled(self, api_client, db, settings):
+    def test_production_without_sms_returns_503(self, api_client, db, settings):
         settings.DEBUG = False
         settings.SMS_IR_API_KEY = ""
         settings.SMS_IR_SENDER = ""
@@ -246,8 +246,10 @@ class TestOTPDevCode:
             "/api/v1/storefront/auth/otp/request/", {"phone": "09121230002"}
         )
 
-        assert response.status_code == 200
-        assert "dev_code" not in response.json()
+        assert response.status_code == 503
+        body = response.json()
+        assert body["error"]["code"] == "SMS_NOT_CONFIGURED"
+        assert body["error"]["message"] == "سرویس پیامک پیکربندی نشده است."
 
     def test_dev_code_absent_when_sms_configured(self, api_client, db, settings):
         settings.DEBUG = True

@@ -7,6 +7,8 @@ import urllib.request
 
 from django.conf import settings
 
+from common.exceptions import BusinessException
+
 logger = logging.getLogger(__name__)
 
 SMS_IR_BULK_URL = "https://api.sms.ir/v1/send/bulk"
@@ -24,11 +26,33 @@ class SmsTransientError(Exception):
     """A delivery failure that is safe to retry (network / 5xx / 429)."""
 
 
+class SmsConfigurationError(BusinessException):
+    """Production is missing the sms.ir credentials needed for delivery."""
+
+    default_code = "SMS_NOT_CONFIGURED"
+    default_message = "سرویس پیامک پیکربندی نشده است."
+    status_code = 503
+
+
 def is_sms_sandboxed() -> bool:
-    """True when credentials are absent and SMS bodies are only logged."""
+    """True when SMS credentials are absent (development sandbox)."""
     api_key = getattr(settings, "SMS_IR_API_KEY", "") or ""
     sender = getattr(settings, "SMS_IR_SENDER", "") or ""
     return not api_key or not sender
+
+
+def ensure_sms_configured() -> None:
+    """Fail before promising an OTP when production cannot send SMS.
+
+    Development keeps the sandbox behaviour (message contents are never
+    logged, but the flow succeeds and the view exposes ``dev_code``). In
+    production a missing API key or sender line is a deployment error, so the
+    caller receives a 503 instead of a false "code sent" response.
+    """
+    if getattr(settings, "DEBUG", False):
+        return
+    if is_sms_sandboxed():
+        raise SmsConfigurationError()
 
 
 def sms_retry_countdown(retries: int) -> int:
@@ -41,23 +65,28 @@ def send_sms(*, phone: str, message: str) -> bool:
     Send a single SMS via sms.ir bulk endpoint.
 
     Returns True if the SMS was accepted by the provider (or, in development
-    when credentials are absent, if the message was logged instead). Returns
-    False for permanent rejections (4xx payload errors, provider refusal),
-    which must NOT be retried. Raises ``SmsTransientError`` for network
-    failures, timeouts, HTTP 429 and 5xx responses, which are safe to retry.
+    when credentials are absent, the sandbox accepts it without delivery).
+    Returns False for permanent rejections (4xx payload errors, provider
+    refusal), which must NOT be retried. Raises ``SmsTransientError`` for
+    network failures, timeouts, HTTP 429 and 5xx responses, which are safe to
+    retry, and ``SmsConfigurationError`` in production when credentials are
+    missing.
     """
     api_key = getattr(settings, "SMS_IR_API_KEY", "") or ""
     sender = getattr(settings, "SMS_IR_SENDER", "") or ""
 
     if not api_key or not sender:
-        # Never log the body: OTP messages contain a live verification code.
-        logger.warning(
-            "SMS_IR credentials are missing; message logged instead. "
-            "phone=%s message_length=%s",
-            phone,
-            len(message),
-        )
-        return True
+        if getattr(settings, "DEBUG", False):
+            # Sandbox: the code is delivered through the OTP endpoint's
+            # debug response, never through logs (the body is a live secret).
+            logger.warning(
+                "SMS_IR credentials are missing; SMS delivery sandboxed. "
+                "phone=%s message_length=%s",
+                phone,
+                len(message),
+            )
+            return True
+        raise SmsConfigurationError()
 
     payload = {
         "lineNumber": sender,

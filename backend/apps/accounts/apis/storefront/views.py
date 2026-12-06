@@ -63,6 +63,7 @@ class OTPRequestView(StorefrontAPIView):
             400: ErrorEnvelopeSerializer,
             422: ErrorEnvelopeSerializer,
             429: ErrorEnvelopeSerializer,
+            503: ErrorEnvelopeSerializer,
         },
     )
     def post(self, request: Request) -> Response:

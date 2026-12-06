@@ -10,8 +10,12 @@ _TEST_REDIS_URL = "redis://127.0.0.1:6379/15"
 
 
 @pytest.fixture(autouse=True)
-def _isolated_cache(settings):
+def _isolated_cache(settings, tmp_path):
     settings.REDIS_URL = _TEST_REDIS_URL
+    # WhiteNoise warns when STATIC_ROOT is missing; collectstatic creates it
+    # in real deployments, so tests point it at an existing temp directory.
+    settings.STATIC_ROOT = tmp_path / "staticfiles"
+    settings.STATIC_ROOT.mkdir()
     settings.CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
@@ -19,6 +23,9 @@ def _isolated_cache(settings):
             "KEY_PREFIX": "fastfood_test",
         }
     }
+    # The suite exercises the development OTP sandbox. Production fail-loud
+    # behaviour is covered explicitly in tests/test_deployment_readiness.py.
+    settings.DEBUG = True
     settings.ZARINPAL_MERCHANT_ID = "test-merchant"
     settings.SMS_IR_API_KEY = ""
     settings.SMS_IR_SENDER = ""

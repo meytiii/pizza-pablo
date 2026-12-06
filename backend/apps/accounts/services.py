@@ -17,6 +17,7 @@ from django.utils import timezone
 from common.audit import record_audit_log
 from common.cache import make_cache_key
 from common.exceptions import NotFoundError, PermissionDeniedError, ValidationError
+from common.sms import ensure_sms_configured
 
 from . import otp as otp_service
 from .constants import CUSTOMER_EDITABLE_FIELDS
@@ -77,6 +78,8 @@ def normalize_phone(phone: str) -> str:
 def _dispatch_otp(*, phone: str) -> tuple[str, int]:
     """Generate and store an OTP, then dispatch the SMS task."""
     normalized = normalize_phone(phone)
+    # Production must never accept an OTP request it cannot deliver.
+    ensure_sms_configured()
 
     code = otp_service.generate_code()
     ttl = otp_service.store_otp(phone=normalized, code=code)

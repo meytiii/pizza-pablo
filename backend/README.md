@@ -249,7 +249,7 @@ when they do not already exist. It is safe to run on every staging deploy.
 
 ```bash
 # Web process
-gunicorn config.wsgi:application -c gunicorn.conf.py
+gunicorn -c config/gunicorn.conf.py config.wsgi:application
 
 # Background jobs (two queues are declared in settings)
 celery -A config worker -l info -Q default,high_priority

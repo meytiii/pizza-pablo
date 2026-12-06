@@ -110,6 +110,9 @@ class Product(BaseModel):
                 condition=models.Q(deleted_at__isnull=True),
                 name="unique_alive_product_slug",
             ),
+            # ``condition=`` only exists in Django 5.1+; this project supports
+            # Django 5.0 and its existing migrations, where ``check=`` is the
+            # non-deprecated spelling.
             models.CheckConstraint(
                 check=models.Q(compare_at_price__isnull=True)
                 | models.Q(compare_at_price__gt=models.F("price")),

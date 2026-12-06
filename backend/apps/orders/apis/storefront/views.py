@@ -19,6 +19,7 @@ from apps.orders.stream_tokens import (
 )
 from common.authentication import OptionalJWTAuthentication
 from common.openapi import pagination_parameters
+from common.renderers import ServerSentEventsRenderer
 from common.serializers import ErrorEnvelopeSerializer
 from common.views import StorefrontAPIView
 
@@ -214,6 +215,7 @@ class OrderTrackingStreamView(StorefrontAPIView):
 
     authentication_classes = [OptionalJWTAuthentication]
     permission_classes = [AllowAny]
+    renderer_classes = [ServerSentEventsRenderer]
 
     @extend_schema(
         tags=["Storefront — Orders"],

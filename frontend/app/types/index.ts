@@ -1481,6 +1481,7 @@ export interface PaymentStartResponse {
 
 export interface PaymentPublic {
   id: number
+  order_id: number
   amount: number
   status: PaymentGatewayStatus
   ref_id: string

@@ -26,13 +26,11 @@ export function createRealPaymentProvider(): PaymentProvider {
     initiate: orderId => start('/api/v1/storefront/payments/request/', orderId),
     retry: orderId => start('/api/v1/storefront/payments/retry/', orderId),
 
-    // TODO(backend C1): the status endpoint returns no order_id, so callers must
-    // take it from the callback URL until PaymentPublicSerializer exposes it.
     async status(authority: string): Promise<PaymentStatus> {
       const payment = await apiRequest<PaymentPublic>(
         `/api/v1/storefront/payments/status/${encodeURIComponent(authority)}/`
       )
-      return { payment, orderId: null }
+      return { payment, orderId: payment.order_id }
     },
 
     async verifyCallback(
@@ -48,7 +46,7 @@ export function createRealPaymentProvider(): PaymentProvider {
       return {
         status: payment.status === 'SUCCEEDED' ? 'success' : 'failed',
         authority,
-        orderId: null,
+        orderId: payment.order_id,
       }
     },
   }

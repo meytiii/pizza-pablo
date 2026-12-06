@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import secrets
 import urllib.error
 import urllib.request
 from typing import Any
@@ -27,8 +28,14 @@ class ZarinpalClient:
     ) -> None:
         self.merchant_id = merchant_id or settings.ZARINPAL_MERCHANT_ID
         self.sandbox = settings.ZARINPAL_SANDBOX if sandbox is None else sandbox
+        # Local, deterministic gateway used by the browser E2E suite. It is
+        # only honoured in DEBUG so it can never be enabled in production.
+        self.fake = bool(
+            settings.DEBUG
+            and getattr(settings, "ZARINPAL_FAKE_GATEWAY", False)
+        )
 
-        if not self.merchant_id:
+        if not self.merchant_id and not self.fake:
             raise ZarinpalRequestError(
                 message="ZARINPAL_MERCHANT_ID تنظیم نشده است.",
             )
@@ -82,6 +89,14 @@ class ZarinpalClient:
         description: str,
         callback_url: str | None = None,
     ) -> dict[str, Any]:
+        if self.fake:
+            # A 35-char authority that Playwright can recognise and redirect
+            # straight back to the real callback endpoint.
+            return {
+                "code": 100,
+                "authority": f"E2E{secrets.token_hex(16).upper()}",
+            }
+
         payload = {
             "merchant_id": self.merchant_id,
             "amount": amount,
@@ -106,6 +121,10 @@ class ZarinpalClient:
         amount: int,
         authority: str,
     ) -> dict[str, Any]:
+        if self.fake:
+            ref_id = str(secrets.randbelow(10**10)).zfill(10)
+            return {"code": 100, "ref_id": ref_id}
+
         payload = {
             "merchant_id": self.merchant_id,
             "amount": amount,

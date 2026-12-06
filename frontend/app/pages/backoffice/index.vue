@@ -258,7 +258,7 @@ useHead({
 <template>
   <div>
     <div>
-      <Teleport to="#backoffice-header-actions">
+      <Teleport defer to="#backoffice-header-actions">
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"

@@ -28,7 +28,7 @@ function runAction(action: ReceiptAction) {
       role="status"
       aria-live="polite"
     >
-      <div class="pointer-events-auto w-64 text-xs text-[var(--color-text-primary)] [filter:drop-shadow(0_10px_22px_rgba(20,20,20,0.16))]">
+      <div class="pointer-events-none w-64 text-xs text-[var(--color-text-primary)] [filter:drop-shadow(0_10px_22px_rgba(20,20,20,0.16))] [&_button]:pointer-events-auto">
         <svg
           aria-hidden="true"
           viewBox="0 0 240 8"
@@ -78,7 +78,7 @@ function runAction(action: ReceiptAction) {
         </ul>
       </div>
 
-      <div class="pointer-events-auto relative z-10 -mt-px flex h-16 w-72 items-end justify-between rounded-2xl bg-[var(--color-brand-black)] px-5 pb-3 text-[11px] text-white/45 shadow-[var(--shadow-lg)]">
+      <div class="pointer-events-none relative z-10 -mt-px flex h-16 w-72 items-end justify-between rounded-2xl bg-[var(--color-brand-black)] px-5 pb-3 text-[11px] text-white/45 shadow-[var(--shadow-lg)] [&_button]:pointer-events-auto">
         <span aria-hidden="true" class="absolute inset-x-3 top-0 h-2 rounded-b-md bg-[var(--color-brand-black-deep)]" />
         <span>صندوق پیتزا پابلو</span>
         <span class="flex items-center gap-2">

@@ -19,6 +19,7 @@ from apps.orders.sse import POS_CHANNEL, make_sse_response
 from common.audit import get_client_ip
 from common.exceptions import ValidationError
 from common.openapi import pagination_parameters
+from common.renderers import ServerSentEventsRenderer
 from common.permissions import (
     IsCashierOrAbove,
     IsKitchenOrAbove,
@@ -475,6 +476,7 @@ class RecordRefundView(BackofficeAPIView):
 
 class LiveOrdersStreamView(BackofficeAPIView):
     permission_classes = [IsKitchenOrAbove]
+    renderer_classes = [ServerSentEventsRenderer]
 
     @extend_schema(
         tags=["Backoffice — Orders"],

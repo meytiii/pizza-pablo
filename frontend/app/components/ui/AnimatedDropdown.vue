@@ -103,7 +103,7 @@ const panelClass = computed(() =>
   cn(
     'dropdown-panel overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-[var(--color-border-subtle)]',
     'bg-white shadow-[var(--shadow-dropdown)] outline-none',
-    !props.teleport && 'absolute top-[calc(100%+0.5rem)] start-0 z-50 min-w-full',
+    !shouldTeleport.value && 'absolute top-[calc(100%+0.5rem)] start-0 z-50 min-w-full',
   ),
 )
 
@@ -119,8 +119,12 @@ function optionClass(option: DropdownOption, index: number) {
 
 const staggerStyle = (index: number) => ({ '--i': String(Math.min(index, 8)) })
 
+// A body-teleported panel is painted below an open native <dialog> (top layer),
+// so keep panels mounted in place when the trigger lives inside a dialog.
+const shouldTeleport = ref(props.teleport)
+
 function updatePosition() {
-  if (!props.teleport || !isOpen.value || typeof window === 'undefined') return
+  if (!shouldTeleport.value || !isOpen.value || typeof window === 'undefined') return
   const trigger = triggerRef.value
   if (!trigger) return
 
@@ -177,6 +181,7 @@ function firstEnabled(from: number, step: number) {
 
 async function open() {
   if (props.disabled || isOpen.value) return
+  shouldTeleport.value = props.teleport && !triggerRef.value?.closest('dialog')
   const selectedIndex = props.options.findIndex(option => option.value === props.modelValue && !option.disabled)
   isOpen.value = true
   activeIndex.value = selectedIndex >= 0 ? selectedIndex : firstEnabled(0, 1)
@@ -311,7 +316,7 @@ onBeforeUnmount(() => {
       />
     </button>
 
-    <Teleport to="body" :disabled="!teleport">
+    <Teleport to="body" :disabled="!shouldTeleport">
       <Transition name="t-pop">
         <div
           v-if="isOpen"
@@ -321,7 +326,7 @@ onBeforeUnmount(() => {
           tabindex="-1"
           :aria-label="label"
           :aria-activedescendant="activeIndex >= 0 ? `${panelId}-opt-${activeIndex}` : undefined"
-          :style="teleport ? panelStyle : { maxHeight: `${maxHeight}px` }"
+          :style="shouldTeleport ? panelStyle : { maxHeight: `${maxHeight}px` }"
           :class="panelClass"
           @keydown="onPanelKeydown"
         >

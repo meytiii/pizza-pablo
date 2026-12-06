@@ -129,6 +129,9 @@ def event_stream(channels: list[str]) -> Iterator[str]:
     try:
         pubsub = get_redis().pubsub()
         pubsub.subscribe(*channels)
+        # Flush headers immediately so EventSource fires `open` without
+        # waiting for the first keepalive frame.
+        yield ": connected\n\n"
     except (RedisError, OSError, ValueError):
         logger.warning("Could not subscribe to SSE channels %s.", channels, exc_info=True)
         yield ": error\n\n"

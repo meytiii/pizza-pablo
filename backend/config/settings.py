@@ -362,6 +362,11 @@ ZARINPAL_CALLBACK_URL = config(
 
 ZARINPAL_SANDBOX = config("ZARINPAL_SANDBOX", default=True, cast=bool)
 
+# E2E-only fake gateway. When enabled (and DEBUG is on) payment initiation and
+# verification are served locally so browser tests never reach Zarinpal. The
+# flag is ignored outside DEBUG and must never be set in production.
+ZARINPAL_FAKE_GATEWAY = config("ZARINPAL_FAKE_GATEWAY", default=False, cast=bool)
+
 
 # Where the browser lands after callback (frontend URL)
 PAYMENT_FRONTEND_RESULT_URL = config(

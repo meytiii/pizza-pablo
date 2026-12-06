@@ -1,0 +1,16 @@
+{
+  "name": "pizza-pablo-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Real-browser full-stack E2E suite for the Django + Nuxt app.",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "typescript": "^5.7.3"
+  }
+}

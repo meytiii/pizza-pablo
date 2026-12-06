@@ -275,7 +275,7 @@ useHead({
     </div>
 
     <template v-else>
-      <Teleport to="#backoffice-header-actions">
+      <Teleport defer to="#backoffice-header-actions">
         <button
           type="button"
           class="touch-target inline-flex items-center gap-2 rounded-full bg-[#C81E1E] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#991B1B]"

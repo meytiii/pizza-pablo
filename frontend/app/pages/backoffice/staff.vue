@@ -186,7 +186,7 @@ useHead({
 
 <template>
   <div>
-    <Teleport to="#backoffice-header-actions">
+    <Teleport defer to="#backoffice-header-actions">
       <button
         v-if="backofficeStore.isManager"
         type="button"

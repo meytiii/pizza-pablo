@@ -214,6 +214,10 @@ class TestEventStream:
         monkeypatch.setattr(sse, "get_redis", lambda: fake)
 
         stream = event_stream([POS_CHANNEL])
+
+        # The first frame is the handshake comment that lets EventSource
+        # fire `open` before the first keepalive/event frame arrives.
+        assert next(stream) == ": connected\n\n"
         frame = next(stream)
 
         assert frame == f"event: order.status_changed\ndata: {payload}\n\n"

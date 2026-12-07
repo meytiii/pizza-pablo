@@ -19,6 +19,15 @@ const copyrightText = computed(
   () => cmsStore.footerSection?.copyright_text || 'تمامی حقوق برای آشپزخانه پیتزا پابلو محفوظ است.'
 )
 const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
+const isInstagramLink = (link: { label: string; url: string }) =>
+  link.url.toLowerCase().includes('instagram') ||
+  link.label.includes('اینستاگرام') ||
+  link.label.toLowerCase().includes('instagram')
+const instagramUrl = computed(() => {
+  const match = socialLinks.value.find(isInstagramLink)
+  return match?.url?.trim() || 'https://www.instagram.com'
+})
+const otherSocialLinks = computed(() => socialLinks.value.filter(link => !isInstagramLink(link)))
 </script>
 
 <template>
@@ -60,9 +69,25 @@ const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
             </div>
           </div>
 
-          <div v-if="socialLinks.length > 0" class="flex flex-wrap gap-2 pt-2">
+          <div class="flex flex-wrap items-center gap-2.5 pt-2">
             <a
-              v-for="link in socialLinks"
+              :href="instagramUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="اینستاگرام"
+              class="touch-target inline-flex h-11 w-11 items-center justify-center rounded-xl transition-[transform,opacity] duration-150 ease-[var(--ease-out)] hover:opacity-85 active:scale-[0.97]"
+            >
+              <img
+                src="/svg/instagram.svg"
+                alt=""
+                width="32"
+                height="32"
+                aria-hidden="true"
+                class="h-8 w-8 object-contain"
+              />
+            </a>
+            <a
+              v-for="link in otherSocialLinks"
               :key="link.label"
               :href="link.url"
               target="_blank"

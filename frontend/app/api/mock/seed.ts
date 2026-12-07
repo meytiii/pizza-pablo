@@ -714,7 +714,7 @@ export function createInitialMockDb(): MockDatabase {
       phone: '02188776655',
       working_hours_text: 'همه‌روزه ۱۱:۰۰ تا ۲۳:۵۹',
       social_links: [
-        { label: 'اینستاگرام', url: 'https://instagram.com' },
+        { label: 'اینستاگرام', url: 'https://www.instagram.com' },
       ],
     },
     announcement: {

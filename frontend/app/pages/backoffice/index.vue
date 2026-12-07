@@ -588,7 +588,7 @@ useHead({
               v-autogrow
               rows="3"
               placeholder="مثلاً اتمام مواد اولیه یا درخواست مشتری"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm focus:bg-white"
             />
           </div>
           <div class="flex justify-end gap-2">

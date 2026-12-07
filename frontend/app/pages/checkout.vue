@@ -663,7 +663,7 @@ const handleOrderPress = async () => {
                       v-model="newAddress.title"
                       type="text"
                       placeholder="منزل یا محل کار"
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs"
                     />
                   </div>
                   <div class="space-y-1">
@@ -676,7 +676,7 @@ const handleOrderPress = async () => {
                       type="text"
                       autocomplete="name"
                       placeholder="نام کامل"
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs"
                     />
                   </div>
                   <div class="space-y-1">
@@ -691,7 +691,7 @@ const handleOrderPress = async () => {
                       autocomplete="tel"
                       dir="ltr"
                       placeholder="۰۹۱۲..."
-                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs text-end focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+                      class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white px-3 text-xs text-end"
                     />
                   </div>
                 </div>
@@ -778,7 +778,7 @@ const handleOrderPress = async () => {
                 rows="2"
                 maxlength="300"
                 placeholder="مثال: سس کنار غذا ارسال شود، بدون پیاز..."
-                class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-white p-3 text-xs text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+                class="w-full rounded-xl border border-[var(--color-border-subtle)] bg-white p-3 text-xs text-[var(--color-text-primary)]"
               />
             </div>
 
@@ -951,7 +951,7 @@ const handleOrderPress = async () => {
                   type="text"
                   dir="ltr"
                   placeholder="WELCOME20"
-                  class="h-10 flex-1 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 px-3 text-xs uppercase text-[var(--color-text-primary)] focus:border-[var(--color-brand-red)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+                  class="h-10 flex-1 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-soft)]/60 px-3 text-xs uppercase text-[var(--color-text-primary)] focus:bg-white"
                   @keydown.enter.prevent="handleApplyPromo"
                 />
                 <button

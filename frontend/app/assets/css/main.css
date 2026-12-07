@@ -237,6 +237,33 @@ body {
   outline-offset: 2px;
 }
 
+:is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]):focus-visible {
+  outline: none;
+  border-color: var(--color-brand-red);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-red) 14%, transparent);
+  transition:
+    border-color 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+:is(input, textarea, select).field-inset:focus-visible {
+  outline: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.field-shell {
+  transition:
+    border-color 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out);
+}
+
+.field-shell:focus-within {
+  border-color: var(--color-brand-red);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-red) 14%, transparent);
+}
+
 [dir="rtl"] .icon-directional {
   transform: scaleX(-1);
 }

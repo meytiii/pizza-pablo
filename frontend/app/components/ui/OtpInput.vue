@@ -771,7 +771,7 @@ onBeforeUnmount(() => {
           <span class="sr-only">رقم {{ toPersianDigits(index + 1) }} از {{ toPersianDigits(total) }}</span>
           <input
             :ref="el => bindInput(el, index)"
-            class="qo-input"
+            class="qo-input field-inset"
             type="text"
             inputmode="numeric"
             pattern="[0-9۰-۹]*"

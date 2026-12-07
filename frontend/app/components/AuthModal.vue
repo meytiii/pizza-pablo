@@ -176,12 +176,8 @@ const handleVerifyOtp = async () => {
               شماره موبایل <span aria-hidden="true">*</span>
             </label>
             <div
-              class="flex h-12 items-center gap-2 rounded-xl border bg-white ps-3.5 pe-3.5 transition-colors duration-200 focus-within:ring-2"
-              :class="
-                phoneError
-                  ? 'border-[var(--color-danger)] focus-within:border-[var(--color-danger)] focus-within:ring-[var(--color-danger)]/20'
-                  : 'border-[var(--color-border-subtle)] focus-within:border-[var(--color-brand-red)] focus-within:ring-[var(--color-border-focus)]'
-              "
+              class="field-shell flex h-12 items-center gap-2 rounded-xl border bg-white ps-3.5 pe-3.5"
+              :class="phoneError ? 'border-[var(--color-danger)]' : 'border-[var(--color-border-subtle)]'"
             >
               <Phone :size="16" aria-hidden="true" class="shrink-0 text-[var(--color-text-muted)]" />
               <input
@@ -199,7 +195,7 @@ const handleVerifyOtp = async () => {
                 :aria-describedby="phoneError ? 'auth-phone-error' : 'auth-phone-hint'"
                 @input="phoneError = ''"
                 dir="ltr"
-                class="h-full min-w-0 flex-1 bg-transparent text-start text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
+                class="field-inset h-full min-w-0 flex-1 bg-transparent text-start text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
               />
             </div>
             <p id="auth-phone-hint" class="text-[11px] text-[var(--color-text-secondary)]">

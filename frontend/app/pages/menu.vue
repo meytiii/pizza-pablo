@@ -138,7 +138,7 @@ useHead({
                   name="q"
                   enterkeyhint="search"
                   placeholder="جستجو بر اساس نام غذا، دسته‌بندی یا توضیح..."
-                  class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-4 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:border-[var(--color-brand-red)] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+                  class="h-12 w-full rounded-xl border border-[var(--color-border-subtle)] bg-white ps-10 pe-4 text-xs sm:text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)]"
                 />
               </div>
 

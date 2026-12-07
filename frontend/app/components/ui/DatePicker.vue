@@ -413,10 +413,10 @@ onBeforeUnmount(() => {
 
     <div
       ref="controlRef"
-      class="flex items-center gap-1.5 rounded-xl border bg-white transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out)] focus-within:ring-2 focus-within:ring-[#C81E1E]/20"
+      class="field-shell flex items-center gap-1.5 rounded-xl border bg-white"
       :class="[
         size === 'sm' ? 'px-2.5 py-1.5' : 'px-3 py-2',
-        error ? 'border-[#C81E1E]' : 'border-[#D4D4D4] focus-within:border-[#C81E1E]',
+        error ? 'border-[#C81E1E]' : 'border-[#D4D4D4]',
         disabled ? 'opacity-60 pointer-events-none bg-[#F3F1ED]' : '',
       ]"
     >
@@ -428,7 +428,7 @@ onBeforeUnmount(() => {
         inputmode="numeric"
         :placeholder="placeholder"
         :disabled="disabled"
-        class="min-w-0 flex-1 bg-transparent text-end text-[#141414] placeholder-[#737373]"
+        class="field-inset min-w-0 flex-1 bg-transparent text-end text-[#141414] placeholder-[#737373]"
         :class="size === 'sm' ? 'text-xs' : 'text-sm'"
         @focus="openPopup"
         @blur="commitManualInput"

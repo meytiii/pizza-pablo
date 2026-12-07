@@ -558,13 +558,15 @@ Food imagery is the cornerstone of the entire application:
   - All interactive elements (buttons, quantity toggles, category pills, form checkboxes) must measure **at least 44×44px** of clickable/tappable area.
 - **Keyboard Navigation & Focus Indicators:**
   - Logical tab order matching visual RTL reading direction (right to left, top to bottom).
-  - Explicit high-visibility focus ring:
+  - Explicit high-visibility focus ring for buttons, links, dropdown triggers and every other non-text control:
     ```css
     :focus-visible {
       outline: 2px solid var(--color-brand-red);
       outline-offset: 2px;
     }
     ```
+  - **Text fields take the same ring, drawn as a halo instead of an offset outline.** A detached outline around a bordered input reads as a second border, so `input`, `textarea` and `select` turn their own border brand-red and grow a `3px` halo at `14%` brand red. Both are declared once, globally, in `app/assets/css/main.css`; never add `focus:ring-*`, `focus:outline-none` or `focus:border-*` to a field, and never change a field's border colour on focus in a component.
+  - A field whose border belongs to a wrapper — the phone field in `AuthModal.vue`, the control in `DatePicker.vue` — carries `field-shell` on the wrapper and `field-inset` on the inner control, so the halo lands on the shell and the control draws nothing. `OtpInput.vue` marks its overlay input `field-inset` for the same reason.
 - **Semantic HTML & Screen Reader Support:**
   - Landmark elements used throughout: `<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, `<footer>`.
   - Cart counter and dynamic price updates must declare `aria-live="polite"`.

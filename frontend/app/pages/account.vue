@@ -615,8 +615,8 @@ useHead({
                       type="text"
                       autocomplete="name"
                       placeholder="نام کامل شما"
-                      class="w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#141414] focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
-                      :class="profileFieldErrors.full_name ? 'border-[#C81E1E]' : 'border-[#D4D4D4] focus:border-[#C81E1E]'"
+                      class="w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#141414]"
+                      :class="profileFieldErrors.full_name ? 'border-[#C81E1E]' : 'border-[#D4D4D4]'"
                     />
                     <p v-if="profileFieldErrors.full_name" class="mt-1 text-xs text-[#C81E1E]">
                       {{ profileFieldErrors.full_name }}
@@ -1161,7 +1161,7 @@ useHead({
               type="text"
               autocomplete="address-level2"
               placeholder="مثلاً منزل یا محل کار"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:bg-white"
             />
           </div>
 
@@ -1175,7 +1175,7 @@ useHead({
                 v-model="form.recipient_name"
                 type="text"
                 autocomplete="name"
-                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:bg-white"
               />
             </div>
 
@@ -1191,7 +1191,7 @@ useHead({
                 autocomplete="tel"
                 inputmode="tel"
                 placeholder="09123456789"
-                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+                class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:bg-white"
               />
             </div>
           </div>
@@ -1208,7 +1208,7 @@ useHead({
               autocomplete="street-address"
               required
               placeholder="خیابان، کوچه، پلاک و واحد را دقیق بنویسید"
-              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:border-[#C81E1E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)]"
+              class="w-full rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-4 py-3 text-sm text-[#141414] focus:bg-white"
               :aria-invalid="Boolean(addressTextError)"
               @blur="touched.address_text = true"
             />

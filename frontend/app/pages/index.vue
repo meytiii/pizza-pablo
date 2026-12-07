@@ -50,7 +50,7 @@ useHead({
 <template>
   <main class="w-full px-0 pt-0 pb-0">
     <section
-      class="relative w-full min-h-[calc(100svh-3.5rem)] md:min-h-[calc(100svh-4rem)] overflow-hidden bg-[#141414] flex items-center"
+      class="relative w-full min-h-[calc(100svh-3.5rem)] md:min-h-[calc(100svh-4rem)] overflow-hidden bg-[#141414] flex items-end lg:items-center"
       aria-label="بنر معرفی پیتزا پابلو"
     >
       <img
@@ -64,7 +64,7 @@ useHead({
       />
 
       <div
-        class="absolute inset-0 bg-gradient-to-t from-[#141414]/90 via-[#141414]/45 to-transparent lg:hidden pointer-events-none"
+        class="absolute inset-0 bg-[linear-gradient(to_top,#141414_0%,rgba(20,20,20,0.94)_32%,rgba(20,20,20,0.72)_50%,rgba(20,20,20,0.3)_70%,transparent_90%)] lg:hidden pointer-events-none"
         aria-hidden="true"
       />
 

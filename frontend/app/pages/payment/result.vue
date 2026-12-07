@@ -153,7 +153,7 @@ useHead({
             v-if="order"
             size="md"
             btn-text="پیگیری زنده سفارش"
-            class="flex-1"
+            class="sm:flex-1"
             @click="navigateTo(`/orders/${order.id}`)"
           />
 

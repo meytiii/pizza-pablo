@@ -364,6 +364,11 @@ function press() {
   else run()
 }
 
+function replay() {
+  if (reducedQuery()?.matches) runStill()
+  else run()
+}
+
 function settle(): Promise<void> {
   if (phase.value !== 'running') return Promise.resolve()
   return new Promise<void>((resolve) => settleWaiters.push(resolve))
@@ -391,7 +396,7 @@ onBeforeUnmount(() => {
   motion = null
 })
 
-defineExpose({ press, reset, settle })
+defineExpose({ press, reset, replay, settle })
 </script>
 
 <template>

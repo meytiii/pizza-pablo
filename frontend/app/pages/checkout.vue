@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import {
   MapPin,
   Store,
@@ -315,10 +315,10 @@ const handleCreateAddress = async () => {
   }
 }
 
-const submitOrderAndPay = async (): Promise<boolean> => {
+const submitOrderAndPay = async (): Promise<string | null> => {
   if (cartStore.isEmpty) {
     toast.error('سبد خرید شما خالی است')
-    return false
+    return null
   }
   if (!cmsStore.loaded) {
     toast.error(
@@ -326,17 +326,17 @@ const submitOrderAndPay = async (): Promise<boolean> => {
         ? 'اطلاعات رستوران دریافت نشد. صفحه را دوباره بارگذاری کنید.'
         : 'اطلاعات رستوران هنوز در حال بارگذاری است. چند لحظه بعد دوباره تلاش کنید.'
     )
-    return false
+    return null
   }
   if (!cmsStore.isOpen) {
     toast.error('رستوران در حال حاضر خارج از ساعت کاری است')
-    return false
+    return null
   }
   if (belowMinDeliveryAmount.value) {
     toast.error(
       `حداقل مبلغ سفارش برای ارسال با پیک ${formatToman(cmsStore.minDeliveryAmount)} است.`
     )
-    return false
+    return null
   }
   if (!authStore.isAuthenticated) {
     authStore.openAuthModal(() => {
@@ -344,16 +344,16 @@ const submitOrderAndPay = async (): Promise<boolean> => {
         showNewAddressForm.value = true
       }
     })
-    return false
+    return null
   }
   if (deliveryType.value === 'DELIVERY' && !selectedAddressId.value) {
     toast.error('لطفاً یک آدرس ارسال انتخاب یا ثبت کنید')
     showNewAddressForm.value = true
-    return false
+    return null
   }
   if (selectedRewardId.value && rewardError.value) {
     toast.error(rewardError.value)
-    return false
+    return null
   }
 
   isSubmitting.value = true
@@ -367,20 +367,22 @@ const submitOrderAndPay = async (): Promise<boolean> => {
     )
     const order = await storefrontApi.orders.createOrder(payload)
     const payment = await storefrontApi.payments.requestPayment(order.id)
-    cartStore.clearCart()
-    await navigateTo(payment.payment_url, {
-      external: payment.payment_url.startsWith('http'),
-    })
-    return true
+    return payment.payment_url
   } catch (err: any) {
     toast.error(err?.message || 'خطا در ثبت سفارش یا اتصال به درگاه')
-    return false
+    return null
   } finally {
     isSubmitting.value = false
   }
 }
 
-const orderButtonRef = ref<{ reset: () => void } | null>(null)
+const orderButtonRef = ref<{
+  reset: () => void
+  replay: () => void
+  settle: () => Promise<void>
+} | null>(null)
+
+const REPLAY_GAP_MS = 1000
 
 const checkoutButtonLabel = computed(() =>
   authStore.isAuthenticated
@@ -389,8 +391,39 @@ const checkoutButtonLabel = computed(() =>
 )
 
 const handleOrderPress = async () => {
-  const placed = await submitOrderAndPay()
-  if (!placed) orderButtonRef.value?.reset()
+  const button = orderButtonRef.value
+  const pending = submitOrderAndPay()
+  let ready = false
+  void pending.then(
+    () => {
+      ready = true
+    },
+    () => {
+      ready = true
+    }
+  )
+
+  if (button) {
+    await nextTick()
+    for (;;) {
+      await button.settle()
+      if (ready) break
+      await Promise.race([
+        pending,
+        new Promise<void>((resolve) => window.setTimeout(resolve, REPLAY_GAP_MS)),
+      ])
+      if (ready) break
+      button.replay()
+    }
+  }
+
+  const paymentUrl = await pending
+  if (!paymentUrl) {
+    button?.reset()
+    return
+  }
+  cartStore.clearCart()
+  await navigateTo(paymentUrl, { external: paymentUrl.startsWith('http') })
 }
 </script>
 

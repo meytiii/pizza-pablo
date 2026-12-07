@@ -88,6 +88,7 @@ const navLinks: NavLinkItem[] = [
 const brandName = computed(() => cmsStore.headerSection?.restaurant_name || 'پیتزا پابلو')
 const brandTagline = computed(() => cmsStore.headerSection?.tagline || 'طعم اصیل و ارگانیک')
 const brandLogo = computed(() => cmsStore.headerSection?.logo_url || '/svg/chef.svg')
+const isDefaultBrandIcon = computed(() => brandLogo.value === '/svg/chef.svg')
 
 const activeHref = ref(route.path)
 const navRef = ref<HTMLElement | null>(null)
@@ -206,14 +207,14 @@ onUnmounted(() => {
         aria-label="صفحه اصلی پیتزا پابلو"
       >
         <div
-          class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white shadow-sm transition-colors group-hover:bg-[var(--color-brand-red-light)]"
+          class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white shadow-sm transition-colors group-hover:bg-[var(--color-brand-red-light)] overflow-hidden"
         >
           <img
             :src="brandLogo"
             :alt="brandName"
             width="24"
             height="24"
-            class="h-6 w-6 filter invert brightness-0 object-contain"
+            :class="isDefaultBrandIcon ? 'h-6 w-6 filter invert brightness-0 object-contain' : 'h-full w-full object-cover'"
           />
         </div>
         <div class="flex flex-col">
@@ -498,14 +499,14 @@ onUnmounted(() => {
       :aria-label="brandName"
     >
       <div
-        class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white"
+        class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-brand-red)] text-white overflow-hidden"
       >
         <img
           :src="brandLogo"
           :alt="brandName"
           width="20"
           height="20"
-          class="h-5 w-5 filter invert brightness-0 object-contain"
+          :class="isDefaultBrandIcon ? 'h-5 w-5 filter invert brightness-0 object-contain' : 'h-full w-full object-cover'"
         />
       </div>
       <ShiningText :text="brandName" class="text-base font-bold text-white" />

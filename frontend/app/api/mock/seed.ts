@@ -699,7 +699,7 @@ export function createInitialMockDb(): MockDatabase {
       background_image_url: '/img/homepage.webp',
     },
     header: {
-      logo_url: '/favicon.png',
+      logo_url: '',
       restaurant_name: 'پیتزا پابلو',
       tagline: 'تنور سنگی و برگر دست‌ساز',
       phone: '02188776655',

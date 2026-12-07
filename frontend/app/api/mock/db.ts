@@ -34,6 +34,9 @@ export function getMockDb(): MockDatabase {
         if (raw) {
           const parsed = JSON.parse(raw) as MockDatabase
           if (parsed && parsed.version === DB_VERSION) {
+            if (parsed.siteSections?.header?.logo_url === '/favicon.png') {
+              parsed.siteSections.header.logo_url = ''
+            }
             memoryDb = parsed
           }
         }

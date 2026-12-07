@@ -7,9 +7,6 @@ const props = withDefaults(
   defineProps<{
     size?: GooeyLoaderSize
     dark?: boolean
-    primaryColor?: string
-    secondaryColor?: string
-    borderColor?: string
     label?: string
   }>(),
   {
@@ -21,22 +18,18 @@ const props = withDefaults(
 
 const filterId = `gooey-loader-${useId()}`
 
-const sizeMetrics: Record<GooeyLoaderSize, { font: number; blur: number }> = {
-  xs: { font: 7, blur: 4.5 },
-  sm: { font: 10, blur: 6 },
-  md: { font: 13, blur: 8 },
-  lg: { font: 17, blur: 10.5 },
+const sizeMetrics: Record<GooeyLoaderSize, { dot: number; blur: number }> = {
+  xs: { dot: 7, blur: 1.05 },
+  sm: { dot: 10, blur: 1.5 },
+  md: { dot: 14, blur: 2.1 },
+  lg: { dot: 20, blur: 3 },
 }
 
 const metrics = computed(() => sizeMetrics[props.size])
 
 const style = computed(() => ({
-  '--gooey-primary-color': props.primaryColor ?? 'var(--color-brand-red)',
-  '--gooey-secondary-color':
-    props.secondaryColor ?? (props.dark ? 'var(--color-accent-orange)' : 'var(--color-brand-red-light)'),
-  '--gooey-border-color':
-    props.borderColor ?? (props.dark ? 'rgba(255, 255, 255, 0.16)' : 'var(--color-border-subtle)'),
-  fontSize: `${metrics.value.font}px`,
+  '--gooey-dot-size': `${metrics.value.dot}px`,
+  '--gooey-dot-color': props.dark ? '#FFFFFF' : 'var(--color-brand-red)',
 }))
 </script>
 
@@ -44,20 +37,22 @@ const style = computed(() => ({
   <div role="status" :aria-label="label" class="gooey-loader-root" :style="style">
     <svg class="pointer-events-none absolute h-0 w-0" aria-hidden="true">
       <defs>
-        <filter :id="filterId">
+        <filter :id="filterId" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur in="SourceGraphic" :stdDeviation="metrics.blur" result="blur" />
           <feColorMatrix
             in="blur"
             mode="matrix"
-            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 48 -7"
-            result="goo"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
+            result="gooey"
           />
-          <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+          <feBlend in="SourceGraphic" in2="gooey" />
         </filter>
       </defs>
     </svg>
 
-    <span aria-hidden="true" class="gooey-loader" :style="{ filter: `url(#${filterId})` }" />
+    <span aria-hidden="true" class="gooey-blobs" :style="{ filter: `url(#${filterId})` }">
+      <span v-for="index in 3" :key="index" class="gooey-blob" :style="{ '--i': String(index - 1) }" />
+    </span>
   </div>
 </template>
 
@@ -67,72 +62,46 @@ const style = computed(() => ({
   align-items: center;
   justify-content: center;
   line-height: 0;
+  font-size: var(--gooey-dot-size);
 }
 
-.gooey-loader {
-  position: relative;
-  display: block;
-  width: 12em;
-  height: 3em;
-  overflow: hidden;
-  border-bottom: 0.55em solid var(--gooey-border-color);
+.gooey-blobs {
+  display: flex;
+  gap: 0.2em;
+  padding-inline: 0.75em;
 }
 
-.gooey-loader::before,
-.gooey-loader::after {
-  content: '';
-  position: absolute;
+.gooey-blob {
+  width: 1em;
+  height: 1em;
   border-radius: 50%;
-  will-change: transform;
+  background-color: var(--gooey-dot-color);
+  animation: gooey-blob 1.5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.2s);
 }
 
-.gooey-loader::before {
-  width: 22em;
-  height: 18em;
-  background-color: var(--gooey-primary-color);
-  inset-inline-start: -2em;
-  bottom: -18em;
-  animation: gooey-loader-primary 2s linear infinite;
-}
-
-.gooey-loader::after {
-  width: 16em;
-  height: 12em;
-  background-color: var(--gooey-secondary-color);
-  inset-inline-start: -4em;
-  bottom: -12em;
-  animation: gooey-loader-secondary 2s linear 0.75s infinite backwards;
-}
-
-@keyframes gooey-loader-primary {
-  from {
-    transform: translateX(10em) rotate(30deg);
+@keyframes gooey-blob {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
   }
 
-  to {
-    transform: translateX(-7em) rotate(210deg);
-  }
-}
-
-@keyframes gooey-loader-secondary {
-  from {
-    transform: translateX(8em) rotate(30deg);
+  25% {
+    transform: translateX(0.75em) scale(1.2);
   }
 
-  to {
-    transform: translateX(-8em) rotate(210deg);
+  50% {
+    transform: translateX(0) scale(1);
+  }
+
+  75% {
+    transform: translateX(-0.75em) scale(1.2);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gooey-loader::before {
+  .gooey-blob {
     animation: none;
-    transform: translateX(2em) rotate(90deg);
-  }
-
-  .gooey-loader::after {
-    animation: none;
-    transform: translateX(-1em) rotate(90deg);
   }
 }
 </style>

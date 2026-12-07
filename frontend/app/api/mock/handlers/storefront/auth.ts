@@ -12,6 +12,7 @@ import {
   requireCurrentCustomer,
   saveMockDb,
 } from '../../db'
+import type { MockCustomerRecord, MockDatabase } from '../../seed'
 import {
   apiBadRequest,
   apiNotFound,
@@ -23,6 +24,30 @@ const DEV_OTP_CODE = '123456'
 
 function normalizePhone(raw: string): string {
   return normalizeDigits(raw).replace(/\D/g, '')
+}
+
+function syncStaffProfileToCustomer(
+  db: MockDatabase,
+  customer: MockCustomerRecord
+): boolean {
+  const staff = db.staff.find(s => s.row.phone === customer.profile.phone)
+  if (!staff) return false
+  const isActiveStaff = staff.row.is_active && !staff.row.is_blocked
+  const nextSuperuser = isActiveStaff && staff.row.is_superuser
+  let changed = false
+  if (customer.profile.is_staff !== isActiveStaff) {
+    customer.profile.is_staff = isActiveStaff
+    changed = true
+  }
+  if (customer.profile.is_superuser !== nextSuperuser) {
+    customer.profile.is_superuser = nextSuperuser
+    changed = true
+  }
+  if (customer.profile.full_name === 'کاربر مهمان' && staff.row.full_name) {
+    customer.profile.full_name = staff.row.full_name
+    changed = true
+  }
+  return changed
 }
 
 export async function handleStorefrontAuth(
@@ -83,6 +108,7 @@ export async function handleStorefrontAuth(
       db.customers.push(customer)
     }
 
+    syncStaffProfileToCustomer(db, customer)
     saveMockDb()
     return {
       user: cloneValue(customer.profile),
@@ -110,6 +136,9 @@ export async function handleStorefrontAuth(
   if (subpath === '/me/') {
     const customer = requireCurrentCustomer(db)
     if (method === 'GET') {
+      if (syncStaffProfileToCustomer(db, customer)) {
+        saveMockDb()
+      }
       return cloneValue(customer.profile)
     }
     if (method === 'PATCH') {

@@ -123,8 +123,27 @@ const staggerStyle = (index: number) => ({ '--i': String(Math.min(index, 8)) })
 // so keep panels mounted in place when the trigger lives inside a dialog.
 const shouldTeleport = ref(props.teleport)
 
+function seedPanelStyle() {
+  const trigger = triggerRef.value
+  if (!trigger || typeof window === 'undefined') return
+  if (!shouldTeleport.value) {
+    panelStyle.value = { visibility: 'hidden' }
+    return
+  }
+  const rect = trigger.getBoundingClientRect()
+  panelStyle.value = {
+    position: 'fixed',
+    top: '0px',
+    left: '0px',
+    minWidth: `${rect.width}px`,
+    maxWidth: `${window.innerWidth - 24}px`,
+    visibility: 'hidden',
+    zIndex: '70',
+  }
+}
+
 function updatePosition() {
-  if (!shouldTeleport.value || !isOpen.value || typeof window === 'undefined') return
+  if (!isOpen.value || typeof window === 'undefined') return
   const trigger = triggerRef.value
   if (!trigger) return
 
@@ -135,6 +154,28 @@ function updatePosition() {
   const vh = window.innerHeight
   const panelWidth = panel?.offsetWidth || rect.width
   const panelHeight = panel?.offsetHeight || 0
+
+  if (!shouldTeleport.value) {
+    const shell = trigger.closest('dialog')?.getBoundingClientRect()
+    const ceiling = (shell ? shell.top : 0) + margin
+    const floor = (shell ? shell.bottom : vh) - margin
+    const spaceBelow = floor - rect.bottom - 8
+    const spaceAbove = rect.top - ceiling - 8
+    const openAbove = panelHeight > spaceBelow && spaceAbove > spaceBelow
+    panelStyle.value = openAbove
+      ? {
+          top: 'auto',
+          bottom: 'calc(100% + 0.5rem)',
+          maxHeight: `${Math.max(120, Math.min(props.maxHeight, spaceAbove))}px`,
+        }
+      : {
+          top: 'calc(100% + 0.5rem)',
+          bottom: 'auto',
+          maxHeight: `${Math.max(120, Math.min(props.maxHeight, spaceBelow))}px`,
+        }
+    return
+  }
+
   const rtl = getComputedStyle(trigger).direction === 'rtl'
 
   let left: number
@@ -182,6 +223,7 @@ function firstEnabled(from: number, step: number) {
 async function open() {
   if (props.disabled || isOpen.value) return
   shouldTeleport.value = props.teleport && !triggerRef.value?.closest('dialog')
+  seedPanelStyle()
   const selectedIndex = props.options.findIndex(option => option.value === props.modelValue && !option.disabled)
   isOpen.value = true
   activeIndex.value = selectedIndex >= 0 ? selectedIndex : firstEnabled(0, 1)
@@ -326,7 +368,7 @@ onBeforeUnmount(() => {
           tabindex="-1"
           :aria-label="label"
           :aria-activedescendant="activeIndex >= 0 ? `${panelId}-opt-${activeIndex}` : undefined"
-          :style="shouldTeleport ? panelStyle : { maxHeight: `${maxHeight}px` }"
+          :style="panelStyle"
           :class="panelClass"
           @keydown="onPanelKeydown"
         >

@@ -307,7 +307,7 @@ useHead({
 
     <dialog
       ref="formDialogRef"
-      class="w-full max-w-lg rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-lg backdrop:bg-[#141414]/50"
+      class="modal-top-layer m-auto w-full max-w-lg rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
       aria-labelledby="staff-form-title"
     >
       <form class="space-y-4 p-6" @submit.prevent="handleSubmit">
@@ -407,7 +407,7 @@ useHead({
 
     <dialog
       ref="passwordDialogRef"
-      class="w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-lg backdrop:bg-[#141414]/50"
+      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
       aria-labelledby="staff-password-title"
     >
       <form class="space-y-4 p-6" @submit.prevent="handleResetPassword">

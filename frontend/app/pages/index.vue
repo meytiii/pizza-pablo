@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Clock } from 'lucide-vue-next'
 import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
@@ -35,6 +35,24 @@ const ctaLink = computed(() => cmsStore.heroSection?.cta_link || '/menu')
 const heroBgImage = computed(
   () => cmsStore.heroSection?.background_image_url || '/img/homepage.webp'
 )
+
+const isDesktopViewport = ref(false)
+let desktopMediaQuery: MediaQueryList | null = null
+
+const updateDesktopViewport = (event?: MediaQueryListEvent) => {
+  isDesktopViewport.value = event ? event.matches : Boolean(desktopMediaQuery?.matches)
+}
+
+onMounted(() => {
+  desktopMediaQuery = window.matchMedia('(min-width: 768px)')
+  updateDesktopViewport()
+  desktopMediaQuery.addEventListener('change', updateDesktopViewport)
+})
+
+onUnmounted(() => {
+  desktopMediaQuery?.removeEventListener('change', updateDesktopViewport)
+  desktopMediaQuery = null
+})
 
 useHead({
   title: 'پیتزا پابلو | رستوران و کافه غذاهای دست‌ساز',
@@ -74,7 +92,10 @@ useHead({
       />
 
       <ClientOnly>
-        <div class="absolute inset-0 z-20 pointer-events-none">
+        <div
+          v-if="isDesktopViewport"
+          class="hidden md:block absolute inset-0 z-20 pointer-events-none"
+        >
           <NimbuMirchi class="w-full h-full" />
         </div>
       </ClientOnly>

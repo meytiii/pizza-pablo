@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { MapPin, Phone, Clock } from 'lucide-vue-next'
+import { PhHeart } from '@phosphor-icons/vue'
 import { useCmsStore } from '~/stores/cms'
 import { usePersian } from '~/composables/usePersian'
 
@@ -129,8 +130,14 @@ const socialLinks = computed(() => cmsStore.footerSection?.social_links || [])
         </div>
       </div>
 
-      <div class="pt-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/75">
+      <div class="pt-7 flex flex-col items-center sm:items-start gap-2 text-xs text-white/75">
         <p>{{ copyrightText }}</p>
+        <p class="inline-flex items-center gap-1.5 text-white/70">
+          <span>طراحی و پیاده‌سازی شده با</span>
+          <PhHeart :size="15" weight="fill" aria-hidden="true" class="shrink-0 text-[#EF4444]" />
+          <span class="sr-only">عشق</span>
+          <span>توسط تیم بسپرمن.</span>
+        </p>
       </div>
     </div>
   </footer>

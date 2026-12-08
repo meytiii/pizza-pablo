@@ -15,6 +15,7 @@ import { toast } from 'vue-sonner'
 import { downloadCsvFile } from '~/composables/useCsvDownload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import DatePicker from '~/components/ui/DatePicker.vue'
+import DateRangePicker from '~/components/ui/DateRangePicker.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import AdminStatsSkeleton from '~/components/skeletons/AdminStatsSkeleton.vue'
 import { backofficeApi } from '~/api'
@@ -557,23 +558,13 @@ useHead({
               class="flex flex-wrap items-end gap-3"
               @submit.prevent="loadProfitLoss"
             >
-              <div class="w-40">
-                <DatePicker
-                  id="pl-from"
-                  v-model="profitDateFrom"
-                  label="از تاریخ"
+              <div class="w-60">
+                <DateRangePicker
+                  id="pl-range"
+                  v-model:from="profitDateFrom"
+                  v-model:to="profitDateTo"
+                  label="بازه تاریخ"
                   size="sm"
-                  :max="profitDateTo || todayIso"
-                  :clearable="false"
-                />
-              </div>
-              <div class="w-40">
-                <DatePicker
-                  id="pl-to"
-                  v-model="profitDateTo"
-                  label="تا تاریخ"
-                  size="sm"
-                  :min="profitDateFrom || undefined"
                   :max="todayIso"
                   :clearable="false"
                 />
@@ -808,23 +799,13 @@ useHead({
                 class="flex flex-wrap items-end gap-3"
                 @submit.prevent="loadSeries"
               >
-                <div class="w-40">
-                  <DatePicker
-                    id="series-from"
-                    v-model="seriesDateFrom"
-                    label="از تاریخ"
+                <div class="w-60">
+                  <DateRangePicker
+                    id="series-range"
+                    v-model:from="seriesDateFrom"
+                    v-model:to="seriesDateTo"
+                    label="بازه تاریخ"
                     size="sm"
-                    :max="seriesDateTo || todayIso"
-                    :clearable="false"
-                  />
-                </div>
-                <div class="w-40">
-                  <DatePicker
-                    id="series-to"
-                    v-model="seriesDateTo"
-                    label="تا تاریخ"
-                    size="sm"
-                    :min="seriesDateFrom || undefined"
                     :max="todayIso"
                     :clearable="false"
                   />

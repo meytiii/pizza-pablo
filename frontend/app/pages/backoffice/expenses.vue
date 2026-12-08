@@ -6,6 +6,7 @@ import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDia
 import { downloadCsvFile } from '~/composables/useCsvDownload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import DatePicker from '~/components/ui/DatePicker.vue'
+import DateRangePicker from '~/components/ui/DateRangePicker.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import { backofficeApi } from '~/api'
 import { useBackofficeStore } from '~/stores/backoffice'
@@ -299,22 +300,13 @@ useHead({
             @change="applyFilters"
           />
         </div>
-        <div class="w-40">
-          <DatePicker
-            id="expense-from"
-            v-model="filters.date_from"
-            label="از تاریخ"
+        <div class="w-64">
+          <DateRangePicker
+            id="expense-range"
+            v-model:from="filters.date_from"
+            v-model:to="filters.date_to"
+            label="بازه تاریخ"
             size="sm"
-            :max="filters.date_to || todayIso"
-          />
-        </div>
-        <div class="w-40">
-          <DatePicker
-            id="expense-to"
-            v-model="filters.date_to"
-            label="تا تاریخ"
-            size="sm"
-            :min="filters.date_from || undefined"
             :max="todayIso"
           />
         </div>

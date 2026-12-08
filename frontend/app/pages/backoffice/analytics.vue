@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { BarChart3, Clock, RefreshCw, TrendingDown, TrendingUp } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
-import DatePicker from '~/components/ui/DatePicker.vue'
+import DateRangePicker from '~/components/ui/DateRangePicker.vue'
 import AdminStatsSkeleton from '~/components/skeletons/AdminStatsSkeleton.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { backofficeApi } from '~/api'
@@ -121,23 +121,13 @@ useHead({
             class="flex flex-wrap items-end gap-3"
             @submit.prevent="loadAnalytics"
           >
-            <div class="w-44">
-              <DatePicker
-                id="an-from"
-                v-model="dateFrom"
-                label="از تاریخ"
+            <div class="w-64">
+              <DateRangePicker
+                id="an-range"
+                v-model:from="dateFrom"
+                v-model:to="dateTo"
+                label="بازه تاریخ"
                 size="sm"
-                :max="dateTo || todayIso"
-                :clearable="false"
-              />
-            </div>
-            <div class="w-44">
-              <DatePicker
-                id="an-to"
-                v-model="dateTo"
-                label="تا تاریخ"
-                size="sm"
-                :min="dateFrom || undefined"
                 :max="todayIso"
                 :clearable="false"
               />

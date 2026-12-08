@@ -4,7 +4,7 @@ import type { NuxtError } from '#app'
 import { Compass, Sparkles } from 'lucide-vue-next'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
-import NotFoundScene from '~/components/NotFoundScene.vue'
+import ScribbleStorm404 from '~/components/ui/ScribbleStorm404.vue'
 import { usePersian } from '~/composables/usePersian'
 
 const props = defineProps<{ error: NuxtError }>()
@@ -12,13 +12,14 @@ const props = defineProps<{ error: NuxtError }>()
 const { toPersianDigits } = usePersian()
 
 const isNotFound = computed(() => props.error?.statusCode === 404)
-const errorPath = computed(() => {
-  const data = props.error?.data as { path?: string } | undefined
-  return data?.path ?? ''
-})
 const statusCode = computed(() => toPersianDigits(props.error?.statusCode ?? 500))
 
 const retry = () => {
+  clearError({ redirect: '/' })
+}
+
+const handleHome = (e: MouseEvent) => {
+  e.preventDefault()
   clearError({ redirect: '/' })
 }
 
@@ -31,7 +32,9 @@ useHead({
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-[#0B0B0B] text-white">
+  <ScribbleStorm404 v-if="isNotFound" home-href="/" height="100svh" @home="handleHome" />
+
+  <div v-else class="flex min-h-screen flex-col bg-[#0B0B0B] text-white">
     <header class="relative z-10">
       <div
         class="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8"
@@ -64,10 +67,7 @@ useHead({
     </header>
 
     <main class="flex-1">
-      <NotFoundScene v-if="isNotFound" :path="errorPath" />
-
       <section
-        v-else
         class="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center"
         aria-labelledby="error-heading"
       >

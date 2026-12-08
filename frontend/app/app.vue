@@ -35,8 +35,13 @@ const isGatewayRoute = computed(() => activePath.value.startsWith('/payment/gate
 const isBackofficeLogin = computed(
   () => activePath.value.replace(/\/+$/, '') === '/backoffice/login'
 )
+const isStorefrontNotFoundRoute = computed(() =>
+  Boolean((router.currentRoute.value.meta.storefrontNotFound ?? route.meta.storefrontNotFound) && !isBackofficeRoute.value)
+)
 const showsBackofficeShell = computed(() => isBackofficeRoute.value && !isBackofficeLogin.value)
-const showsStorefrontChrome = computed(() => !isBackofficeRoute.value && !isGatewayRoute.value)
+const showsStorefrontChrome = computed(
+  () => !isBackofficeRoute.value && !isGatewayRoute.value && !isStorefrontNotFoundRoute.value
+)
 
 const backofficeMeta = computed(() => {
   const meta = (router.currentRoute.value.meta.backoffice ?? route.meta.backoffice) as

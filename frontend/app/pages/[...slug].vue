@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { LayoutGrid } from 'lucide-vue-next'
-import NotFoundScene from '~/components/NotFoundScene.vue'
+import ScribbleStorm404 from '~/components/ui/ScribbleStorm404.vue'
+
+definePageMeta({
+  storefrontNotFound: true,
+})
 
 const route = useRoute()
 const isBackoffice = computed(() => route.path.startsWith('/backoffice'))
+
+const handleHome = (e: MouseEvent) => {
+  e.preventDefault()
+  navigateTo('/')
+}
 
 useHead({
   title: 'صفحه پیدا نشد | پیتزا پابلو',
@@ -35,5 +44,5 @@ useHead({
     </div>
   </main>
 
-  <NotFoundScene v-else :path="route.fullPath" />
+  <ScribbleStorm404 v-else home-href="/" height="100svh" @home="handleHome" />
 </template>

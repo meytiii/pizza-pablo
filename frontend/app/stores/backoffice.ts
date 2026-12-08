@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { backofficeApi, session } from '~/api'
 import type { StaffProfile } from '~/types'
 
+let hydratePromise: Promise<void> | null = null
+
 export const useBackofficeStore = defineStore('backoffice', {
   state: () => ({
     staff: null as StaffProfile | null,
@@ -21,21 +23,27 @@ export const useBackofficeStore = defineStore('backoffice', {
   actions: {
     async hydrateSession() {
       if (this.hydrated) return
-      try {
-        this.staff = await backofficeApi.auth.me()
-        this.csrfToken = session.read().csrfToken ?? session.csrfFromCookie()
-      } catch {
-        this.staff = null
-        this.csrfToken = null
-      } finally {
-        this.hydrated = true
-      }
+      if (hydratePromise) return hydratePromise
+      hydratePromise = (async () => {
+        try {
+          this.staff = await backofficeApi.auth.me()
+          this.csrfToken = session.read().csrfToken ?? session.csrfFromCookie()
+        } catch {
+          this.staff = null
+          this.csrfToken = null
+        } finally {
+          this.hydrated = true
+          hydratePromise = null
+        }
+      })()
+      return hydratePromise
     },
 
     async login(phone: string, password: string) {
       const res = await backofficeApi.auth.login({ phone, password })
       this.staff = res.user
       this.csrfToken = res.csrf_token
+      this.hydrated = true
       return res
     },
 

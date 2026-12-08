@@ -26,15 +26,21 @@ const authStore = useAuthStore()
 const backofficeStore = useBackofficeStore()
 const menuStore = useMenuStore()
 const route = useRoute()
+const router = useRouter()
 
-const isBackofficeRoute = computed(() => route.path.startsWith('/backoffice'))
-const isGatewayRoute = computed(() => route.path.startsWith('/payment/gateway'))
-const isBackofficeLogin = computed(() => route.path === '/backoffice/login')
+const activePath = computed(() => router.currentRoute.value.path || route.path)
+const isBackofficeRoute = computed(() => activePath.value.startsWith('/backoffice'))
+const isGatewayRoute = computed(() => activePath.value.startsWith('/payment/gateway'))
+const isBackofficeLogin = computed(
+  () => activePath.value.replace(/\/+$/, '') === '/backoffice/login'
+)
 const showsBackofficeShell = computed(() => isBackofficeRoute.value && !isBackofficeLogin.value)
 const showsStorefrontChrome = computed(() => !isBackofficeRoute.value && !isGatewayRoute.value)
 
 const backofficeMeta = computed(() => {
-  const meta = route.meta.backoffice as { title?: string; subtitle?: string } | undefined
+  const meta = (router.currentRoute.value.meta.backoffice ?? route.meta.backoffice) as
+    | { title?: string; subtitle?: string }
+    | undefined
   return {
     title: meta?.title ?? 'پنل مدیریت پیتزا پابلو',
     subtitle: meta?.subtitle,

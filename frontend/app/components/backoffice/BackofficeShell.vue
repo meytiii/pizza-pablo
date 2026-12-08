@@ -81,10 +81,21 @@ function isActiveNav(path: string): boolean {
   return route.path.startsWith(path)
 }
 
+function isProtectedBackofficePath(path: string): boolean {
+  return path.startsWith('/backoffice') && path.replace(/\/+$/, '') !== '/backoffice/login'
+}
+
+async function redirectToLoginIfNeeded() {
+  const currentPath = router.currentRoute.value.path
+  if (isProtectedBackofficePath(currentPath)) {
+    await router.replace('/backoffice/login')
+  }
+}
+
 async function handleLogout() {
   await backofficeStore.logout()
   toast.success('از پنل مدیریت خارج شدید')
-  await router.replace('/backoffice/login')
+  await redirectToLoginIfNeeded()
 }
 
 const passwordDialogRef = ref<HTMLDialogElement | null>(null)
@@ -137,9 +148,7 @@ watch(
   () => [backofficeStore.hydrated, backofficeStore.isAuthenticated],
   async ([hydrated, authenticated]) => {
     if (!hydrated || authenticated) return
-    if (route.path.startsWith('/backoffice') && route.path !== '/backoffice/login') {
-      await router.replace('/backoffice/login')
-    }
+    await redirectToLoginIfNeeded()
   }
 )
 
@@ -168,7 +177,7 @@ async function printNewOrderReceipt(orderId: number, dailyNumber?: number | null
 onMounted(async () => {
   await Promise.all([backofficeStore.hydrateSession(), cmsStore.fetchAll()])
   if (!backofficeStore.isAuthenticated) {
-    await router.replace('/backoffice/login')
+    await redirectToLoginIfNeeded()
     return
   }
   unsubscribeOrders = openOrderStream('/api/v1/backoffice/orders/live/stream/', {

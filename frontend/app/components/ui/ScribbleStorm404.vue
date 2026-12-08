@@ -37,6 +37,8 @@ import {
 const props = withDefaults(
   defineProps<{
     homeHref?: string
+    brandLabel?: string
+    logoSrc?: string
     title?: string
     message?: string
     linkLabel?: string
@@ -46,6 +48,8 @@ const props = withDefaults(
   }>(),
   {
     homeHref: '/',
+    brandLabel: DEFAULT_404_COPY.brand,
+    logoSrc: '/favicon.png',
     title: DEFAULT_404_COPY.title,
     message: DEFAULT_404_COPY.message,
     linkLabel: DEFAULT_404_COPY.link,
@@ -61,6 +65,7 @@ const emit = defineEmits<{
 
 const FONT_FAMILY = "'S4 Hand', 'Segoe Print', 'Comic Sans MS', cursive"
 const NOTE_FONT_FAMILY = "'S4 Hand', 'IRANYekan', 'IRANYekanX', sans-serif"
+const NOTE_FANTASY_FONT = "'S4 Fantasy', 'IRANYekan', 'IRANYekanX', sans-serif"
 const INK = '#252a37'
 const GRAPHITE = '#363c4c'
 const PEN = '#1f2337'
@@ -128,7 +133,7 @@ let mq: MediaQueryList | null = null
 const L = computed(() => {
   const [w, h] = size.value
   return w > 0 && h > 0
-    ? layout(w, h, { title: props.title, message: props.message, link: props.linkLabel })
+    ? layout(w, h, { brand: props.brandLabel, title: props.title, message: props.message, link: props.linkLabel })
     : null
 })
 
@@ -624,7 +629,8 @@ const draw = () => {
     const p = live.focus ? 1 : smooth(seg(t, t0, t1))
     css(k, 'clip-path', 'inset(-30% -4% -30% ' + ((1 - p) * 102).toFixed(1) + '%)')
   }
-  reveal('nt', STORY.note + 0.3, STORY.note + 0.8)
+  reveal('nb', STORY.note + 0.15, STORY.note + 0.55)
+  reveal('nt', STORY.note + 0.35, STORY.note + 0.8)
   reveal('nm', STORY.note + 0.7, STORY.note + 1.25)
   reveal('nl', STORY.note + 1.15, STORY.note + 1.5)
   set(
@@ -1312,6 +1318,42 @@ const sumLayout = (sm: { text: string; size: number }) => {
           backgroundBlendMode: 'multiply',
         }"
       >
+        <div
+          v-if="props.brandLabel || props.logoSrc"
+          :ref="reg('nb')"
+          class="flex items-center"
+          :style="{
+            gap: (L.note.w * 0.032).toFixed(1) + 'px',
+            marginBottom: (L.note.w * NOTE.brandGap).toFixed(1) + 'px',
+          }"
+        >
+          <img
+            v-if="props.logoSrc"
+            :src="props.logoSrc"
+            alt=""
+            aria-hidden="true"
+            draggable="false"
+            class="shrink-0 rounded-full object-contain select-none"
+            :style="{
+              width: (L.note.w * NOTE.logo).toFixed(1) + 'px',
+              height: (L.note.w * NOTE.logo).toFixed(1) + 'px',
+              filter: 'drop-shadow(0 1px 1px rgba(24,58,45,.16))',
+            }"
+            @error="hideBrokenAsset"
+          />
+          <span
+            v-if="props.brandLabel"
+            :style="{
+              fontFamily: NOTE_FANTASY_FONT,
+              fontSize: (L.note.w * NOTE.brand).toFixed(1) + 'px',
+              lineHeight: NOTE.brandLH,
+              fontWeight: 700,
+              color: '#183A2D',
+            }"
+          >
+            {{ props.brandLabel }}
+          </span>
+        </div>
         <h1
           :ref="reg('nt')"
           class="m-0"
@@ -1417,6 +1459,14 @@ const sumLayout = (sm: { text: string; size: number }) => {
 </template>
 
 <style>
+@font-face {
+  font-family: 'S4 Fantasy';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/Marhey-Bold.woff2') format('woff2');
+}
+
 @font-face {
   font-family: 'S4 Hand';
   font-style: normal;

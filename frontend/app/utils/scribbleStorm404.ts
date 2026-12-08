@@ -147,20 +147,25 @@ const PORT: Spot[] = [
 ]
 
 export const NOTE = {
-  pad: 0.085,
+  pad: 0.08,
   padX: 0.09,
   padB: 0.07,
-  title: 0.098,
+  logo: 0.135,
+  brand: 0.095,
+  brandLH: 1.35,
+  brandGap: 0.04,
+  title: 0.095,
   titleLH: 1.35,
-  msg: 0.058,
+  msg: 0.056,
   msgLH: 1.55,
-  link: 0.075,
+  link: 0.074,
   linkLH: 1.35,
-  gap1: 0.03,
-  gap2: 0.045,
+  gap1: 0.025,
+  gap2: 0.04,
 } as const
 
 export const DEFAULT_404_COPY = {
+  brand: 'پیتزا پابلو',
   title: 'صفحه پیدا نشد',
   message: 'دو بار حساب‌وکتاب کردیم؛ این صفحه جور درنمیاد.',
   link: 'منو ببر خونه',
@@ -182,10 +187,15 @@ export function wrapLines(text: string, size: number, width: number) {
   return lines
 }
 
-export function noteHeight(w: number, copy: { title: string; message: string; link: string }) {
+export function noteHeight(w: number, copy: { brand?: string; title: string; message: string; link: string }) {
   const inner = w * (1 - NOTE.padX * 2) - 2
+  const brandRow =
+    copy.brand === ''
+      ? 0
+      : Math.max(w * NOTE.logo, w * NOTE.brand * NOTE.brandLH) + w * NOTE.brandGap
   return (
     w * NOTE.pad +
+    brandRow +
     wrapLines(copy.title, w * NOTE.title, inner) * w * NOTE.title * NOTE.titleLH +
     w * NOTE.gap1 +
     wrapLines(copy.message, w * NOTE.msg, inner) * w * NOTE.msg * NOTE.msgLH +
@@ -199,7 +209,7 @@ export function noteHeight(w: number, copy: { title: string; message: string; li
 export function layout(
   W: number,
   H: number,
-  copy: { title: string; message: string; link: string } = DEFAULT_404_COPY,
+  copy: { brand?: string; title: string; message: string; link: string } = DEFAULT_404_COPY,
 ): Layout {
   const portrait = W / H < 0.9
   const cx = W / 2
@@ -286,11 +296,11 @@ export function layout(
       r: -2,
     }
   } else {
-    const nw = clamp(W * 0.21, 240, 330)
+    const nw = clamp(W * 0.215, 248, 336)
     const nh = noteHeight(nw, copy)
     note = {
       x: Math.min(cx + TW * 0.25 - nw / 2, W * 0.86 - nw),
-      y: Math.min(cy + DH / 2 + H * 0.03, H - nh - H * 0.03),
+      y: Math.min(cy + DH / 2 + H * 0.025, H - nh - H * 0.025),
       w: nw,
       h: nh,
       r: -3,

@@ -7,6 +7,7 @@ import {
   User,
   Bell,
   CheckCheck,
+  MessageCircleQuestion,
 } from 'lucide-vue-next'
 import { useCartStore } from '~/stores/cart'
 import { useUiStore } from '~/stores/ui'
@@ -286,6 +287,21 @@ onUnmounted(() => {
           />
           <span>{{ link.label }}</span>
         </a>
+
+        <button
+          type="button"
+          @click="uiStore.openFaq()"
+          aria-label="سوالات پرتکرار"
+          class="touch-target relative z-10 flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 text-xs xl:text-sm font-semibold text-white/80 hover:text-white hover:bg-white/10 transition-[color,background-color,transform] duration-200 ease-[var(--ease-out)] active:scale-[0.97] rounded-full cursor-pointer select-none whitespace-nowrap group"
+        >
+          <MessageCircleQuestion
+            :size="18"
+            :stroke-width="2"
+            aria-hidden="true"
+            class="shrink-0 opacity-80 transition-opacity duration-200 ease-[var(--ease-out)] group-hover:opacity-100"
+          />
+          <span class="hidden xl:inline">سوالات پرتکرار</span>
+        </button>
       </nav>
 
       <div class="flex items-center gap-1.5 xl:gap-2 shrink-0">

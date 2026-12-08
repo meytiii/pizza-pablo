@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { X, Phone, MapPin, Clock, User, LogOut, Bell } from 'lucide-vue-next'
+import { X, Phone, MapPin, Clock, User, LogOut, Bell, MessageCircleQuestion } from 'lucide-vue-next'
 import { useUiStore } from '~/stores/ui'
 import { useCmsStore } from '~/stores/cms'
 import { useAuthStore } from '~/stores/auth'
@@ -45,6 +45,11 @@ const navigateToSection = (href: string) => {
 const handleLogout = async () => {
   await authStore.logout()
   uiStore.closeMobileMenu()
+}
+
+const openFaq = () => {
+  uiStore.closeMobileMenu()
+  uiStore.openFaq()
 }
 </script>
 
@@ -149,6 +154,16 @@ const handleLogout = async () => {
             >
               {{ item.label }}
             </a>
+          </li>
+          <li class="enter-rise" :style="{ '--i': links.length + 1 }">
+            <button
+              type="button"
+              @click="openFaq"
+              class="flex w-full items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-soft)] hover:text-[var(--color-brand-red)]"
+            >
+              <MessageCircleQuestion :size="16" aria-hidden="true" />
+              <span>سوالات پرتکرار</span>
+            </button>
           </li>
           <li v-if="isSuperuser">
             <a

@@ -18,6 +18,7 @@ const MobileDrawer = defineAsyncComponent(() => import('~/components/MobileDrawe
 const SearchModal = defineAsyncComponent(() => import('~/components/SearchModal.vue'))
 const ProductDetailModal = defineAsyncComponent(() => import('~/components/ProductDetailModal.vue'))
 const AuthModal = defineAsyncComponent(() => import('~/components/AuthModal.vue'))
+const FaqDrawer = defineAsyncComponent(() => import('~/components/FaqDrawer.vue'))
 const AuroraBackground = defineAsyncComponent(() => import('~/components/ui/AuroraBackground.vue'))
 
 const cartStore = useCartStore()
@@ -120,6 +121,7 @@ onUnmounted(() => {
       <SearchModal />
       <ProductDetailModal />
       <AuthModal />
+      <FaqDrawer />
     </template>
 
     <ReceiptToast />

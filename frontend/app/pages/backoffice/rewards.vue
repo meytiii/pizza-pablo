@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Edit3, Gift, Plus, Send, Trash2, Users } from 'lucide-vue-next'
+import { Edit3, Gift, Plus, Send, Users } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import HoldToConfirmButton from '~/components/ui/HoldToConfirmButton.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/api'
@@ -483,14 +484,11 @@ useHead({
                 >
                   <Edit3 class="h-4 w-4" aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  @click="deleteTemplate(tpl)"
-                  aria-label="حذف قالب"
-                  class="touch-target flex h-9 w-9 items-center justify-center rounded-full border border-[#C81E1E]/25 bg-[#FEF2F2] text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white"
-                >
-                  <Trash2 class="h-4 w-4" aria-hidden="true" />
-                </button>
+                <HoldToConfirmButton
+                  size="icon"
+                  aria-label="حذف قالب (نگه دار)"
+                  @confirm="deleteTemplate(tpl)"
+                />
               </div>
             </div>
           </article>

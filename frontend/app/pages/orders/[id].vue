@@ -15,6 +15,7 @@ import {
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import OrderDetailSkeleton from '~/components/skeletons/OrderDetailSkeleton.vue'
+import HoldToConfirmButton from '~/components/ui/HoldToConfirmButton.vue'
 import { storefrontApi, openOrderStream } from '~/api'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
@@ -433,14 +434,14 @@ useHead(() => ({
               >
                 انصراف
               </button>
-              <button
-                type="button"
-                :disabled="requestingCancel"
-                class="touch-target rounded-full bg-[#C81E1E] px-5 py-1.5 font-bold text-white hover:opacity-90 disabled:opacity-60"
-                @click="handleRequestCancellation"
-              >
-                {{ requestingCancel ? 'در حال ارسال...' : 'ارسال درخواست لغو' }}
-              </button>
+              <HoldToConfirmButton
+                tone="solid"
+                size="md"
+                label="ارسال درخواست لغو (نگه دار)"
+                busy-label="در حال ارسال..."
+                :loading="requestingCancel"
+                @confirm="handleRequestCancellation"
+              />
             </div>
           </div>
 

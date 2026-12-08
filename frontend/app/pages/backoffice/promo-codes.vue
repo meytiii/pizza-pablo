@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { Pencil, Plus, Search, Tag, Trash2 } from 'lucide-vue-next'
+import { Pencil, Plus, Search, Tag } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import HoldToConfirmButton from '~/components/ui/HoldToConfirmButton.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/api'
@@ -35,18 +36,12 @@ const discountTypeOptions: Array<{ value: PromoDiscountType; label: string }> = 
 ]
 
 const promoDialogRef = ref<HTMLDialogElement | null>(null)
-const deleteDialogRef = ref<HTMLDialogElement | null>(null)
 const editingPromoId = ref<number | null>(null)
-const promoToDelete = ref<PromoCodeAdmin | null>(null)
 const saving = ref(false)
-const deleting = ref(false)
+const deletingId = ref<number | null>(null)
 
 useDialogLightDismiss(promoDialogRef, () => {
   void closePromoDialog()
-})
-
-useDialogLightDismiss(deleteDialogRef, () => {
-  void closeDeleteDialog()
 })
 
 const promoForm = reactive({
@@ -187,27 +182,16 @@ async function togglePromoActive(promo: PromoCodeAdmin) {
   }
 }
 
-function openDeleteDialog(promo: PromoCodeAdmin) {
-  promoToDelete.value = promo
-  deleteDialogRef.value?.showModal()
-}
-
-async function closeDeleteDialog() {
-  await closeDialogSmoothly(deleteDialogRef.value)
-  promoToDelete.value = null
-}
-
-async function confirmDeletePromo() {
-  if (!promoToDelete.value) return
-  deleting.value = true
+async function deletePromo(promo: PromoCodeAdmin) {
+  deletingId.value = promo.id
   try {
-    await backofficeApi.promoCodes.deletePromoCode(promoToDelete.value.id)
+    await backofficeApi.promoCodes.deletePromoCode(promo.id)
     toast.success('کد تخفیف حذف شد')
-    await Promise.all([closeDeleteDialog(), loadPromoCodes()])
+    await loadPromoCodes()
   } catch (err) {
     toast.error(err instanceof Error ? err.message : 'خطا در حذف کد تخفیف')
   } finally {
-    deleting.value = false
+    deletingId.value = null
   }
 }
 
@@ -370,14 +354,10 @@ useHead({
                         <Pencil class="h-3.5 w-3.5" />
                         <span>ویرایش</span>
                       </button>
-                      <button
-                        type="button"
-                        class="touch-target inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white"
-                        @click="openDeleteDialog(promo)"
-                      >
-                        <Trash2 class="h-3.5 w-3.5" />
-                        <span>حذف</span>
-                      </button>
+                      <HoldToConfirmButton
+                        :loading="deletingId === promo.id"
+                        @confirm="deletePromo(promo)"
+                      />
                     </div>
                   </td>
                 </tr>
@@ -554,38 +534,6 @@ useHead({
       </div>
     </dialog>
 
-    <dialog
-      ref="deleteDialogRef"
-      closedby="any"
-      aria-labelledby="delete-promo-title"
-      class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
-    >
-      <div class="p-6 sm:p-7">
-        <h2 id="delete-promo-title" class="text-lg font-extrabold">
-          حذف کد تخفیف
-        </h2>
-        <p class="mt-2 text-xs leading-6 text-[#525252]">
-          آیا از حذف کد تخفیف <bdi dir="ltr" class="font-mono font-bold">{{ promoToDelete?.code }}</bdi> مطمئن هستید؟
-        </p>
-        <div class="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            class="touch-target rounded-full border border-[#E5E5E5] bg-white px-5 py-2 text-xs font-semibold"
-            @click="closeDeleteDialog"
-          >
-            انصراف
-          </button>
-          <button
-            type="button"
-            :disabled="deleting"
-            class="touch-target rounded-full bg-[#C81E1E] px-6 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
-            @click="confirmDeletePromo"
-          >
-            {{ deleting ? 'در حال حذف...' : 'تأیید حذف' }}
-          </button>
-        </div>
-      </div>
-    </dialog>
   </div>
 </template>
 

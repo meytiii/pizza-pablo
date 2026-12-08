@@ -10,11 +10,11 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
-  Trash2,
   User,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import HoldToConfirmButton from '~/components/ui/HoldToConfirmButton.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import { backofficeApi } from '~/api'
@@ -699,16 +699,17 @@ useHead({
                       · انقضا: {{ formatDateTime(rw.valid_until) }}
                     </p>
                   </div>
-                  <button
+                  <HoldToConfirmButton
                     v-if="rw.is_active && canManage"
-                    type="button"
-                    :disabled="revokingRewardId === rw.id"
-                    @click="handleRevokeReward(rw.id)"
-                    class="touch-target inline-flex items-center gap-1 rounded-full border border-[#C81E1E]/25 bg-white px-3 py-1.5 font-bold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white"
+                    :loading="revokingRewardId === rw.id"
+                    label="لغو (نگه دار)"
+                    busy-label="در حال لغو..."
+                    @confirm="handleRevokeReward(rw.id)"
                   >
-                    <Ban class="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>لغو</span>
-                  </button>
+                    <template #icon>
+                      <Ban :size="14" aria-hidden="true" class="shrink-0" />
+                    </template>
+                  </HoldToConfirmButton>
                 </li>
               </ul>
             </div>
@@ -746,14 +747,11 @@ useHead({
                       <span v-if="note.author_phone" dir="ltr">({{ toPersianDigits(note.author_phone) }})</span>
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    class="touch-target rounded-lg p-1.5 text-[#C81E1E] hover:bg-[#FEF2F2]"
+                  <HoldToConfirmButton
+                    size="icon"
                     aria-label="حذف یادداشت"
-                    @click="removeNote(note.id)"
-                  >
-                    <Trash2 class="h-3.5 w-3.5" />
-                  </button>
+                    @confirm="removeNote(note.id)"
+                  />
                 </li>
               </ul>
             </div>

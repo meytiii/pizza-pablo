@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Download, Filter, Plus, Receipt, ShieldCheck, Trash2 } from 'lucide-vue-next'
+import { Download, Filter, Plus, Receipt, ShieldCheck } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { downloadCsvFile } from '~/composables/useCsvDownload'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
+import HoldToConfirmButton from '~/components/ui/HoldToConfirmButton.vue'
 import DatePicker from '~/components/ui/DatePicker.vue'
 import DateRangePicker from '~/components/ui/DateRangePicker.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
@@ -52,11 +53,9 @@ const categoryOptions = [
 const formCategoryOptions = categoryOptions.filter(option => option.value !== '')
 
 const expenseDialogRef = ref<HTMLDialogElement | null>(null)
-const deleteDialogRef = ref<HTMLDialogElement | null>(null)
 const editingExpenseId = ref<number | null>(null)
 const saving = ref(false)
-const deleting = ref(false)
-const expenseToDelete = ref<ExpenseAdmin | null>(null)
+const deletingId = ref<number | null>(null)
 
 const expenseForm = ref({
   title: '',
@@ -68,9 +67,6 @@ const expenseForm = ref({
 
 useDialogLightDismiss(expenseDialogRef, () => {
   void closeExpenseDialog()
-})
-useDialogLightDismiss(deleteDialogRef, () => {
-  void closeDeleteDialog()
 })
 
 const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / filters.value.limit)))
@@ -184,27 +180,16 @@ async function saveExpense() {
   }
 }
 
-function openDeleteDialog(expense: ExpenseAdmin) {
-  expenseToDelete.value = expense
-  deleteDialogRef.value?.showModal()
-}
-
-async function closeDeleteDialog() {
-  await closeDialogSmoothly(deleteDialogRef.value)
-}
-
-async function confirmDeleteExpense() {
-  if (!expenseToDelete.value) return
-  deleting.value = true
+async function deleteExpense(expense: ExpenseAdmin) {
+  deletingId.value = expense.id
   try {
-    await backofficeApi.expenses.delete(expenseToDelete.value.id)
+    await backofficeApi.expenses.delete(expense.id)
     toast.success('هزینه حذف شد')
-    expenseToDelete.value = null
-    await Promise.all([closeDeleteDialog(), loadExpenses()])
+    await loadExpenses()
   } catch (err) {
     toast.error(err instanceof Error ? err.message : 'حذف هزینه ناموفق بود')
   } finally {
-    deleting.value = false
+    deletingId.value = null
   }
 }
 
@@ -399,14 +384,10 @@ useHead({
                     >
                       ویرایش
                     </button>
-                    <button
-                      type="button"
-                      class="touch-target inline-flex items-center gap-1 rounded-full border border-[#E5E5E5] px-3 py-1.5 text-xs font-bold text-[#C81E1E] transition-colors hover:border-[#C81E1E]"
-                      @click="openDeleteDialog(expense)"
-                    >
-                      <Trash2 class="h-3.5 w-3.5" />
-                      <span>حذف</span>
-                    </button>
+                    <HoldToConfirmButton
+                      :loading="deletingId === expense.id"
+                      @confirm="deleteExpense(expense)"
+                    />
                   </div>
                 </td>
               </tr>
@@ -531,38 +512,6 @@ useHead({
         </div>
       </dialog>
 
-      <dialog
-        ref="deleteDialogRef"
-        closedby="any"
-        aria-labelledby="delete-expense-title"
-        class="modal-top-layer m-auto w-full max-w-md rounded-3xl border border-[#E5E5E5] bg-white p-0 text-[#141414] shadow-[var(--shadow-lg)]"
-      >
-        <div class="p-6 sm:p-7">
-          <h2 id="delete-expense-title" class="text-lg font-extrabold">حذف هزینه</h2>
-          <p class="mt-2 text-xs leading-6 text-[#525252]">
-            آیا از حذف هزینه
-            <bdi class="font-bold">{{ expenseToDelete?.title }}</bdi>
-            مطمئن هستید؟ این رکورد از گزارش‌های مالی حذف می‌شود.
-          </p>
-          <div class="mt-5 flex justify-end gap-2">
-            <button
-              type="button"
-              class="touch-target rounded-full border border-[#E5E5E5] bg-white px-5 py-2 text-xs font-semibold"
-              @click="closeDeleteDialog"
-            >
-              انصراف
-            </button>
-            <button
-              type="button"
-              :disabled="deleting"
-              class="touch-target rounded-full bg-[#C81E1E] px-6 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
-              @click="confirmDeleteExpense"
-            >
-              {{ deleting ? 'در حال حذف...' : 'تأیید حذف' }}
-            </button>
-          </div>
-        </div>
-      </dialog>
     </template>
   </div>
 </template>

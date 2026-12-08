@@ -15,7 +15,6 @@ import {
   Receipt,
   ShieldCheck,
   Sparkles,
-  Trash2,
   User,
 } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
@@ -822,14 +821,7 @@ useHead({
                   <Pencil class="h-3.5 w-3.5" />
                   <span>ویرایش</span>
                 </button>
-                <button
-                  type="button"
-                  class="touch-target inline-flex items-center gap-1.5 rounded-full border border-[#C81E1E]/20 bg-[#FEF2F2] px-3.5 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white"
-                  @click="handleDeleteAddress(addr)"
-                >
-                  <Trash2 class="h-3.5 w-3.5" />
-                  <span>حذف</span>
-                </button>
+                <HoldToConfirmButton @confirm="handleDeleteAddress(addr)" />
               </div>
             </article>
           </div>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ImagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
+import { ImagePlus, Pencil, Plus, Search } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
+import HoldToConfirmButton from '~/components/ui/HoldToConfirmButton.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/api'
 import { useMenuStore } from '~/stores/menu'
@@ -668,14 +669,7 @@ useHead({
                           <Pencil class="h-3.5 w-3.5" />
                           <span>ویرایش</span>
                         </button>
-                        <button
-                          type="button"
-                          class="touch-target inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] px-3 py-1.5 text-xs font-semibold text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white"
-                          @click="deleteProduct(prod)"
-                        >
-                          <Trash2 class="h-3.5 w-3.5" />
-                          <span>حذف</span>
-                        </button>
+                        <HoldToConfirmButton @confirm="deleteProduct(prod)" />
                       </div>
                     </td>
                   </tr>
@@ -737,13 +731,7 @@ useHead({
                         >
                           ویرایش
                         </button>
-                        <button
-                          type="button"
-                          class="touch-target rounded-full bg-[#FEF2F2] px-3 py-1.5 text-xs font-semibold text-[#C81E1E]"
-                          @click="deleteCategory(cat)"
-                        >
-                          حذف
-                        </button>
+                        <HoldToConfirmButton @confirm="deleteCategory(cat)" />
                       </div>
                     </td>
                   </tr>
@@ -802,13 +790,7 @@ useHead({
                         >
                           ویرایش
                         </button>
-                        <button
-                          type="button"
-                          class="touch-target rounded-full bg-[#FEF2F2] px-3 py-1.5 text-xs font-semibold text-[#C81E1E]"
-                          @click="deleteAddon(addon)"
-                        >
-                          حذف
-                        </button>
+                        <HoldToConfirmButton @confirm="deleteAddon(addon)" />
                       </div>
                     </td>
                   </tr>

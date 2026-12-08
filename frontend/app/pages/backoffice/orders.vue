@@ -6,6 +6,7 @@ import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminTableSkeleton from '~/components/skeletons/AdminTableSkeleton.vue'
 import GooeyLoader from '~/components/ui/GooeyLoader.vue'
 import DepotOrderButton from '~/components/ui/DepotOrderButton.vue'
+import HoldToConfirmButton from '~/components/ui/HoldToConfirmButton.vue'
 import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import { backofficeApi } from '~/api'
@@ -656,14 +657,13 @@ useHead({
                 placeholder="دلیل رد درخواست لغو..."
                 class="flex-1 rounded-xl border border-[#E5E5E5] bg-white px-3 py-2 text-xs text-[#141414]"
               />
-              <button
-                type="button"
-                :disabled="actionBusy"
-                class="touch-target rounded-full bg-[#C81E1E] px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
-                @click="handleRejectCancellation"
-              >
-                رد درخواست لغو
-              </button>
+              <HoldToConfirmButton
+                tone="solid"
+                label="رد درخواست لغو (نگه دار)"
+                busy-label="در حال رد..."
+                :loading="actionBusy"
+                @confirm="handleRejectCancellation"
+              />
             </div>
           </div>
 
@@ -806,14 +806,12 @@ useHead({
                 placeholder="دلیل لغو سفارش..."
                 class="flex-1 rounded-xl border border-[#E5E5E5] bg-[#F3F1ED] px-3 py-2 text-xs"
               />
-              <button
-                type="button"
-                :disabled="actionBusy"
-                class="touch-target rounded-full bg-[#FEF2F2] px-4 py-2 text-xs font-bold text-[#C81E1E]"
-                @click="handleCancelOrder"
-              >
-                لغو سفارش
-              </button>
+              <HoldToConfirmButton
+                label="لغو سفارش (نگه دار)"
+                busy-label="در حال لغو..."
+                :loading="actionBusy"
+                @confirm="handleCancelOrder"
+              />
             </div>
           </div>
         </div>

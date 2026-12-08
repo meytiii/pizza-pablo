@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { ImagePlus, Plus, Trash2 } from 'lucide-vue-next'
+import { ImagePlus, Plus } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import AdminFormSkeleton from '~/components/skeletons/AdminFormSkeleton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
+import HoldToConfirmButton from '~/components/ui/HoldToConfirmButton.vue'
 import { backofficeApi } from '~/api'
 import { useCmsStore } from '~/stores/cms'
 import type {
@@ -692,14 +693,11 @@ useHead({
                   >
                     ذخیره
                   </button>
-                  <button
-                    type="button"
-                    class="touch-target rounded-full bg-[#FEF2F2] p-2 text-[#C81E1E]"
+                  <HoldToConfirmButton
+                    size="icon"
                     aria-label="حذف فایل رسانه"
-                    @click="deleteMediaAsset(asset.id)"
-                  >
-                    <Trash2 class="h-4 w-4" />
-                  </button>
+                    @confirm="deleteMediaAsset(asset.id)"
+                  />
                 </div>
               </div>
             </article>

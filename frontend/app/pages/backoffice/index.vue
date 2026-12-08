@@ -15,6 +15,7 @@ import { toast } from 'vue-sonner'
 import { closeDialogSmoothly, useDialogLightDismiss } from '~/composables/useDialogControl'
 import AdminCardSkeleton from '~/components/skeletons/AdminCardSkeleton.vue'
 import OrderReceiptPrint from '~/components/backoffice/OrderReceiptPrint.vue'
+import HoldToConfirmButton from '~/components/ui/HoldToConfirmButton.vue'
 import { backofficeApi, openOrderStream } from '~/api'
 import {
   DELIVERY_TYPE_LABELS,
@@ -599,13 +600,14 @@ useHead({
             >
               انصراف
             </button>
-            <button
-              type="submit"
-              :disabled="canceling"
-              class="touch-target rounded-full bg-[#C81E1E] px-6 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
-            >
-              {{ canceling ? 'در حال لغو...' : 'تأیید لغو سفارش' }}
-            </button>
+            <HoldToConfirmButton
+              tone="solid"
+              size="md"
+              label="لغو سفارش (نگه دار)"
+              busy-label="در حال لغو..."
+              :loading="canceling"
+              @confirm="confirmCancelOrder"
+            />
           </div>
         </form>
       </div>

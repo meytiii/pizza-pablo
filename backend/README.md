@@ -6,6 +6,11 @@ How to use it: if you are new to the project, read section 1 in order. If you wa
 
 Versioning: this document describes the state after Phase 9 (JWT + Backoffice Session).
 
+## Project documentation
+
+- [docs/EXECUTION_GUIDE.md](docs/EXECUTION_GUIDE.md) — practical Persian guide for local execution, testing, production deployment, day-2 operations and troubleshooting.
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — production runbook (Gunicorn, Celery, Nginx, TLS, backup).
+
 ## Table of Contents
 
 - Project overview

@@ -224,7 +224,9 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="productaddon",
             constraint=models.CheckConstraint(
-                check=models.Q(("min_quantity__lte", models.F("max_quantity"))),
+                condition=models.Q(
+                    ("min_quantity__lte", models.F("max_quantity"))
+                ),
                 name="product_addon_min_lte_max",
             ),
         ),

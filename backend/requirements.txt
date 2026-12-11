@@ -1,6 +1,6 @@
-# Django 5.x only. Django 6 removes CheckConstraint(check=...), which the
-# catalog migrations still use for Django 5.0 compatibility.
-Django>=5.0,<6.0
+# Django 5.2 LTS only. Django 6 removes CheckConstraint(check=...); the
+# project uses the 5.1+ ``condition=`` spelling everywhere.
+Django>=5.2,<6.0
 djangorestframework>=3.15,<3.16
 drf-spectacular>=0.27,<0.28
 django-cors-headers>=4.3,<5.0

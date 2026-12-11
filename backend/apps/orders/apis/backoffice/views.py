@@ -7,7 +7,7 @@ from django.utils.dateparse import parse_date
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
-from rest_framework.pagination import LimitOffsetPagination
+from common.pagination import DefaultLimitOffsetPagination
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -18,6 +18,7 @@ from apps.orders.models import CashShift, Expense, Order
 from apps.orders.sse import POS_CHANNEL, make_sse_response
 from common.audit import get_client_ip
 from common.exceptions import ValidationError
+from common.idempotency import IdempotencyGuard
 from common.openapi import pagination_parameters
 from common.renderers import ServerSentEventsRenderer
 from common.permissions import (
@@ -175,7 +176,7 @@ class OrderListView(BackofficeAPIView):
             ),
             is_printed=_parse_bool(request.query_params.get("is_printed")),
         )
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             OrderListBackofficeSerializer(page, many=True).data
@@ -204,27 +205,41 @@ class PosOrderCreateView(BackofficeAPIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        order = services.create_pos_order(
-            staff=request.user,
-            delivery_type=data["delivery_type"],
-            payment_method=data["payment_method"],
-            items=list(data["items"]),
-            customer_phone=data.get("customer_phone") or None,
-            guest_name=data.get("guest_name", ""),
-            guest_phone=data.get("guest_phone", ""),
-            delivery_address_text=data.get("delivery_address_text", ""),
-            address_id=data.get("address_id"),
-            is_out_of_zone=data.get("is_out_of_zone", False),
-            notes_to_kitchen=data.get("notes_to_kitchen", ""),
-            promo_code=data.get("promo_code"),
-            customer_reward_id=data.get("customer_reward_id"),
-            ip_address=get_client_ip(request._request),
+        guard = IdempotencyGuard.begin(
+            request, endpoint="backoffice.orders.pos.create"
         )
-        order = selectors.get_order_backoffice(order.pk)
-        return Response(
-            OrderDetailBackofficeSerializer(order).data,
-            status=status.HTTP_201_CREATED,
-        )
+        if guard is not None and guard.cached_body is not None:
+            return Response(
+                guard.cached_body, status=status.HTTP_201_CREATED
+            )
+
+        try:
+            order = services.create_pos_order(
+                staff=request.user,
+                delivery_type=data["delivery_type"],
+                payment_method=data["payment_method"],
+                items=list(data["items"]),
+                customer_phone=data.get("customer_phone") or None,
+                guest_name=data.get("guest_name", ""),
+                guest_phone=data.get("guest_phone", ""),
+                delivery_address_text=data.get("delivery_address_text", ""),
+                address_id=data.get("address_id"),
+                is_out_of_zone=data.get("is_out_of_zone", False),
+                notes_to_kitchen=data.get("notes_to_kitchen", ""),
+                promo_code=data.get("promo_code"),
+                customer_reward_id=data.get("customer_reward_id"),
+                ip_address=get_client_ip(request._request),
+            )
+            order = selectors.get_order_backoffice(order.pk)
+            body = OrderDetailBackofficeSerializer(order).data
+        except Exception:
+            if guard is not None:
+                guard.release()
+            raise
+
+        if guard is not None:
+            guard.store(body)
+        return Response(body, status=status.HTTP_201_CREATED)
 
 
 class OrderDetailView(BackofficeAPIView):
@@ -492,7 +507,7 @@ class LiveOrdersStreamView(BackofficeAPIView):
         },
     )
     def get(self, request: Request) -> Any:
-        return make_sse_response([POS_CHANNEL])
+        return make_sse_response([POS_CHANNEL], f"staff:{request.user.pk}")
 
 
 # ---------------------------------------------------------------------------
@@ -532,7 +547,7 @@ class PromoCodeListCreateView(BackofficeAPIView):
             search=request.query_params.get("search"),
             is_active=_parse_bool(active_param),
         )
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             PromoCodeSerializer(page, many=True).data
@@ -769,7 +784,7 @@ class ExpenseListCreateView(BackofficeAPIView):
         )
         total_filtered_amount = selectors.get_expense_total_amount(qs)
 
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         payload = paginator.get_paginated_response(
             ExpenseSerializer(page, many=True).data
@@ -1107,7 +1122,7 @@ class ShiftListView(BackofficeAPIView):
             date_from=request.query_params.get("date_from"),
             date_to=request.query_params.get("date_to"),
         )
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             ShiftSerializer(page, many=True).data

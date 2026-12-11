@@ -3,7 +3,7 @@ from __future__ import annotations
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
-from rest_framework.pagination import LimitOffsetPagination
+from common.pagination import DefaultLimitOffsetPagination
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -50,7 +50,7 @@ class RewardTemplateListCreateView(BackofficeAPIView):
         qs = selectors.list_reward_templates(
             is_active=is_active, search=search
         )
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             RewardTemplateSerializer(page, many=True).data

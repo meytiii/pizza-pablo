@@ -99,7 +99,12 @@ def staff_user(db):
     from apps.accounts.models import Customer
 
     return Customer.objects.create_user(
-        phone="09121111111", password="testpass123", is_staff=True
+        phone="09121111111",
+        password="testpass123",
+        is_staff=True,
+        # Field default is KITCHEN (least privilege); staff management tests
+        # need an explicit manager.
+        staff_role=Customer.StaffRole.MANAGER,
     )
 
 

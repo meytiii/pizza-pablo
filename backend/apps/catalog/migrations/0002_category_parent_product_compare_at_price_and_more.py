@@ -54,14 +54,16 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="category",
             constraint=models.CheckConstraint(
-                check=models.Q(("pk", models.F("parent_id")), _negated=True),
+                condition=models.Q(
+                    ("pk", models.F("parent_id")), _negated=True
+                ),
                 name="category_parent_not_self",
             ),
         ),
         migrations.AddConstraint(
             model_name="product",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     ("compare_at_price__isnull", True),
                     ("compare_at_price__gt", models.F("price")),
                     _connector="OR",

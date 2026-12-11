@@ -8,6 +8,7 @@ import urllib.request
 from django.conf import settings
 
 from common.exceptions import BusinessException
+from common.utils import mask_phone
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +83,7 @@ def send_sms(*, phone: str, message: str) -> bool:
             logger.warning(
                 "SMS_IR credentials are missing; SMS delivery sandboxed. "
                 "phone=%s message_length=%s",
-                phone,
+                mask_phone(phone),
                 len(message),
             )
             return True
@@ -121,7 +122,7 @@ def send_sms(*, phone: str, message: str) -> bool:
         logger.error(
             "sms.ir returned HTTP %s for phone=%s: %s",
             exc.code,
-            phone,
+            mask_phone(phone),
             body,
         )
         # 429 and 5xx are transient; other 4xx mean the payload is invalid.
@@ -132,10 +133,15 @@ def send_sms(*, phone: str, message: str) -> bool:
         return False
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         logger.warning(
-            "sms.ir network failure for phone=%s: %s", phone, exc
+            "sms.ir network failure for phone=%s: %s",
+            mask_phone(phone),
+            exc,
         )
         raise SmsTransientError("sms.ir network failure") from exc
     except ValueError as exc:
         # Non-JSON body: provider/proxy misbehaviour is worth another attempt.
-        logger.error("sms.ir returned a non-JSON response for phone=%s", phone)
+        logger.error(
+            "sms.ir returned a non-JSON response for phone=%s",
+            mask_phone(phone),
+        )
         raise SmsTransientError("sms.ir invalid response") from exc

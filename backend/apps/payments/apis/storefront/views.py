@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from typing import Any
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.http import HttpResponseRedirect
 from drf_spectacular.types import OpenApiTypes
@@ -140,11 +143,17 @@ class ZarinpalCallbackView(StorefrontAPIView):
         except Exception:
             # Always redirect when a frontend exists; it shows the failure.
             if frontend:
-                redirect_url = f"{frontend}?status=failed&authority={authority}"
+                params: dict[str, Any] = {
+                    "status": "failed",
+                    "authority": authority,
+                }
                 order_id = _payment_order_id(authority)
                 if order_id is not None:
-                    redirect_url += f"&order_id={order_id}"
-                return HttpResponseRedirect(redirect_url)
+                    params["order_id"] = order_id
+                separator = "&" if "?" in frontend else "?"
+                return HttpResponseRedirect(
+                    f"{frontend}{separator}{urlencode(params)}"
+                )
             # No frontend to redirect to: use the standard error envelope.
             raise PaymentFailedError() from None
 
@@ -152,9 +161,14 @@ class ZarinpalCallbackView(StorefrontAPIView):
             return Response(PaymentPublicSerializer(payment).data)
 
         if frontend:
+            params = {
+                "status": "success",
+                "authority": payment.authority,
+                "order_id": payment.order_id,
+            }
+            separator = "&" if "?" in frontend else "?"
             return HttpResponseRedirect(
-                f"{frontend}?status=success&authority={payment.authority}"
-                f"&order_id={payment.order_id}"
+                f"{frontend}{separator}{urlencode(params)}"
             )
         return Response(PaymentPublicSerializer(payment).data)
 

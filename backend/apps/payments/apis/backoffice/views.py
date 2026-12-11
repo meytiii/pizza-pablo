@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from drf_spectacular.utils import extend_schema
-from rest_framework.pagination import LimitOffsetPagination
+from common.pagination import DefaultLimitOffsetPagination
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -35,7 +35,7 @@ class OrderPaymentListView(BackofficeAPIView):
     )
     def get(self, request: Request, order_id: int) -> Response:
         qs = list_order_payments_backoffice(order_id)
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             PaymentBackofficeSerializer(page, many=True).data

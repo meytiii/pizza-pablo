@@ -18,6 +18,7 @@ from common.audit import record_audit_log
 from common.cache import make_cache_key
 from common.exceptions import NotFoundError, PermissionDeniedError, ValidationError
 from common.sms import ensure_sms_configured
+from common.utils import mask_phone
 
 from . import otp as otp_service
 from .constants import CUSTOMER_EDITABLE_FIELDS
@@ -86,7 +87,7 @@ def _dispatch_otp(*, phone: str) -> tuple[str, int]:
 
     send_otp_sms.delay(normalized, code)
 
-    logger.info("OTP dispatched for %s", normalized)
+    logger.info("OTP dispatched for %s", mask_phone(normalized))
     return code, ttl
 
 

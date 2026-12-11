@@ -72,12 +72,14 @@ class Customer(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     is_blocked = models.BooleanField(default=False)
-    #: Backoffice role. Only meaningful when ``is_staff`` is true; manager is
-    #: the safe default so pre-existing staff rows keep full access.
+    #: Backoffice role. Only meaningful when ``is_staff`` is true. Kitchen is
+    #: the fail-closed default: a row created without an explicit role never
+    #: gets manager privileges by accident. Staff creation services always set
+    #: the requested role explicitly.
     staff_role = models.CharField(
         max_length=16,
         choices=StaffRole.choices,
-        default=StaffRole.MANAGER,
+        default=StaffRole.KITCHEN,
         db_index=True,
     )
     date_joined = models.DateTimeField(auto_now_add=True)
@@ -102,7 +104,7 @@ class Customer(AbstractBaseUser, PermissionsMixin):
         """A superuser is always treated as a manager, whatever the field says."""
         if self.is_superuser:
             return self.StaffRole.MANAGER
-        return self.staff_role or self.StaffRole.MANAGER
+        return self.staff_role or self.StaffRole.KITCHEN
 
 
 class CustomerAddress(BaseModel):

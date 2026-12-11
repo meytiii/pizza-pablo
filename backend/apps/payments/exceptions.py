@@ -25,6 +25,17 @@ class PaymentNotVerifiableError(PaymentError):
     status_code = 409
 
 
+class PaymentPendingError(PaymentError):
+    """The gateway has not seen a completed payment yet (still pending)."""
+
+    default_code = "PAYMENT_PENDING"
+    default_message = (
+        "پرداخت هنوز تکمیل نشده است. اگر مبلغ کسر شده، لطفاً چند دقیقه بعد "
+        "دوباره بررسی کنید."
+    )
+    status_code = 409
+
+
 class PaymentFailedError(PaymentError):
     """A callback that could not be verified and has no frontend to redirect to."""
 

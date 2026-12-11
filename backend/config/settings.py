@@ -53,6 +53,10 @@ CSRF_TRUSTED_ORIGINS = [
 SESSION_COOKIE_SAMESITE = config("SESSION_COOKIE_SAMESITE", default="Lax")
 CSRF_COOKIE_SAMESITE = config("CSRF_COOKIE_SAMESITE", default="Lax")
 
+# Backoffice POS terminals are shared devices: end an idle staff session after
+# 12 hours instead of Django's 14-day default.
+SESSION_COOKIE_AGE = config("SESSION_COOKIE_AGE", default=43200, cast=int)
+
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -118,6 +122,10 @@ DATABASES = {
         "HOST": config("POSTGRES_HOST", default="127.0.0.1"),
         "PORT": config("POSTGRES_PORT", default=5432, cast=int),
         "CONN_MAX_AGE": 60,
+        # Reuse pooled connections only while they are still healthy; a
+        # dropped connection is transparently replaced instead of failing a
+        # request after an idle period.
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 
@@ -137,6 +145,16 @@ if config("CACHE_BACKEND", default="locmem" if DEBUG else "redis") == "redis":
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
             "LOCATION": REDIS_URL,
             "KEY_PREFIX": "fastfood",
+            # Fail fast instead of pinning a Gunicorn worker when Redis hangs.
+            "OPTIONS": {
+                "socket_timeout": config(
+                    "REDIS_SOCKET_TIMEOUT", default=2.0, cast=float
+                ),
+                "socket_connect_timeout": config(
+                    "REDIS_SOCKET_CONNECT_TIMEOUT", default=2.0, cast=float
+                ),
+                "retry_on_timeout": True,
+            },
         }
     }
 else:
@@ -190,8 +208,15 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "common.exception_handler.custom_exception_handler",
     "DEFAULT_RENDERER_CLASSES": _DEFAULT_RENDERER_CLASSES,
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
+    "DEFAULT_PAGINATION_CLASS": "common.pagination.DefaultLimitOffsetPagination",
     "PAGE_SIZE": 20,
+
+    # Every endpoint must opt out explicitly (``AllowAny``) to be public.
+    # Authentication is still chosen per surface; this only guarantees that a
+    # new view is never accidentally world-readable.
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated"
+    ],
 
     # Intentionally no DEFAULT_AUTHENTICATION_CLASSES.
     #
@@ -279,6 +304,13 @@ CELERY_RESULT_BACKEND = config(
     "CELERY_RESULT_BACKEND", default="redis://127.0.0.1:6379/2"
 )
 CELERY_ACCEPT_CONTENT = ["json"]
+# Acknowledge only after the task finishes and requeue it if a worker dies, so
+# an OTP/order SMS is not silently lost with the worker process.
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_RESULT_EXPIRES = 3600
+CELERY_TASK_TIME_LIMIT = 60
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
@@ -324,6 +356,22 @@ MANAGER_PHONE = config("MANAGER_PHONE", default="")
 # The requested `limit` is clamped to PRODUCT_SUGGESTIONS_MAX_LIMIT.
 PRODUCT_SUGGESTIONS_DEFAULT_LIMIT = 5
 PRODUCT_SUGGESTIONS_MAX_LIMIT = 10
+
+
+# ---------------------------------------------------------------------------
+# Server-Sent Events (kitchen feed and order tracking)
+# ---------------------------------------------------------------------------
+# Streams are bounded so a browser that never disconnects cannot pin a
+# Gunicorn gthread worker forever. EventSource reconnects automatically.
+SSE_MAX_DURATION_SECONDS = config(
+    "SSE_MAX_DURATION_SECONDS", default=300, cast=int
+)
+SSE_MAX_CONNECTIONS_PER_USER = config(
+    "SSE_MAX_CONNECTIONS_PER_USER", default=5, cast=int
+)
+SSE_CONNECTION_TTL_SECONDS = config(
+    "SSE_CONNECTION_TTL_SECONDS", default=360, cast=int
+)
 
 
 # ---------------------------------------------------------------------------
@@ -393,14 +441,17 @@ SMS_IR_SENDER = config("SMS_IR_SENDER", default="")
 
 
 if not DEBUG:
-    # HTTPS enforcement is opt-in. An HTTP-only staging server must be able to
-    # boot with DEBUG=False without redirecting every request to https:// or
-    # dropping cookies. Enable each flag explicitly once TLS terminates in front
-    # of Django.
-    SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=False, cast=bool)
-    SESSION_COOKIE_SECURE = config("SESSION_COOKIE_SECURE", default=False, cast=bool)
-    CSRF_COOKIE_SECURE = config("CSRF_COOKIE_SECURE", default=False, cast=bool)
-    SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=0, cast=int)
+    # Secure by default once DEBUG is off. An HTTP-only staging server must
+    # explicitly set SECURE_SSL_REDIRECT=False / *_COOKIE_SECURE=False to opt
+    # out, instead of the other way around.
+    SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=True, cast=bool)
+    SESSION_COOKIE_SECURE = config(
+        "SESSION_COOKIE_SECURE", default=True, cast=bool
+    )
+    CSRF_COOKIE_SECURE = config("CSRF_COOKIE_SECURE", default=True, cast=bool)
+    SECURE_HSTS_SECONDS = config(
+        "SECURE_HSTS_SECONDS", default=31536000, cast=int
+    )
     SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
     SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

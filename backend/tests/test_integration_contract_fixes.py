@@ -428,7 +428,7 @@ class TestOrderStreamToken:
         token = make_stream_token(customer_id=customer.pk, order_id=order.pk)
         seen: list[list[str]] = []
 
-        def fake_response(channels):
+        def fake_response(channels, connection_key=None):
             seen.append(channels)
             return Response({"channels": channels})
 

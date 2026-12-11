@@ -3,7 +3,7 @@ from __future__ import annotations
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
-from rest_framework.pagination import LimitOffsetPagination
+from common.pagination import DefaultLimitOffsetPagination
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -66,7 +66,7 @@ class CategoryListCreateView(BackofficeAPIView):
         )
         qs = selectors.list_categories_backoffice(is_active=is_active)
 
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             CategoryReadSerializer(page, many=True).data
@@ -226,7 +226,7 @@ class AddOnListCreateView(BackofficeAPIView):
         )
         qs = selectors.list_addons_backoffice(is_available=is_available)
 
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             AddOnSerializer(page, many=True).data
@@ -365,7 +365,7 @@ class ProductListCreateView(BackofficeAPIView):
             search=request.query_params.get("search"),
         )
 
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             ProductReadSerializer(page, many=True).data

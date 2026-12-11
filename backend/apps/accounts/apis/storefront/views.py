@@ -9,7 +9,7 @@ from drf_spectacular.utils import (
     extend_schema_view,
 )
 from rest_framework import status
-from rest_framework.pagination import LimitOffsetPagination
+from common.pagination import DefaultLimitOffsetPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -181,7 +181,7 @@ class NotificationListView(StorefrontAPIView):
             request.user.pk,
             is_read=query.validated_data.get("is_read"),
         )
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             CustomerNotificationSerializer(page, many=True).data

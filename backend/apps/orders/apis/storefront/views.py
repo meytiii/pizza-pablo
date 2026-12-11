@@ -5,7 +5,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotAuthenticated
-from rest_framework.pagination import LimitOffsetPagination
+from common.pagination import DefaultLimitOffsetPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -18,6 +18,7 @@ from apps.orders.stream_tokens import (
     read_stream_token,
 )
 from common.authentication import OptionalJWTAuthentication
+from common.idempotency import IdempotencyGuard
 from common.openapi import pagination_parameters
 from common.renderers import ServerSentEventsRenderer
 from common.serializers import ErrorEnvelopeSerializer
@@ -50,7 +51,7 @@ class OrderListCreateView(StorefrontAPIView):
     )
     def get(self, request: Request) -> Response:
         qs = selectors.list_orders_for_customer(request.user.pk)
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             OrderReadSerializer(page, many=True).data
@@ -73,22 +74,40 @@ class OrderListCreateView(StorefrontAPIView):
         serializer = OrderCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        order = services.create_order(
-            customer=request.user,
-            delivery_type=serializer.validated_data["delivery_type"],
-            address_id=serializer.validated_data.get("address_id"),
-            items=list(serializer.validated_data["items"]),
-            notes_to_kitchen=serializer.validated_data.get("notes_to_kitchen", ""),
-            promo_code=serializer.validated_data.get("promo_code"),
-            customer_reward_id=serializer.validated_data.get(
-                "customer_reward_id"
-            ),
+        guard = IdempotencyGuard.begin(
+            request, endpoint="storefront.orders.create"
         )
-        order = selectors.get_order_for_customer(order.pk, request.user.pk)
-        return Response(
-            OrderReadSerializer(order).data,
-            status=status.HTTP_201_CREATED,
-        )
+        if guard is not None and guard.cached_body is not None:
+            return Response(
+                guard.cached_body, status=status.HTTP_201_CREATED
+            )
+
+        try:
+            order = services.create_order(
+                customer=request.user,
+                delivery_type=serializer.validated_data["delivery_type"],
+                address_id=serializer.validated_data.get("address_id"),
+                items=list(serializer.validated_data["items"]),
+                notes_to_kitchen=serializer.validated_data.get(
+                    "notes_to_kitchen", ""
+                ),
+                promo_code=serializer.validated_data.get("promo_code"),
+                customer_reward_id=serializer.validated_data.get(
+                    "customer_reward_id"
+                ),
+            )
+            order = selectors.get_order_for_customer(
+                order.pk, request.user.pk
+            )
+            body = OrderReadSerializer(order).data
+        except Exception:
+            if guard is not None:
+                guard.release()
+            raise
+
+        if guard is not None:
+            guard.store(body)
+        return Response(body, status=status.HTTP_201_CREATED)
 
 
 class OrderDetailView(StorefrontAPIView):
@@ -251,7 +270,10 @@ class OrderTrackingStreamView(StorefrontAPIView):
         if customer_id is None:
             raise NotAuthenticated()
         order = selectors.get_order_for_customer(pk, customer_id)
-        return make_sse_response([order_channel(order.pk)])
+        return make_sse_response(
+            [order_channel(order.pk)],
+            f"customer:{customer_id}",
+        )
 
 
 class OrderRequestCancellationView(StorefrontAPIView):

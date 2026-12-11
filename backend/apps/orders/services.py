@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -26,7 +26,12 @@ from apps.accounts.services import (
 from apps.catalog.models import Product, ProductAddOn
 from apps.cms.selectors import get_restaurant_settings
 from common.audit import record_audit_log
-from common.exceptions import ConflictError, NotFoundError, ValidationError
+from common.exceptions import (
+    ConflictError,
+    NotFoundError,
+    OrderStateError,
+    ValidationError,
+)
 from common.redis_client import get_redis
 
 from .exceptions import OrderNotFoundError
@@ -1764,16 +1769,77 @@ def _release_reward_usage(order: Order) -> None:
         reward.save(update_fields=["uses_count", "updated_at"])
 
 
-@transaction.atomic
-def cancel_expired_unpaid_orders() -> int:
-    now = timezone.now()
-    expired = list(
-        Order.objects.select_for_update().filter(
-            status=Order.Status.PENDING_PAYMENT,
-            expires_at__lt=now,
-        )
+def _reconcile_payment_before_cancel(order_id: int) -> bool:
+    """Verify an in-flight payment before an expired order is canceled.
+
+    A customer who pays at minute 14 but loses the browser callback must not
+    lose the order. The outbound verification runs *before* the cancellation
+    lock so the gateway call never holds a row lock.
+
+    Returns True when the order was paid (or already is), meaning it must not
+    be canceled.
+    """
+    from apps.payments import services as payment_services
+    from apps.payments.models import Payment
+
+    payments = (
+        Payment.objects.filter(order_id=order_id)
+        .exclude(status__in=[Payment.Status.FAILED, Payment.Status.CANCELED])
+        .order_by("-created_at")
     )
-    for order in expired:
+    for payment in payments:
+        if payment.status == Payment.Status.SUCCEEDED:
+            order = Order.objects.get(pk=order_id)
+            if order.status == Order.Status.PENDING_PAYMENT:
+                try:
+                    mark_order_paid(
+                        order_id=order_id, paid_at=payment.verified_at
+                    )
+                except OrderStateError:
+                    pass
+            return True
+
+        if payment.status != Payment.Status.PENDING or not payment.authority:
+            continue
+        try:
+            verified = payment_services.verify_payment(
+                authority=payment.authority, status="OK", allow_pending=True
+            )
+        except Exception:
+            logger.warning(
+                "Pre-cancel verification failed for payment %s; "
+                "falling back to cancel.",
+                payment.pk,
+                exc_info=True,
+            )
+            continue
+        if verified.status == Payment.Status.SUCCEEDED:
+            return True
+    return False
+
+
+def _cancel_expired_order_safely(order_id: int, now: datetime) -> bool:
+    """Cancel one expired order under a short, non-blocking row lock."""
+    from apps.payments.models import Payment
+
+    with transaction.atomic():
+        try:
+            order = Order.objects.select_for_update(skip_locked=True).get(
+                pk=order_id,
+                status=Order.Status.PENDING_PAYMENT,
+                expires_at__lt=now,
+            )
+        except Order.DoesNotExist:
+            # Already canceled/paid, or locked by an active verification.
+            return False
+
+        # A payment may have succeeded between the pre-cancel check and this
+        # lock; never cancel an order that is actually paid.
+        if Payment.objects.filter(
+            order_id=order_id, status=Payment.Status.SUCCEEDED
+        ).exists():
+            return False
+
         order.status = Order.Status.CANCELED
         order.canceled_at = now
         order.cancellation_reason = "auto: payment timeout"
@@ -1792,7 +1858,31 @@ def cancel_expired_unpaid_orders() -> int:
                 order, "order.status_changed"
             )
         )
-    return len(expired)
+    return True
+
+
+def cancel_expired_unpaid_orders() -> int:
+    """Cancel orders whose payment window closed without a confirmed payment.
+
+    Each order is reconciled first (a successful or in-flight payment keeps
+    it alive), then locked with ``skip_locked`` so this beat task never blocks
+    behind an active payment verification.
+    """
+    now = timezone.now()
+    expired_ids = list(
+        Order.objects.filter(
+            status=Order.Status.PENDING_PAYMENT,
+            expires_at__lt=now,
+        ).values_list("pk", flat=True)
+    )
+
+    canceled = 0
+    for order_id in expired_ids:
+        if _reconcile_payment_before_cancel(order_id):
+            continue
+        if _cancel_expired_order_safely(order_id, now):
+            canceled += 1
+    return canceled
 
 
 @transaction.atomic

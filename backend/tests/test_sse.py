@@ -236,7 +236,7 @@ class TestStreamEndpoints:
         order = _order(customer, product)
         seen: list[list[str]] = []
 
-        def fake_response(channels):
+        def fake_response(channels, connection_key=None):
             seen.append(channels)
             return Response({"channels": channels})
 
@@ -271,7 +271,7 @@ class TestStreamEndpoints:
     ):
         seen: list[list[str]] = []
 
-        def fake_response(channels):
+        def fake_response(channels, connection_key=None):
             seen.append(channels)
             return Response({"channels": channels})
 

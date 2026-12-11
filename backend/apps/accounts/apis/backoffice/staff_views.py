@@ -3,7 +3,7 @@ from __future__ import annotations
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
-from rest_framework.pagination import LimitOffsetPagination
+from common.pagination import DefaultLimitOffsetPagination
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -43,7 +43,7 @@ class StaffListCreateView(BackofficeAPIView):
     )
     def get(self, request: Request) -> Response:
         qs = selectors.list_staff_accounts()
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             StaffListSerializer(page, many=True).data
@@ -209,7 +209,7 @@ class AuditLogListView(BackofficeAPIView):
             date_from=data.get("date_from"),
             date_to=data.get("date_to"),
         )
-        paginator = LimitOffsetPagination()
+        paginator = DefaultLimitOffsetPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             AuditLogSerializer(page, many=True).data

@@ -5,6 +5,7 @@ import { useCmsStore } from '~/stores/cms'
 import LazyImage from '~/components/ui/LazyImage.vue'
 import BlurReveal from '~/components/ui/BlurReveal.vue'
 import LazySection from '~/components/ui/LazySection.vue'
+import AppBreadcrumbs from '~/components/ui/AppBreadcrumbs.vue'
 
 const cmsStore = useCmsStore()
 const { formatToman, formatTime, toPersianDigits } = usePersian()
@@ -27,12 +28,20 @@ onMounted(() => {
 
 useHead({
   title: 'درباره ما | پیتزا پابلو',
+  meta: [
+    {
+      name: 'description',
+      content: 'داستان آشپزخانه پیتزا پابلو، ساعات سرویس‌دهی، تعرفه ارسال و نشانی شعبه؛ مواد اولیه تازه و پخت روزانه نان و سس‌های دست‌ساز.',
+    },
+  ],
 })
 </script>
 
 <template>
   <main class="min-h-screen bg-[#FAF8F5] py-12 sm:py-16">
     <div class="container mx-auto max-w-6xl space-y-12 px-4">
+      <AppBreadcrumbs :items="[{ label: 'خانه', to: '/' }, { label: 'درباره ما' }]" />
+
       <section class="grid items-center gap-8 rounded-3xl border border-[#E5E5E5] bg-white p-6 shadow-sm sm:p-10 lg:grid-cols-12">
         <div class="space-y-5 lg:col-span-6">
           <BlurReveal

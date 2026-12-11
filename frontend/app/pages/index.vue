@@ -6,8 +6,9 @@ import { usePersian } from '~/composables/usePersian'
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import ArrowFillButton from '~/components/ui/ArrowFillButton.vue'
 import TextRotate from '~/components/ui/TextRotate.vue'
-import NimbuMirchi from '~/components/ui/NimbuMirchi.vue'
 import ShiningText from '~/components/ui/ShiningText.vue'
+
+const NimbuMirchi = defineAsyncComponent(() => import('~/components/ui/NimbuMirchi.vue'))
 
 const cmsStore = useCmsStore()
 const { formatTime } = usePersian()

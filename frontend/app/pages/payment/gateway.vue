@@ -45,6 +45,7 @@ const simulateGatewayAction = async (status: 'OK' | 'NOK') => {
 
 useHead({
   title: 'درگاه پرداخت آزمایشی زرین‌پال | پیتزا پابلو',
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 </script>
 

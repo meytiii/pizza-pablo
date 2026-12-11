@@ -53,7 +53,68 @@ const backofficeMeta = computed(() => {
   }
 })
 
+const runtimeConfig = useRuntimeConfig()
+const siteUrl = computed(() => String(runtimeConfig.public.siteUrl).replace(/\/+$/, ''))
+
+const canonicalUrl = computed(() => {
+  const path = activePath.value.replace(/\/+$/, '')
+  const canonicalPath = path === '/products' ? '/menu' : path
+  return `${siteUrl.value}${canonicalPath || '/'}`
+})
+
+const restaurantJsonLd = computed(() => {
+  const footer = cmsStore.footerSection
+  const status = cmsStore.restaurantStatus
+  const sameAs = (footer?.social_links ?? []).map(link => link.url).filter(Boolean)
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Restaurant',
+    name: 'پیتزا پابلو',
+    url: `${siteUrl.value}/`,
+    image: `${siteUrl.value}/img/homepage.webp`,
+    servesCuisine: ['پیتزا', 'برگر', 'پاستا', 'سالاد'],
+    priceRange: '$$',
+    hasMenu: `${siteUrl.value}/menu`,
+    acceptsReservations: false,
+    telephone: cmsStore.supportPhone || footer?.phone || undefined,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: cmsStore.address,
+      addressCountry: 'IR',
+    },
+    openingHoursSpecification: status
+      ? [{
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+          opens: status.open_time,
+          closes: status.close_time,
+        }]
+      : undefined,
+    sameAs: sameAs.length > 0 ? sameAs : undefined,
+  }
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: canonicalUrl }],
+  meta: computed(() => [
+    { property: 'og:type', content: 'website' },
+    { property: 'og:site_name', content: 'پیتزا پابلو' },
+    { property: 'og:locale', content: 'fa_IR' },
+    { property: 'og:url', content: canonicalUrl.value },
+    { property: 'og:image', content: `${siteUrl.value}/img/homepage.webp` },
+    ...(isBackofficeRoute.value ? [{ name: 'robots', content: 'noindex, nofollow' }] : []),
+  ]),
+  script: computed(() =>
+    isBackofficeRoute.value
+      ? []
+      : [{ type: 'application/ld+json', innerHTML: JSON.stringify(restaurantJsonLd.value) }]
+  ),
+})
+
 let unsubscribeUnauthorized: (() => void) | null = null
+
+if (import.meta.server && !isBackofficeRoute.value) await cmsStore.fetchAll()
 
 onMounted(async () => {
   unsubscribeUnauthorized = onUnauthorized(area => {

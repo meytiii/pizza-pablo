@@ -92,6 +92,7 @@ onMounted(async () => {
 
 useHead({
   title: 'سفارش‌های من | پیتزا پابلو',
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 </script>
 

@@ -293,6 +293,7 @@ useHead(() => ({
   title: order.value
     ? `پیگیری سفارش #${toPersianDigits(order.value.daily_number || order.value.id)} | پیتزا پابلو`
     : 'جزئیات سفارش | پیتزا پابلو',
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 }))
 </script>
 

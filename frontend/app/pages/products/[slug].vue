@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { ArrowRight, Plus, Minus, Clock, Heart } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { storefrontApi } from '~/api'
@@ -11,6 +11,7 @@ import type { CartItemAddOn, ProductAddOnPublic, ProductDetailPublic } from '~/t
 import GooeyButton from '~/components/ui/GooeyButton.vue'
 import LazyImage from '~/components/ui/LazyImage.vue'
 import BlurReveal from '~/components/ui/BlurReveal.vue'
+import AppBreadcrumbs from '~/components/ui/AppBreadcrumbs.vue'
 import ProductDetailSkeleton from '~/components/skeletons/ProductDetailSkeleton.vue'
 
 const route = useRoute()
@@ -18,6 +19,15 @@ const cartStore = useCartStore()
 const receiptStore = useReceiptStore()
 const favoritesStore = useFavoritesStore()
 const { toPersianDigits, formatToman } = usePersian()
+
+const runtimeConfig = useRuntimeConfig()
+const siteUrl = computed(() => String(runtimeConfig.public.siteUrl).replace(/\/+$/, ''))
+
+const absoluteImage = computed(() => {
+  const src = product.value?.image_url
+  if (!src) return undefined
+  return [src.startsWith('/') ? `${siteUrl.value}${src}` : src]
+})
 
 const isFav = computed(() =>
   product.value ? favoritesStore.isFavorite(product.value.id) : false
@@ -38,9 +48,9 @@ const handleToggleFavorite = async () => {
   }
 }
 
-const product = ref<ProductDetailPublic | null>(null)
-const loading = ref(true)
-const error = ref<string | null>(null)
+const product = useState<ProductDetailPublic | null>('product-detail', () => null)
+const loading = useState<boolean>('product-detail-loading', () => true)
+const error = useState<string | null>('product-detail-error', () => null)
 const quantity = ref(1)
 const addonQuantities = ref<Record<number, number>>({})
 
@@ -63,7 +73,22 @@ const loadProduct = async () => {
   }
 }
 
-onMounted(loadProduct)
+if (import.meta.server) {
+  await loadProduct()
+  const requestEvent = useRequestEvent()
+  if (requestEvent && error.value) setResponseStatus(requestEvent, 404)
+}
+onMounted(() => {
+  if (product.value?.slug !== String(route.params.slug || '')) loadProduct()
+})
+watch(() => route.params.slug, () => {
+  product.value = null
+  error.value = null
+  loading.value = true
+  addonQuantities.value = {}
+  quantity.value = 1
+  loadProduct()
+})
 
 const maxQty = 99
 
@@ -123,12 +148,57 @@ const handleAddToCart = () => {
 
 useHead(() => ({
   title: product.value ? `${product.value.name} | پیتزا پابلو` : 'جزئیات محصول | پیتزا پابلو',
+  meta: [
+    {
+      name: 'description',
+      content: product.value
+        ? product.value.description.trim().slice(0, 160)
+          || `${product.value.name} از دسته ${product.value.category.name} را با ارسال گرم از پیتزا پابلو سفارش دهید.`
+        : 'جزئیات و قیمت غذاهای پیتزا پابلو',
+    },
+  ],
+  script: product.value
+    ? [{
+        type: 'application/ld+json',
+        innerHTML: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: product.value.name,
+          description: product.value.description,
+          sku: String(product.value.id),
+          category: product.value.category.name,
+          image: absoluteImage.value,
+          offers: {
+            '@type': 'Offer',
+            url: `${siteUrl.value}/products/${product.value.slug}`,
+            priceCurrency: 'IRR',
+            price: product.value.price * 10,
+            availability: product.value.status === 'AVAILABLE'
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock',
+          },
+        }),
+      }]
+    : [],
 }))
+
+const breadcrumbs = computed(() => {
+  const items = [{ label: 'خانه', to: '/' }, { label: 'منو', to: '/menu' }]
+  if (product.value) {
+    items.push(
+      { label: product.value.category.name, to: `/menu?category=${product.value.category.slug}` },
+      { label: product.value.name, to: '' },
+    )
+  }
+  return items
+})
 </script>
 
 <template>
   <main class="min-h-screen py-8 sm:py-14 bg-[var(--color-surface-soft)]/40">
     <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-6">
+      <AppBreadcrumbs :items="breadcrumbs" />
+
       <div class="flex items-center justify-between gap-4">
         <NuxtLink
           to="/menu"

@@ -75,6 +75,7 @@ const isSuccess = () => {
 
 useHead({
   title: 'نتیجه پرداخت | پیتزا پابلو',
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 </script>
 

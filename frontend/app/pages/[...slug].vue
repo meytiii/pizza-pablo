@@ -10,6 +10,9 @@ definePageMeta({
 const route = useRoute()
 const isBackoffice = computed(() => route.path.startsWith('/backoffice'))
 
+const requestEvent = useRequestEvent()
+if (requestEvent) setResponseStatus(requestEvent, 404)
+
 const handleHome = (e: MouseEvent) => {
   e.preventDefault()
   navigateTo('/')

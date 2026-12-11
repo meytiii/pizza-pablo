@@ -414,6 +414,7 @@ onMounted(async () => {
 
 useHead({
   title: 'حساب کاربری و نشانی‌ها | پیتزا پابلو',
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 </script>
 

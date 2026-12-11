@@ -38,6 +38,7 @@ const { toPersianDigits, formatToman, toEnglishDigits } = usePersian()
 
 useHead({
   title: 'تکمیل و پرداخت سفارش | پیتزا پابلو',
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 
 const deliveryType = ref<DeliveryType>('DELIVERY')

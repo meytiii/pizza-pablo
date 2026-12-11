@@ -12,6 +12,7 @@ import GooeyButton from '~/components/ui/GooeyButton.vue'
 import AnimatedDropdown from '~/components/ui/AnimatedDropdown.vue'
 import BlurReveal from '~/components/ui/BlurReveal.vue'
 import LazySection from '~/components/ui/LazySection.vue'
+import AppBreadcrumbs from '~/components/ui/AppBreadcrumbs.vue'
 
 const menuStore = useMenuStore()
 const route = useRoute()
@@ -105,6 +106,8 @@ useHead({
 
     <section id="menu" class="py-10 sm:py-14 bg-white" aria-label="منوی غذاها">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+        <AppBreadcrumbs :items="[{ label: 'خانه', to: '/' }, { label: 'منو' }]" />
+
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
             <BlurReveal
